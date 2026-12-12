@@ -1,0 +1,102 @@
+#version: "3.9"
+
+services:
+    node-assets:
+        image: node:22-alpine
+        working_dir: /vs
+        volumes:
+            - ./vs:/vs
+        user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+        command: >
+            sh -c "
+            if [ ! -d node_modules ] || [ -z \"$(ls -A node_modules 2>/dev/null)\" ]; then
+                echo 'node_modules fehlt, npm ci laeuft...';
+                npm ci;
+            else
+                echo 'node_modules vorhanden, npm ci wird uebersprungen (siehe INSTALL.md zum Erzwingen)';
+            fi
+            "
+    web-praxis:
+        restart: always
+        working_dir: /vs
+        image: nginx:latest
+        ports:
+            - "${WEB_PRAXIS_PORT:-8080}:80"
+            # Notdienst-Tablet: nur aufnahme/ (siehe my_nginx.conf, listen 82)
+            - "${AUFNAHME_TABLET_PORT:-8082}:82"
+        volumes:
+            - ./vs:/var/www/html/vs
+            - ./default.conf:/etc/nginx/conf.d/default.conf
+            - ./my_nginx.conf:/etc/nginx/conf.d/my_nginx.conf
+            - /etc/localtime:/etc/localtime:ro
+        depends_on:
+            php-fpm-praxis:
+                condition: service_started
+            node-assets:
+                condition: service_completed_successfully
+    php-fpm-praxis:
+        restart: always
+        build:
+            context: ./docker-compose/
+            args:
+                # xdebug nur auf Entwicklungsrechnern (VS_XDEBUG=1 in .env), Standard aus
+                WITH_XDEBUG: ${VS_XDEBUG:-0}
+        volumes:
+            - ./vs:/var/www/html/vs
+            # Fuer vs/admin/testtool-modern-api.php (Sysadmin-Werkzeug, das
+            # die Pytest-Suite aus der laufenden App heraus anstossen kann) -
+            # ohne diesen Mount sieht der Container die tests/-Dateien nicht
+            # (liegen ausserhalb von ./vs, dem sonst einzigen Mount).
+            - ./tests:/var/www/html/tests
+            - /etc/localtime:/etc/localtime:ro
+            # propagation: rslave (statt kurzer Bind-Syntax), damit ein
+            # Host-seitiger Remount von /mnt/scilvip (siehe
+            # docs/scilvip-cifs-mount.md, "Automatischer Remount ueber die
+            # Karteikarte") in den laufenden Container durchschlaegt, ohne ihn
+            # neu erstellen zu muessen. Setzt voraus, dass /mnt/scilvip auf dem
+            # Host als "shared" markiert ist (mnt-scilvip-shared.service).
+            - type: bind
+              source: /mnt/scilvip/requests
+              target: /var/www/html/vs/vsdata/scilvip/requests
+              bind:
+                propagation: rslave
+            - type: bind
+              source: /mnt/scilvip/results
+              target: /var/www/html/vs/vsdata/scilvip/results
+              bind:
+                propagation: rslave
+        environment:
+        - FISKALY_API_KEY=${FISKALY_API_KEY}
+        - FISKALY_API_SECRET=${FISKALY_API_SECRET}
+        # DB-Zugang der App (siehe vs/vs_lib/vs_db_objects_inc.php). Leer =
+        # Altbestand postgres/postgres; nach integrationen/haertung/db-umbau.sh
+        # steht hier die eingeschraenkte Rolle vs_app (Werte aus .env).
+        - VS_DB_USER=${VS_DB_USER:-}
+        - VS_DB_PASSWORD=${VS_DB_PASSWORD:-}
+    postgres-praxis:
+        restart: always
+        build: ./docker-compose/postgres
+        working_dir: /vs
+        volumes:
+            - ./vs:/vs
+            - ./docker-compose/postgres/DUMP:/docker-entrypoint-initdb.d
+            - /etc/localtime:/etc/localtime:ro
+            - postgres-data:/var/lib/postgresql
+        environment:
+            - POSTGRES_USER=postgres
+            - POSTGRES_PASSWORD=${POSTGRES_PRAXIS_PASSWORD:-postgres}
+            # Nur beim allerersten Start (leeres Datenverzeichnis) ausgewertet:
+            # sind beide gesetzt, legt 03-schema-umbau.sh die App-Rolle an und
+            # baut vetsoft/vetsoft_neu auf das Schema "vetsoft" um.
+            - VS_DB_USER=${VS_DB_USER:-}
+            - VS_DB_PASSWORD=${VS_DB_PASSWORD:-}
+        ports:
+            # 2026-08-02 DW: nur an localhost binden, NICHT an alle
+            # Interfaces - Postgres darf nie direkt von aussen erreichbar
+            # sein (Standardpasswort!). Fuer Remote-Zugriff stattdessen per
+            # SSH-Tunnel/VPN auf den Host verbinden, nie diesen Port
+            # oeffentlich freigeben.
+            - "127.0.0.1:${POSTGRES_PRAXIS_PORT:-5432}:5432"
+
+volumes:
+    postgres-data:

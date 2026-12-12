@@ -1,0 +1,17 @@
+{
+    "require": {
+        "guzzlehttp/guzzle": "^7.17.4",
+        "ext-SimpleXML": "*",
+        "horstoeko/zugferd": "^1.0",
+        "smalot/pdfparser": "^2.14.1",
+        "symfony/mailer": "^8.1",
+        "tecnickcom/tcpdf": "^6.11"
+    },
+    "config": {
+        "audit": {
+            "ignore": {
+                "PKSA-2q83-1815-s24b": "tcpdf <7: folgt Weiterleitungen beim Nachladen entfernter Ressourcen. Vetsoft-Drucke laden nur lokale Dateien; tcpdf 7 ist kein Drop-in (alle PDFs brechen). Bewusst akzeptiert 2026-12."
+            }
+        }
+    }
+}

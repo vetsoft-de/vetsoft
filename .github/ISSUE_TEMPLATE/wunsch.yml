@@ -1,0 +1,39 @@
+name: Verbesserung vorschlagen
+description: Eine konkrete Erweiterung oder Änderung anregen.
+labels: ["wunsch"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Für lose Ideen und Fragen eignen sich die Discussions besser. Hier bitte konkrete
+        Vorschläge, am besten mit dem Ablauf in der Praxis, der dadurch einfacher würde.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem soll gelöst werden?
+      description: Was ist im Praxisalltag heute umständlich oder fehlt?
+    validations:
+      required: true
+  - type: textarea
+    id: vorschlag
+    attributes:
+      label: Wie könnte die Lösung aussehen?
+    validations:
+      required: true
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich
+      options:
+        - Karteikarte / Behandlung
+        - Rechnung / Kasse / TSE
+        - Stammdaten / Verwaltung
+        - Termine / Aufnahme
+        - Labor / Röntgen / Geräte
+        - Installation / Betrieb
+        - anderes
+  - type: textarea
+    id: alternativen
+    attributes:
+      label: Alternativen oder Beispiele
+      description: Wie lösen andere Programme das, oder wie behelft ihr euch bisher?

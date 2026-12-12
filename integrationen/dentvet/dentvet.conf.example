@@ -1,0 +1,14 @@
+# Konfiguration der Zahnröntgen-Anbindung QuantorDentVet (integrationen/dentvet).
+# Kopie als dentvet.conf neben dieser Datei (oder als /etc/vetsoft/dentvet.conf) anlegen und anpassen.
+# Die echte dentvet.conf steht in .gitignore. Zugangsdaten stehen NICHT hier: einrichten.sh übernimmt sie
+# von /etc/samba/scilvip.credentials oder fragt sie ab und legt sie in /etc/samba/dentvet.credentials ab.
+
+# Pflicht: Windows-Rechner mit QuantorDentVet und Name der Freigabe auf den Ordner "Database"
+WIN=192.168.0.20
+FREIGABE=Database
+
+# Optional (Standardwerte in Klammern)
+#BENUTZER=praxis                 # Benutzer, unter dem der Job läuft (Besitzer des Repo-Ordners)
+#WERKZEUG=/home/praxis/roentgen  # Ordner mit km2dicom-lib/ (numpy, pillow) (~/roentgen)
+#PG_CONTAINER=                   # Postgres-Container (erster *-postgres-praxis-1)
+#DB=vetsoft_neu                  # Ziel-Datenbank (vetsoft_neu)

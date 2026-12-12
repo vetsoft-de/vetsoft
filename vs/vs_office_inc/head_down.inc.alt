@@ -1,0 +1,59 @@
+<?php
+/*
+ *      head.inc
+ *      
+ *      Copyright (C)  2005 - 2012 © Dr. Norbert Klumpp
+ *      
+ *      Copyright (C)  2013 - 2015 © Vetsoft Office Projekt <http://www.http://www.vetsoft.de/>
+ *                     Dirk Walter (DW),
+ *                     Klaus Munsteiner (KM), 
+ *                     Markus Angeli (MA)
+ *      
+ *      This program is free software; you can redistribute it and/or modify
+ *      it under the terms of the GNU General Public License as published by
+ *      the Free Software Foundation; either version 2 of the License, or
+ *      (at your option) any later version.
+ *      
+ *      This program is distributed in the hope that it will be useful,
+ *      but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *      MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *      GNU General Public License for more details.
+ *      
+ *      You should have received a copy of the GNU General Public License
+ *      along with this program; if not, write to the Free Software
+ *      Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+ *      MA 02110-1301, USA.
+ */
+
+
+
+// ---- Head  M I T  Einbindung der Javascript - Dateien für das Menu
+
+
+//2015-01-01 KM: Das muss alles hier stehen, was in den HEADER rein gehoert. 
+
+// In der Datei vs_visual_objects php muss der DOCTYPE stehen!
+
+
+echo'<meta name="author" content="Copyright 2005-2012 Vetsoft  Dr.Norbert Klumpp">';
+echo'<meta name="author" content="Copyright 2013-2015  Vetsoft Office Projekt">';
+echo'<meta http-equiv="content-type" content="text/html; charset=utf-8">';
+
+//VS-Office css
+echo"<link rel=\"stylesheet\" href=\"../css/vs_office.css\">";
+
+
+//JAVASCRIPT Einbindung
+
+//jscookmenu
+echo "<script  language=\"javascript\" src=\"../vs_office_inc/jscookmenu.js\"></script>";
+echo "<link rel=\"stylesheet\" href=\"../css/vs_office_jscookmenu.css\" type=\"text/css\">";
+echo "<script  language=\"javascript\" src=\"../vs_office_inc/vs_office_jsmenu.js\"></script>";
+echo "<script  language=\"javascript\" src=\"../vs_office_inc/vs_office_jscookmenu_items.js\"></script>";
+
+//2015-01-01 KM: Datepicker
+include_once "../vs_lib/vs_datepicker.php";
+
+
+?>  
+

@@ -1,0 +1,44 @@
+# Secrets - Vorlage liegt in .env.example
+.env
+
+# Lokale Claude-Code-Konfiguration (personenbezogen, nicht Teil des Projekts)
+.claude/
+
+# Archiv der alten vs/-Arbeitskopie (eigenes Git-Repo, nicht Teil
+# dieses Projekts, siehe INSTALL.md/Migrations-Kontext)
+vs-alt/
+
+# Python-Testumgebung fuer tests/ (siehe tests/README.md)
+tests/.venv/
+tests/.pytest_cache/
+tests/__pycache__/
+
+# Fiskaly-Sandbox: admin_puk/admin_pin einer per setup_new_tss.php neu
+# angelegten TSS (siehe vs/fisk_cli_v2/setup_new_tss.php)
+vs/fisk_cli_v2/tse_secrets.json
+
+# Linux-Setup ohne Docker (setup-linux-native.sh): Install-Historie und
+# Logs - siehe LINUX-NATIVE.md
+linux-runtime/
+
+# Windows-Setup ohne Docker/WSL (setup-windows.ps1): heruntergeladene
+# Programmpakete, lokale Datenbank und Logs - siehe WINDOWS.md
+windows-runtime/
+
+# Laufzeit-Log des scil-vIP-Cron-Imports (siehe docs/scilvip-cifs-mount.md),
+# per Host-Crontab erzeugt - kein Code, maschinenspezifisch
+scilvip-import.log
+
+# Geräte-Anbindungen (integrationen/): echte Konfiguration je Installation
+# (IP-Adressen, Benutzer) - nur die *.conf.example gehört ins Repo
+integrationen/*/*.conf
+
+# DB-Zugang der App nach integrationen/haertung/db-umbau.sh (Docker: .env; ohne Docker: db_zugang.local.php)
+vs/vs_office_inc/db_zugang.local.php
+
+# lokale Notizen (Tailscale-Zugang u. ae.), nie einchecken
+tailscale.txt
+
+# lokale Hilfsdateien, nie einchecken
+vs/admin/cli_reset_password.php
+vs/fisk_cli_v2/tse_secrets.json.alt

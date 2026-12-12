@@ -1,0 +1,466 @@
+/* Karteikarte: neutrale Themenblock-Fieldsets (Person, Adresse & Kontakt, Zahlung, ...)
+   Bewusst ohne farbliche Sonderbehandlung einzelner Bloecke - alle Themen sind fuer
+   die Praxis gleichwertig, siehe "Besitzer- & Patientenkarte - Ueberarbeitungsvorschlag". */
+
+.vs_fieldset {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  background-color: var(--bs-tertiary-bg);
+  padding: 0.75rem 1rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.vs_fieldset_legend {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: auto;
+  padding: 0 0.35rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.vs_fieldset_icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Aktions-Icons in bes_area() (vormals GIF/PNG, jetzt Inline-SVG per
+   bs_lucide_icon) - Groesse entspricht den bisherigen *_24.gif-Icons. */
+.vs_icon {
+  width: 24px;
+  height: 24px;
+  color: var(--bs-secondary-color);
+}
+
+.vs_icon-danger {
+  color: var(--bs-danger);
+}
+
+.vs_icon-success {
+  color: var(--bs-success);
+}
+
+.vs_icon-warning {
+  color: var(--bs-warning);
+}
+
+/* Dezente Hervorhebung fuer den wichtigsten Icon-Link einer Leiste (z.B.
+   "Zur Karteikarte wechseln" auf rechnung.php) - bewusst Primary statt
+   Warnfarbe, da Gelb/Warning hier schon fuer Cave-Canem/Auslauf-Hinweise
+   reserviert ist und nicht faelschlich "Achtung" suggerieren soll. */
+.vs_icon-highlight {
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary);
+  border-radius: 50%;
+  padding: 3px;
+}
+
+/* handle_kk_search.php: Leerzustand der Karteikarte-Suche (statt der
+   frueheren, riesig gerenderten warning.gif/notfound.gif). */
+.vs_search_empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+}
+
+.vs_search_empty_icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 0.5rem;
+}
+
+/* behandlung_list() (kartei/behandlung_functions.php): Icon-Toolbar links
+   ueber der Behandlungshistorie (neu/Dokumente/Roentgen/Labor/loeschen/
+   Kosteneffizienz-Ampel). */
+div[name="beharea_links_leiste_oben"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+div[name="beharea_links_leiste_oben"] a {
+  display: inline-flex;
+}
+
+/* zeige_behandlung()/neue_behandlung() (kartei/behandlung_functions.php): die
+   Datum/Gewicht/Kontrolle/TA/Abgeschlossen-Zeile steckt (noch) in einem echten
+   Bootstrap .input-group-Div (bs_ipg_start/end) - fuer diese Handvoll klar
+   getrennter Einzelfelder eigentlich nicht ideal, da .input-group bewusst
+   OHNE Abstand zwischen seinen Kindern rendert (fuer optisch verschmolzene
+   Steuerelemente gedacht, siehe die separate Diagnose-input-group daneben,
+   die genau deswegen bewusst eng bleibt). ".col" grenzt das auf die von
+   bs_ipg_start erzeugten Mehrfeld-Wrapper ein, nicht auf bs_edit's eigene
+   Einzelfeld-input-groups (z.B. Diagnose). */
+form[name="beh_zeigen"] .input-group.col,
+form[name="beh_neu"] .input-group.col {
+  gap: 0.5rem;
+  row-gap: 0.35rem;
+  align-items: center;
+}
+
+/* rechnung_position() (rechnung/rechnung.php), Positionen-Tab: die beiden
+   Icon-Leisten (#dl "Behandlungen der Rechnung", #dr "Offene Behandlungen")
+   stecken in einem echten Bootstrap .input-group-Div (bs_ipg_start/end,
+   erzeugt OHNE umschliessendes <form> - anders als bei den Karteikarte-
+   Formularen, daher hier per #id statt form[name=] skaliert), das
+   standardmaessig ohne Abstand zwischen seinen Kindern rendert. */
+#dl .input-group.col,
+#dr .input-group.col {
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* img_leiste() (rechnung/rechnung.php): dasselbe Legacy-vert_gray.gif-
+   Spacer-Problem wie oben bei #dl/#dr - die 20x20px-GIFs haben keine
+   width/height-Attribute, wodurch Bootstraps .img-thumbnail (max-width:
+   100%; height:auto) sie auf die volle Spaltenbreite hochskaliert statt
+   sie klein zu halten. Spacer entfernt, eigener Gap stattdessen (bs_div
+   hier eine .row, kein .input-group, daher per name-Selektor). */
+div[name="il"] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* rechnung_zeigen()/abrechnung_neu()/storno_zeigen() (rechnung/rechnung.php,
+   Angaben/Abrechnung/Storno-Tabs): dieselben Legacy-vert_gray.gif-Spacer
+   wie oben, in den (per bs_form_x flach gerenderten) Icon-Zeilen dieser
+   drei Formulare. Spacer entfernt, Icon-Abstand hier per Gap auf dem
+   .row-Div selbst (name entspricht dem bs_form_x-Formularnamen). */
+div[name="rechnung_zeigen"],
+div[name="abrechnung_neu"],
+div[name="storno_zeigen"] {
+  gap: 0.5rem;
+}
+
+/* rechnung.php: bs_listbox rendert sein Label als nacktes <label> ohne die
+   bei bs_edit/bs_d_edit ueblichen eingebauten &nbsp;-Abstaende - betrifft "Ausgabeart" (rechnung_zeigen/rechnung_neu/
+   einzelrechnung_neu) und "Zahlstatus" (beh_zeigen, in make_top()).
+   Achtung Namenskollision: "beh_zeigen" ist auch der Formularname der
+   Karteikarte-Behandlungen-Tab-Zeile (kartei/behandlung_functions.php) -
+   dort nutzt das einzige betroffene Feld (TA/Tierarzt, bs_db_sql_listbox)
+   bereits manuelles &nbsp;-Padding im Label-Text, diese Regel ist dort
+   also nur eine kleine zusaetzliche Verbesserung, kein Fix. */
+form[name="rechnung_zeigen"] label,
+form[name="rechnung_neu"] label,
+form[name="einzelrechnung_neu"] label,
+form[name="beh_zeigen"] label {
+  margin-left: 0.4rem;
+  margin-right: 0.3rem;
+}
+
+/* stamm/*.php: dieselbe bare-<label>-Problematik bei bs_listbox, diesmal in
+   den Stammdaten-Editoren mit Kategorie-Dropdowns (Gruppe/Tierart/
+   Med-Typ/etc.) - betrifft leistung/fremdleistung/impfung/futter/
+   medikament (Formularname "med_typ_*")/standard/textbaustein/user.php
+   (inkl. "mich_zeigen" fuer das eigene Profil). Keine Namenskollision mit
+   bereits verwendeten Formularnamen in kartei/rechnung geprueft. */
+form[name="leistung_zeigen"] label,
+form[name="leistung_neu"] label,
+form[name="fremdleistung_zeigen"] label,
+form[name="fremdleistung_neu"] label,
+form[name="impfung_zeigen"] label,
+form[name="impfung_neu"] label,
+form[name="futter_zeigen"] label,
+form[name="futter_neu"] label,
+form[name="med_typ_zeigen"] label,
+form[name="med_typ_neu"] label,
+form[name="standard_zeigen"] label,
+form[name="standard_neu"] label,
+form[name="textbaustein_zeigen"] label,
+form[name="textbaustein_neu"] label,
+form[name="mich_zeigen"] label,
+form[name="user_zeigen"] label,
+form[name="user_neu"] label {
+  margin-left: 0.4rem;
+  margin-right: 0.3rem;
+}
+
+/* vs_db_table (vs_lib/vs_db_visual_objects.php): die Listen-Tabellen in den
+   5 Karteikarte-Tabs (Behandlungen/Leistungen/Dokumente/Roentgen/Labor)
+   bekommen hier einen eigenen $style-Parameter ("vs_kartei_list_table" statt
+   Default "table-primary table-bordered border-primary", kraeftiges Blau,
+   dicke Rahmen) - passend zum ruhigeren Look des Redesigns. NUR an diesen 5
+   Aufrufstellen, NICHT global: vs_db_table wird an ~20 weiteren, ungeprueften
+   Stellen im Rest der App verwendet. Die umschliessende .table-responsive-Div
+   erzeugt vs_db_table immer selbst, ohne eigene Markierung - daher hier per
+   :has() auf die enthaltene Tabelle scopen statt die Div selbst zu treffen. */
+.table-responsive:has(> table.vs_kartei_list_table) {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background-color: var(--bs-body-bg);
+}
+
+table.vs_kartei_list_table {
+  margin-bottom: 0;
+}
+
+table.vs_kartei_list_table > thead > tr > th {
+  background-color: var(--bs-tertiary-bg);
+  font-weight: 600;
+}
+
+/* bs_db_listbox/bs_listbox (Anrede, Titel, Rechnungsart, ...) und bs_d_edit/
+   bs_datepicker ohne form-floating (Rabatt, Faktor, Erstbesuch, ...) rendern
+   Label+Feld als nackte Geschwister-Elemente ohne eigenen Wrapper - vorher
+   durch die entfernten bs_ipg_start/end input-group-Divs in Form gehalten.
+   Hier nachgebildet, damit sie im neuen Fieldset nicht ineinanderlaufen. */
+.vs_fieldset > div > label:not(.form-check-label),
+.vs_fieldset > div > span[id^="_id"] {
+  display: block;
+  margin: 0.5rem 0 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--bs-secondary-color);
+}
+
+.vs_fieldset > div > select,
+.vs_fieldset > div > input[type="text"] {
+  display: block;
+  width: auto;
+  min-width: 12rem;
+  max-width: 100%;
+}
+
+.vs_fieldset > div .form-floating {
+  margin-bottom: 0.5rem;
+}
+
+.vs_fieldset > div label.form-check-label {
+  margin-right: 0.35rem;
+  /* bs_checkbox rendert form-check-label ohne die von Bootstrap erwartete
+     form-check-Wrapper-Div - dadurch erbt das Label sonst die helle
+     Kontrastfarbe des umgebenden bs_form_x (text-bg-secondary) und wird auf
+     dem hellen Fieldset-Hintergrund unlesbar. */
+  color: var(--bs-body-color);
+}
+
+.vs_fieldset > div input[type="checkbox"] {
+  margin-bottom: 0.5rem;
+}
+
+/* Patientenkarte: Meta-Chips (Rasse/Geschlecht/Farbe/Geburtstag) und
+   Sicherheits-/Status-Badges (Cave Canem, Auslauf, TOT, Dauerbehandlung) -
+   ersetzen reine Hover-Icons durch immer sichtbaren Text (Ueberarbeitungsvorschlag Punkt D). */
+.vs_badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  margin: 0.15rem 0.25rem 0.15rem 0;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+  border: 1px solid var(--bs-border-color);
+}
+
+.vs_badge-danger {
+  background-color: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+  border-color: var(--bs-danger-border-subtle);
+}
+
+.vs_badge-warning {
+  background-color: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+  border-color: var(--bs-warning-border-subtle);
+}
+
+.vs_badge_icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+/* .vs_lernversion_banner ist nach navbar.css umgezogen (2026-08-05):
+   navbar.css wird von bs_navbar.php geladen und gilt damit auch fuer die
+   Vue-Seiten, die kartei.css nicht einbinden. */
+
+/* Patienten-Umschalter: bleibt auf ungefaehr die Breite der ersten
+   Tabellenspalte begrenzt (wie urspruenglich, als dort nur das schmale
+   Umschalt-Dropdown stand). Die drei ".col"-Spalten von
+   bs_table("t_patient",1,3) sind selbst NICHT gleich breit - Bootstrap
+   verteilt den Platz nach Inhaltsbreite, nicht in echten Dritteln - daher
+   hier ein explizites max-width als Bremse, statt sich auf die Tabellenspalte
+   allein zu verlassen. Bei Ueberlauf navigiert man per Pfeil-Buttons statt
+   mehrzeiligem Umbruch, damit die Behandlungen-Tabs darunter bei vielen
+   Patienten nicht wegrutschen. Betrifft nur den Patienten-Umschalter
+   (id-Selektoren), nicht die anderen bs_tabs-Stellen im Code
+   (Behandlungen/Leistungen/... unveraendert). */
+#vs_patient_tabs_outer {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  max-width: 400px;
+  min-width: 0;
+}
+
+#vs_patient_tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  gap: 0.25rem;
+  padding-bottom: 0.2rem;
+  /* wichtig: ein Flex-Kind ohne min-width:0 sprengt sonst die Spaltenbreite
+     der umgebenden Bootstrap-.col auf seine Inhaltsbreite statt zu scrollen */
+  min-width: 0;
+  scrollbar-width: none;
+}
+
+#vs_patient_tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.vs_patient_tabs_arrow {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0 0.15rem;
+  color: var(--bs-secondary-color);
+  cursor: pointer;
+}
+
+.vs_patient_tabs_arrow:hover {
+  color: var(--bs-body-color);
+}
+
+.vs_patient_tabs_arrow[hidden] {
+  display: none;
+}
+
+#vs_patient_tabs .nav-tabs {
+  flex-wrap: nowrap;
+  justify-content: flex-start !important;
+  width: auto;
+  border-bottom: none;
+}
+
+#vs_patient_tabs .nav-item,
+#vs_patient_tabs .vs_patient_tabs_sep {
+  flex: 0 0 auto;
+}
+
+/* 2026-07-09 DW: gleiche Pill-Optik wie die Karteikarten-Tabs weiter unten
+   (#vs_kartei_tabs), nur kompakter (weniger Padding), da hier deutlich
+   weniger Breite zur Verfuegung steht. */
+#vs_patient_tabs .nav-link {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  padding: 0.3rem 0.7rem;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+}
+
+#vs_patient_tabs .nav-link:hover {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+}
+
+#vs_patient_tabs .nav-link.active {
+  background-color: var(--bs-primary);
+  color: #fff;
+}
+
+#vs_patient_tabs .nav-link.active .vs_kartei_tab_icon {
+  color: #fff;
+}
+
+.vs_patient_tabs_sep {
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+  padding: 0 0.5rem;
+  border-left: 1px solid var(--bs-border-color);
+  margin-left: 0.25rem;
+  white-space: nowrap;
+}
+
+/* Verstorbene Patienten optisch zurueckgenommen statt gleichwertig neben den
+   lebenden Patienten. */
+#vs_deceased_tabs .nav-link {
+  color: var(--bs-secondary-color);
+  opacity: 0.7;
+}
+
+#vs_deceased_tabs .nav-link.active {
+  opacity: 1;
+}
+
+/* Karteikarten-Tabs (Behandlungen/Leistungen/Dokumente/Roentgen/Labor):
+   Icon + Beschriftung, dezente Pill-Optik statt Standard-Bootstrap-
+   Unterstrich-Tabs. Betrifft nur diese Tab-Leiste (id-Selektor), nicht
+   die anderen bs_tabs-Stellen im Code. */
+#vs_kartei_tabs .nav-tabs {
+  border-bottom: none;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+#vs_kartei_tabs .nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  padding: 0.4rem 1rem;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+}
+
+#vs_kartei_tabs .nav-link:hover {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+}
+
+#vs_kartei_tabs .nav-link.active {
+  background-color: var(--bs-primary);
+  color: #fff;
+}
+
+#vs_kartei_tabs .nav-link.active .vs_kartei_tab_icon {
+  color: #fff;
+}
+
+.vs_kartei_tab_icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--bs-secondary-color);
+}
+
+/* Behandlungsleiste (id_behleiste): Behandlungsdatum/Diagnose/Brutto/Offen +
+   die bedingten Rechnung/Bezahlen/Quittung-Verlinkungen als Chips/Pill-Links,
+   analog zur Patientenkarte. War zuvor komplett unstyled - diese Komponente
+   wird von allen 5 Karteikarten-Tabs aufgerufen (Behandlungen/Leistungen/
+   Dokumente/Roentgen/Labor), die Aenderung wirkt also ueberall. */
+#id_behleiste {
+  padding: 0.5rem 0;
+  margin-bottom: 0.75rem;
+}
+
+#id_behleiste a.vs_badge {
+  text-decoration: none;
+}
+
+#id_behleiste a.vs_badge:hover {
+  background-color: var(--bs-secondary-bg);
+}

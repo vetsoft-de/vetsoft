@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<!--
+    Notdienst-Tablet: Kund:innen erfassen Besitzer- und Tierdaten selbst.
+    Laeuft im Kiosk-Browser (FreeKiosk) auf einem eigenen nginx-Port, ueber
+    den NUR dieses Verzeichnis erreichbar ist (siehe my_nginx.conf). Deshalb
+    bewusst ohne Vue/Bootstrap aus node_modules - alles steckt in dieser
+    einen Datei.
+
+    Einrichtung: Start-URL im Kiosk-Browser = .../aufnahme/#t=<Geraete-Token>
+    (Token + QR-Code erzeugt die Praxis unter Karteikarte > Tablet-Aufnahmen >
+    Tablets). Der Token geht nur per Header an aufnahme-api.php, nie in die
+    URL einer Anfrage (Hash-Teil wird nicht an den Server geschickt).
+
+    Formulardaten werden nie im Browser gespeichert; nach dem Absenden bzw.
+    nach Inaktivitaet wird alles geleert, damit die naechste Person nichts
+    von der vorherigen sieht.
+-->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Anmeldung</title>
+<style>
+    :root {
+        --bg: #f4f6f5;
+        --card: #ffffff;
+        --ink: #1d2b29;
+        --muted: #5d6e6b;
+        --line: #d5ddda;
+        --accent: #1f7a6d;
+        --accent-ink: #ffffff;
+        --accent-soft: #e2f1ee;
+        --danger: #b3261e;
+        --danger-soft: #fbe9e7;
+        --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    /* .overlay/.bar setzen display - ohne das wuerde hidden nicht greifen. */
+    [hidden] { display: none !important; }
+    html, body { margin: 0; height: 100%; }
+    body {
+        background: var(--bg);
+        color: var(--ink);
+        font: 19px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+        overscroll-behavior: none;
+    }
+    input, textarea { -webkit-user-select: text; user-select: text; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 20px 120px; }
+
+    header.top {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        margin-bottom: 20px;
+    }
+    header.top .brand { font-weight: 650; font-size: 1.05rem; color: var(--accent); letter-spacing: .01em; }
+    .steps { display: flex; gap: 6px; }
+    .steps span {
+        width: 34px; height: 6px; border-radius: 3px; background: var(--line);
+    }
+    .steps span.done { background: var(--accent); }
+
+    h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 6px; }
+    p.lead { color: var(--muted); margin: 0 0 24px; }
+
+    .card {
+        background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 22px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+    .grid .full { grid-column: 1 / -1; }
+    .grid .plz { grid-column: span 1; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+    label.f { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+    label.f .opt { font-weight: 400; color: var(--muted); }
+    label.f .req { color: var(--danger); }
+    input[type=text], input[type=tel], input[type=email], input[type=date], textarea {
+        width: 100%; font: inherit; color: inherit;
+        padding: 14px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff;
+        min-height: 56px;
+    }
+    textarea { min-height: 130px; resize: vertical; }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .invalid { border-color: var(--danger) !important; background: var(--danger-soft) !important; }
+
+    .choices { display: flex; flex-wrap: wrap; gap: 10px; }
+    .choices button {
+        font: inherit; font-size: .95rem; min-height: 54px; padding: 10px 18px;
+        border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+    }
+    .choices button.sel { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+    .choices.invalid { border-radius: 10px; outline: 2px solid var(--danger); outline-offset: 4px; background: transparent !important; }
+
+    .bar {
+        position: fixed; left: 0; right: 0; bottom: 0;
+        background: rgba(244,246,245,.96); border-top: 1px solid var(--line);
+        padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+    .bar .inner { max-width: 860px; margin: 0 auto; display: flex; gap: 12px; justify-content: space-between; }
+    .btn {
+        font: inherit; font-weight: 600; min-height: 60px; padding: 0 28px; border-radius: 12px;
+        border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); min-width: 200px; }
+    .btn:disabled { opacity: .55; }
+
+    .error {
+        background: var(--danger-soft); color: var(--danger); border-radius: 10px;
+        padding: 12px 16px; margin-bottom: 16px; font-weight: 600;
+    }
+
+    .summary { display: grid; grid-template-columns: 200px 1fr; gap: 6px 16px; margin: 0; }
+    .summary dt { color: var(--muted); }
+    .summary dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .summary h3 { grid-column: 1 / -1; margin: 14px 0 2px; font-size: 1rem; color: var(--accent); }
+    .summary h3:first-child { margin-top: 0; }
+    @media (max-width: 640px) { .summary { grid-template-columns: 1fr; } .summary dd { margin-bottom: 6px; } }
+
+    .consent {
+        display: flex; gap: 14px; align-items: flex-start; margin-top: 18px;
+        padding: 18px; border-radius: var(--radius); background: var(--accent-soft);
+    }
+    .consent input { width: 32px; height: 32px; flex: none; accent-color: var(--accent); margin: 2px 0 0; }
+    .consent small { display: block; color: var(--muted); margin-top: 6px; font-size: .85rem; }
+
+    .center { text-align: center; padding-top: 10vh; }
+    .center h1 { font-size: 2.1rem; }
+    .center .btn { margin-top: 28px; }
+    .center .btn.primary { min-width: 300px; min-height: 72px; font-size: 1.2rem; }
+    .big-icon {
+        width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 24px;
+        display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
+    }
+
+    .overlay {
+        position: fixed; inset: 0; background: rgba(29,43,41,.55);
+        display: grid; place-items: center; padding: 20px;
+    }
+    .overlay .card { max-width: 480px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="bar" id="bar" hidden><div class="inner" id="bar-inner"></div></div>
+<div class="overlay" id="idle" hidden>
+    <div class="card">
+        <h1>Sind Sie noch da?</h1>
+        <p class="lead">Ohne Eingabe wird das Formular in <b id="idle-sec">30</b> Sekunden geleert.</p>
+        <button class="btn primary" type="button" id="idle-weiter">Weiter ausfüllen</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ---------- Token (Geraete-Freischaltung) ----------
+    var TOKEN_KEY = 'vs_aufnahme_token';
+    var token = null;
+    var m = /(?:^#|&)t=([a-z]+\.[0-9a-f]{64})/.exec(location.hash);
+    if (m) {
+        token = m[1];
+        try {
+            localStorage.setItem(TOKEN_KEY, token);
+            // Token nicht sichtbar in der Adresszeile stehen lassen - aber nur,
+            // wenn er gespeichert ist, sonst ginge er beim Neuladen verloren.
+            history.replaceState(null, '', location.pathname);
+        } catch (e) { /* Kiosk ohne Storage: Hash bleibt die Quelle */ }
+    } else {
+        try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+    }
+
+    // ---------- Zustand ----------
+    var meta = null;
+    var step = 'start';        // start | besitzer | tier | grund | pruefen | danke | fehler
+    var form = leer();
+    var fehlerText = '';
+    var sending = false;
+    var STEPS = ['besitzer', 'tier', 'grund', 'pruefen'];
+
+    function leer() {
+        return {
+            anrede: '', vorname: '', name: '', telefon_mobil: '', mail: '', strasse: '', plz: '', wohnort: '',
+            tier_name: '', tierart: '', rasse: '', geschlecht: '', geburtstag: '', farbe: '', chip: '',
+            vorstellungsgrund: '', vorerkrankungen: '', einwilligung: false, zahlung: false
+        };
+    }
+
+    var app = document.getElementById('app');
+    var bar = document.getElementById('bar');
+    var barInner = document.getElementById('bar-inner');
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function api(action, options) {
+        options = options || {};
+        options.headers = Object.assign({ 'X-Aufnahme-Token': token || '' }, options.headers || {});
+        options.cache = 'no-store';
+        return fetch('aufnahme-api.php?action=' + action, options).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+                if (!res.ok) {
+                    var err = new Error(data.error || 'Verbindung zur Praxis fehlgeschlagen.');
+                    err.status = res.status;
+                    throw err;
+                }
+                return data;
+            });
+        });
+    }
+
+    // ---------- Bausteine ----------
+    function feld(name, label, opts) {
+        opts = opts || {};
+        var req = opts.required ? ' <span class="req">*</span>' : ' <span class="opt">(freiwillig)</span>';
+        var attrs = 'id="f-' + name + '" data-name="' + name + '" autocomplete="off" autocorrect="off" spellcheck="false"';
+        if (opts.max) attrs += ' maxlength="' + opts.max + '"';
+        if (opts.inputmode) attrs += ' inputmode="' + opts.inputmode + '"';
+        if (opts.autocap) attrs += ' autocapitalize="' + opts.autocap + '"';
+        if (opts.placeholder) attrs += ' placeholder="' + esc(opts.placeholder) + '"';
+        var input;
+        if (opts.textarea) {
+            input = '<textarea ' + attrs + '>' + esc(form[name]) + '</textarea>';
+        } else {
+            if (opts.type === 'date') attrs += ' max="' + new Date().toISOString().slice(0, 10) + '" min="1950-01-01"';
+            input = '<input type="' + (opts.type || 'text') + '" ' + attrs + ' value="' + esc(form[name]) + '">';
+        }
+        return '<div class="' + (opts.cls || '') + '"><label class="f" for="f-' + name + '">' + label + req + '</label>' + input + '</div>';
+    }
+
+    function auswahl(name, label, options, opts) {
+        opts = opts || {};
+        var req = opts.required ? ' <span class="req">*</span>' : ' <span class="opt">(freiwillig)</span>';
+        var btns = options.map(function (o) {
+            return '<button type="button" data-choice="' + name + '" data-value="' + esc(o) + '" class="' + (form[name] === o ? 'sel' : '') + '">' + esc(o) + '</button>';
+        }).join('');
+        return '<div class="' + (opts.cls || 'full') + '"><label class="f">' + label + req + '</label><div class="choices" id="c-' + name + '">' + btns + '</div></div>';
+    }
+
+    function fortschritt() {
+        var idx = STEPS.indexOf(step);
+        return '<div class="steps" aria-hidden="true">' + STEPS.map(function (s, i) {
+            return '<span class="' + (i <= idx ? 'done' : '') + '"></span>';
+        }).join('') + '</div>';
+    }
+
+    function kopf() {
+        return '<header class="top"><div class="brand">Anmeldung Notdienst</div>' + (STEPS.indexOf(step) >= 0 ? fortschritt() : '') + '</header>';
+    }
+
+    function fehlerBox() {
+        return fehlerText ? '<div class="error" role="alert">' + esc(fehlerText) + '</div>' : '';
+    }
+
+    function leiste(zurueck, weiterText, weiterAktion) {
+        bar.hidden = false;
+        barInner.innerHTML =
+            (zurueck ? '<button class="btn" type="button" data-nav="zurueck">Zurück</button>' : '<span></span>') +
+            '<button class="btn primary" type="button" data-nav="' + weiterAktion + '"' + (sending ? ' disabled' : '') + '>' + esc(weiterText) + '</button>';
+    }
+
+    // ---------- Seiten ----------
+    function render() {
+        bar.hidden = true;
+        var h = '';
+        if (step === 'fehler') {
+            h = '<div class="center"><div class="big-icon">' + iconWarn() + '</div><h1>Bitte wenden Sie sich an das Praxisteam</h1>' +
+                '<p class="lead">' + esc(fehlerText) + '</p>' +
+                '<button class="btn" type="button" data-nav="neu_laden">Erneut versuchen</button></div>';
+        } else if (step === 'start') {
+            h = '<div class="center"><div class="big-icon">' + iconPfote() + '</div>' +
+                '<h1>Herzlich willkommen</h1>' +
+                '<p class="lead">Damit wir uns schnell um Ihr Tier kümmern können,<br>erfassen Sie hier bitte Ihre Daten und die Ihres Tieres.<br>Das dauert etwa 2 Minuten.</p>' +
+                '<button class="btn primary" type="button" data-nav="los">Anmeldung starten</button></div>';
+        } else if (step === 'besitzer') {
+            h = kopf() + '<h1>Ihre Kontaktdaten</h1><p class="lead">Damit wir Sie erreichen und die Rechnung zuordnen können.</p>' + fehlerBox() +
+                '<div class="card grid">' +
+                auswahl('anrede', 'Anrede', meta.anrede_options) +
+                feld('vorname', 'Vorname', { max: 20, autocap: 'words' }) +
+                feld('name', 'Nachname', { max: 30, required: true, autocap: 'words' }) +
+                feld('telefon_mobil', 'Telefon (am besten Handy)', { max: 25, required: true, type: 'tel', inputmode: 'tel' }) +
+                feld('mail', 'E-Mail', { max: 125, type: 'email', inputmode: 'email', autocap: 'none' }) +
+                feld('strasse', 'Straße und Hausnummer', { max: 30, required: true, cls: 'full', autocap: 'words' }) +
+                feld('plz', 'PLZ', { max: 5, required: true, inputmode: 'numeric' }) +
+                feld('wohnort', 'Wohnort', { max: 30, required: true, autocap: 'words' }) +
+                '</div>';
+            leiste(false, 'Weiter', 'weiter');
+        } else if (step === 'tier') {
+            h = kopf() + '<h1>Ihr Tier</h1><p class="lead">Wen bringen Sie heute zu uns?</p>' + fehlerBox() +
+                '<div class="card grid">' +
+                feld('tier_name', 'Name des Tieres', { max: 30, required: true, cls: 'full', autocap: 'words' }) +
+                auswahl('tierart', 'Tierart', meta.tierart_options, { required: true }) +
+                feld('rasse', 'Rasse', { max: 40, autocap: 'words' }) +
+                feld('farbe', 'Farbe', { max: 60 }) +
+                auswahl('geschlecht', 'Geschlecht', meta.geschlecht_options) +
+                feld('geburtstag', 'Geburtsdatum (ungefähr reicht)', { type: 'date' }) +
+                feld('chip', 'Chipnummer', { max: 25, inputmode: 'numeric' }) +
+                '</div>';
+            leiste(true, 'Weiter', 'weiter');
+        } else if (step === 'grund') {
+            h = kopf() + '<h1>Warum kommen Sie heute?</h1><p class="lead">Beschreiben Sie kurz die Beschwerden. Die Tierärztin/der Tierarzt fragt ohnehin noch einmal nach.</p>' + fehlerBox() +
+                '<div class="card grid">' +
+                feld('vorstellungsgrund', 'Grund des Besuchs', { max: 2000, required: true, textarea: true, cls: 'full', placeholder: 'z. B. frisst seit gestern nicht, erbricht, humpelt hinten links …' }) +
+                feld('vorerkrankungen', 'Bekannte Vorerkrankungen, Allergien, Medikamente', { max: 2000, textarea: true, cls: 'full' }) +
+                '</div>';
+            leiste(true, 'Weiter', 'weiter');
+        } else if (step === 'pruefen') {
+            var z = function (label, v) { return v ? '<dt>' + esc(label) + '</dt><dd>' + esc(v) + '</dd>' : ''; };
+            var geb = form.geburtstag ? form.geburtstag.split('-').reverse().join('.') : '';
+            h = kopf() + '<h1>Bitte prüfen</h1><p class="lead">Stimmt alles? Mit „Zurück“ können Sie noch etwas ändern.</p>' + fehlerBox() +
+                '<div class="card"><dl class="summary">' +
+                '<h3>Ihre Daten</h3>' +
+                z('Name', [form.anrede, form.vorname, form.name].filter(Boolean).join(' ')) +
+                z('Telefon', form.telefon_mobil) + z('E-Mail', form.mail) +
+                z('Adresse', [form.strasse, [form.plz, form.wohnort].filter(Boolean).join(' ')].filter(Boolean).join(', ')) +
+                '<h3>Ihr Tier</h3>' +
+                z('Name', form.tier_name) + z('Tierart', form.tierart) + z('Rasse', form.rasse) + z('Farbe', form.farbe) +
+                z('Geschlecht', form.geschlecht) + z('Geburtsdatum', geb) + z('Chipnummer', form.chip) +
+                '<h3>Besuch</h3>' +
+                z('Grund', form.vorstellungsgrund) + z('Vorerkrankungen', form.vorerkrankungen) +
+                '</dl></div>' +
+                '<label class="consent" id="c-einwilligung"><input type="checkbox" id="f-einwilligung"' + (form.einwilligung ? ' checked' : '') + '>' +
+                '<span><b>Ich bin einverstanden, dass die Praxis diese Angaben speichert</b> und für die Behandlung meines Tieres, ' +
+                'die Abrechnung und Rückfragen verwendet.' +
+                '<small>Ihre Daten werden nur in unserer Praxisverwaltung gespeichert und nicht an Dritte weitergegeben, soweit das nicht gesetzlich vorgeschrieben ist. ' +
+                'Ausführliche Datenschutzhinweise erhalten Sie an der Anmeldung.</small></span></label>' +
+                '<label class="consent" id="c-zahlung"><input type="checkbox" id="f-zahlung"' + (form.zahlung ? ' checked' : '') + '>' +
+                '<span><b>Als Auftraggeber übernehme ich die Kosten der Behandlung und erkenne die Zahlungsbedingungen an:</b> ' +
+                'Der Rechnungsbetrag ist sofort und ohne Abzug fällig.' +
+                '<small>Im Notdienst berechnen wir nach der Gebührenordnung für Tierärzte (GOT) eine Notdienstgebühr ' +
+                'sowie den 2- bis 4-fachen Gebührensatz. Bei Fragen zu den Kosten sprechen Sie uns gerne an.</small></span></label>';
+            leiste(true, sending ? 'Wird gesendet …' : 'Anmeldung absenden', 'senden');
+        } else if (step === 'danke') {
+            h = '<div class="center"><div class="big-icon">' + iconHaken() + '</div>' +
+                '<h1>Vielen Dank, ' + esc(form.tier_name) + ' ist angemeldet!</h1>' +
+                '<p class="lead">Bitte geben Sie das Tablet an der Anmeldung ab<br>und nehmen Sie im Wartebereich Platz.</p>' +
+                '<button class="btn" type="button" data-nav="neu">Nächste Anmeldung</button></div>';
+        }
+        app.innerHTML = h;
+        window.scrollTo(0, 0);
+    }
+
+    function iconPfote() {
+        return '<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 11c-2.6 0-6.2 4.6-6.2 7.2 0 1.6 1.2 2.4 2.7 2.4 1.4 0 2.3-.8 3.5-.8s2.1.8 3.5.8c1.5 0 2.7-.8 2.7-2.4 0-2.6-3.6-7.2-6.2-7.2z"/></svg>';
+    }
+    function iconHaken() {
+        return '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    }
+    function iconWarn() {
+        return '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4M12 17.5v.01"/></svg>';
+    }
+
+    // ---------- Pruefung je Schritt ----------
+    var PFLICHT = {
+        besitzer: [['name', 'Bitte geben Sie Ihren Nachnamen an.'], ['telefon_mobil', 'Bitte geben Sie eine Telefonnummer an.'],
+                   ['strasse', 'Bitte geben Sie Straße und Hausnummer an.'], ['plz', 'Bitte geben Sie Ihre Postleitzahl an.'],
+                   ['wohnort', 'Bitte geben Sie Ihren Wohnort an.']],
+        tier: [['tier_name', 'Bitte geben Sie den Namen Ihres Tieres an.'], ['tierart', 'Bitte wählen Sie die Tierart.']],
+        grund: [['vorstellungsgrund', 'Bitte beschreiben Sie kurz den Grund Ihres Besuchs.']]
+    };
+
+    function markiere(name) {
+        var el = document.getElementById('f-' + name) || document.getElementById('c-' + name);
+        if (el) {
+            el.classList.add('invalid');
+            if (el.focus && el.tagName !== 'DIV') el.focus();
+            else el.scrollIntoView({ block: 'center' });
+        }
+    }
+
+    function pruefe() {
+        var liste = PFLICHT[step] || [];
+        for (var i = 0; i < liste.length; i++) {
+            if (!String(form[liste[i][0]]).trim()) { fehlerText = liste[i][1]; render(); markiere(liste[i][0]); return false; }
+        }
+        if (step === 'besitzer') {
+            if (!/\d/.test(form.strasse)) { fehlerText = 'Bitte geben Sie auch die Hausnummer an.'; render(); markiere('strasse'); return false; }
+            if (form.plz && !/^\d{5}$/.test(form.plz)) { fehlerText = 'Die PLZ muss aus 5 Ziffern bestehen.'; render(); markiere('plz'); return false; }
+            if (form.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.mail)) { fehlerText = 'Bitte prüfen Sie die E-Mail-Adresse.'; render(); markiere('mail'); return false; }
+            if (form.telefon_mobil.replace(/\D/g, '').length < 6) { fehlerText = 'Bitte prüfen Sie die Telefonnummer.'; render(); markiere('telefon_mobil'); return false; }
+        }
+        if (step === 'tier' && form.geburtstag && form.geburtstag > new Date().toISOString().slice(0, 10)) {
+            fehlerText = 'Das Geburtsdatum liegt in der Zukunft.'; render(); markiere('geburtstag'); return false;
+        }
+        return true;
+    }
+
+    // ---------- Navigation ----------
+    function gehe(neu) { step = neu; fehlerText = ''; render(); }
+
+    function zuruecksetzen() {
+        form = leer();
+        sending = false;
+        verstecke_idle();
+        gehe('start');
+    }
+
+    var dankeTimer = null;
+    function senden() {
+        if (!form.einwilligung) {
+            fehlerText = 'Bitte bestätigen Sie die Einwilligung (Häkchen setzen).';
+            render(); markiere('einwilligung'); return;
+        }
+        if (!form.zahlung) {
+            fehlerText = 'Bitte bestätigen Sie die Zahlungshinweise (Häkchen setzen).';
+            render(); markiere('zahlung'); return;
+        }
+        sending = true; fehlerText = ''; render();
+        api('submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form)
+        }).then(function () {
+            sending = false;
+            gehe('danke');
+            clearTimeout(dankeTimer);
+            dankeTimer = setTimeout(zuruecksetzen, 20000);
+        }).catch(function (e) {
+            sending = false;
+            if (e.status === 401) { fehlerText = e.message; gehe('fehler'); return; }
+            fehlerText = e.message; render();
+        });
+    }
+
+    document.addEventListener('click', function (ev) {
+        var t = ev.target.closest('[data-nav],[data-choice]');
+        if (!t) return;
+        if (t.dataset.choice) {
+            var n = t.dataset.choice;
+            form[n] = form[n] === t.dataset.value ? '' : t.dataset.value; // nochmal tippen = abwaehlen
+            var box = document.getElementById('c-' + n);
+            box.classList.remove('invalid');
+            Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+                b.classList.toggle('sel', b.dataset.value === form[n]);
+            });
+            return;
+        }
+        var nav = t.dataset.nav;
+        if (nav === 'los') gehe('besitzer');
+        else if (nav === 'zurueck') gehe(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]);
+        else if (nav === 'weiter') { if (pruefe()) gehe(STEPS[STEPS.indexOf(step) + 1]); }
+        else if (nav === 'senden') { if (!sending) senden(); }
+        else if (nav === 'neu') { clearTimeout(dankeTimer); zuruecksetzen(); }
+        else if (nav === 'neu_laden') location.reload();
+    });
+
+    document.addEventListener('input', function (ev) {
+        var el = ev.target;
+        if (el.id === 'f-einwilligung' || el.id === 'f-zahlung') { var n = el.id.slice(2); form[n] = el.checked; document.getElementById('c-' + n).classList.remove('invalid'); return; }
+        if (el.dataset && el.dataset.name) { form[el.dataset.name] = el.value; el.classList.remove('invalid'); }
+    });
+    document.addEventListener('change', function (ev) {
+        if (ev.target.id === 'f-einwilligung' || ev.target.id === 'f-zahlung') form[ev.target.id.slice(2)] = ev.target.checked;
+    });
+
+    // Kein Kontextmenue/Text-Markieren-Menue ausserhalb der Eingabefelder.
+    document.addEventListener('contextmenu', function (ev) {
+        if (!/^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) ev.preventDefault();
+    });
+
+    // ---------- Inaktivitaet ----------
+    var IDLE_MS = 3 * 60 * 1000;
+    var idleTimer = null, idleCountdown = null;
+    var idleBox = document.getElementById('idle');
+    function verstecke_idle() { idleBox.hidden = true; clearInterval(idleCountdown); }
+    function aktivitaet() {
+        if (!idleBox.hidden) return; // Overlay nur per Button schliessen
+        clearTimeout(idleTimer);
+        if (STEPS.indexOf(step) >= 0) idleTimer = setTimeout(zeige_idle, IDLE_MS);
+    }
+    function zeige_idle() {
+        var rest = 30;
+        document.getElementById('idle-sec').textContent = rest;
+        idleBox.hidden = false;
+        idleCountdown = setInterval(function () {
+            rest--;
+            document.getElementById('idle-sec').textContent = rest;
+            if (rest <= 0) zuruecksetzen();
+        }, 1000);
+    }
+    document.getElementById('idle-weiter').addEventListener('click', function () { verstecke_idle(); aktivitaet(); });
+    ['pointerdown', 'keydown', 'input'].forEach(function (e) { document.addEventListener(e, aktivitaet, true); });
+
+    // ---------- Start ----------
+    if (!token) {
+        fehlerText = 'Dieses Gerät ist noch nicht eingerichtet.';
+        step = 'fehler'; render();
+        return;
+    }
+    api('meta').then(function (data) {
+        meta = data;
+        render();
+    }).catch(function (e) {
+        fehlerText = e.message;
+        step = 'fehler'; render();
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+-- schema-umbau.psql
+--
+-- Legt ALLE Objekte einer VetSoft-Datenbank in das eigene Schema "vetsoft" und
+-- verrechtet sie auf die eingeschraenkte Anwendungsrolle (siehe schema-rolle.psql).
+-- Laeuft als Superuser, verbunden mit der ZIELdatenbank (psql -d <db>), und ist
+-- idempotent: ein zweiter Lauf aendert nichts mehr.
+--
+-- Vorher (Altbestand)             Nachher
+--   Schema public: 74 Tabellen,     Schema vetsoft: alle Tabellen, Sequenzen,
+--   Besitzer postgres (Superuser)   Sichten, Funktionen; Besitzer = App-Rolle
+--                                   Schema public: leer, nur lesbar
+--   App verbindet als postgres      App verbindet als App-Rolle (kein Superuser)
+--
+-- Der Suchpfad wird auf Datenbankebene gesetzt (vetsoft, public), damit
+-- unqualifizierte Namen im PHP-Code UND in allen Hilfsskripten (psql als
+-- postgres, import.py, ...) weiter aufgeloest werden - es muss kein SQL im Code
+-- angepasst werden.
+--
+-- Aufruf:  \set app_role 'vs_app'  und dann  \i schema-umbau.psql
+-- Es werden nur Objekte VERSCHOBEN/umbenannt, nie geloescht.
+\set ON_ERROR_STOP on
+
+BEGIN;
+
+CREATE SCHEMA IF NOT EXISTS vetsoft;
+
+-- Hilfsvariable fuer den DO-Block (psql-Variablen werden in $$-Bloecken nicht ersetzt)
+SELECT set_config('vs.app_role', :'app_role', true) \gset
+
+DO $umbau$
+DECLARE
+    app text := current_setting('vs.app_role');
+    r   record;
+BEGIN
+    -- 1) Namenskollisionen: In frueheren Staenden gab es im Schema "vetsoft" schon
+    --    eine verwaiste Kopie von vs_db_version (neben der echten in public).
+    --    Sie wird NICHT geloescht, sondern auf *_altkopie umbenannt.
+    FOR r IN
+        SELECT c.relname, c.relkind
+          FROM pg_class c
+         WHERE c.relnamespace = 'vetsoft'::regnamespace
+           AND c.relkind IN ('r','p','v','m','S','f','i')
+           AND EXISTS (SELECT 1 FROM pg_class c2
+                        WHERE c2.relnamespace = 'public'::regnamespace
+                          AND c2.relname = c.relname
+                          AND c2.relkind IN ('r','p','v','m','S','f','i'))
+         ORDER BY (c.relkind = 'i'), c.relname
+    LOOP
+        IF r.relkind = 'i' THEN
+            EXECUTE format('ALTER INDEX vetsoft.%I RENAME TO %I', r.relname, r.relname || '_altkopie');
+        ELSE
+            EXECUTE format('ALTER TABLE vetsoft.%I RENAME TO %I', r.relname, r.relname || '_altkopie');
+        END IF;
+    END LOOP;
+
+    -- 2) Tabellen, Sichten usw. verschieben (zugehoerige Indizes, Constraints und
+    --    besitzte Sequenzen wandern mit). Fremdschluessel/Defaults bleiben gueltig,
+    --    sie verweisen per OID.
+    FOR r IN
+        SELECT c.relname, c.relkind
+          FROM pg_class c
+         WHERE c.relnamespace = 'public'::regnamespace
+           AND c.relkind IN ('r','p','v','m','f')
+           -- keine Tabellen, die zu einer Erweiterung gehoeren
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                            WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+         ORDER BY c.relkind, c.relname
+    LOOP
+        EXECUTE CASE r.relkind
+            WHEN 'v' THEN format('ALTER VIEW public.%I SET SCHEMA vetsoft', r.relname)
+            WHEN 'm' THEN format('ALTER MATERIALIZED VIEW public.%I SET SCHEMA vetsoft', r.relname)
+            WHEN 'f' THEN format('ALTER FOREIGN TABLE public.%I SET SCHEMA vetsoft', r.relname)
+            ELSE          format('ALTER TABLE public.%I SET SCHEMA vetsoft', r.relname)
+        END;
+    END LOOP;
+
+    -- 3) Uebrig gebliebene, keiner Spalte zugeordnete Sequenzen
+    --    (z. B. vs_config_config_id_seq, geteilt von zwei Tabellen)
+    FOR r IN
+        SELECT c.relname FROM pg_class c
+         WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'S'
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                            WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+    LOOP
+        EXECUTE format('ALTER SEQUENCE public.%I SET SCHEMA vetsoft', r.relname);
+    END LOOP;
+
+    -- 4) Funktionen/Prozeduren und eigene Typen (im Altbestand keine, der Vollstaendigkeit halber)
+    FOR r IN
+        SELECT p.oid::regprocedure::text AS sig, p.prokind
+          FROM pg_proc p
+         WHERE p.pronamespace = 'public'::regnamespace
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                            WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+    LOOP
+        EXECUTE format('ALTER %s %s SET SCHEMA vetsoft',
+                       CASE r.prokind WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END, r.sig);
+    END LOOP;
+    FOR r IN
+        SELECT t.typname FROM pg_type t
+         WHERE t.typnamespace = 'public'::regnamespace AND t.typtype IN ('e','d')
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                            WHERE d.classid = 'pg_type'::regclass AND d.objid = t.oid AND d.deptype = 'e')
+    LOOP
+        EXECUTE format('ALTER TYPE public.%I SET SCHEMA vetsoft', r.typname);
+    END LOOP;
+
+    -- 5) Besitzer: alles im Schema gehoert der App-Rolle (sie braucht DDL fuer das
+    --    Migrationstool; ein Superuser ist dafuer nicht noetig).
+    EXECUTE format('ALTER SCHEMA vetsoft OWNER TO %I', app);
+    FOR r IN
+        SELECT c.relname, c.relkind FROM pg_class c
+         WHERE c.relnamespace = 'vetsoft'::regnamespace AND c.relkind IN ('r','p','v','m','f','S')
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                            WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'a')  -- besitzte Sequenzen folgen der Tabelle
+    LOOP
+        EXECUTE CASE r.relkind
+            WHEN 'v' THEN format('ALTER VIEW vetsoft.%I OWNER TO %I', r.relname, app)
+            WHEN 'm' THEN format('ALTER MATERIALIZED VIEW vetsoft.%I OWNER TO %I', r.relname, app)
+            WHEN 'f' THEN format('ALTER FOREIGN TABLE vetsoft.%I OWNER TO %I', r.relname, app)
+            WHEN 'S' THEN format('ALTER SEQUENCE vetsoft.%I OWNER TO %I', r.relname, app)
+            ELSE          format('ALTER TABLE vetsoft.%I OWNER TO %I', r.relname, app)
+        END;
+    END LOOP;
+    -- (besitzte Sequenzen)
+    FOR r IN
+        SELECT c.relname FROM pg_class c
+         WHERE c.relnamespace = 'vetsoft'::regnamespace AND c.relkind = 'S'
+           AND pg_get_userbyid(c.relowner) <> app
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                            WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'i')  -- Identity-Sequenzen folgen der Tabelle
+    LOOP
+        EXECUTE format('ALTER SEQUENCE vetsoft.%I OWNER TO %I', r.relname, app);
+    END LOOP;
+    FOR r IN
+        SELECT p.oid::regprocedure::text AS sig, p.prokind FROM pg_proc p
+         WHERE p.pronamespace = 'vetsoft'::regnamespace AND pg_get_userbyid(p.proowner) <> app
+    LOOP
+        EXECUTE format('ALTER %s %s OWNER TO %I',
+                       CASE r.prokind WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END, r.sig, app);
+    END LOOP;
+    FOR r IN
+        SELECT t.typname FROM pg_type t
+         WHERE t.typnamespace = 'vetsoft'::regnamespace AND t.typtype IN ('e','d')
+           AND pg_get_userbyid(t.typowner) <> app
+    LOOP
+        EXECUTE format('ALTER TYPE vetsoft.%I OWNER TO %I', r.typname, app);
+    END LOOP;
+END
+$umbau$;
+
+-- 6) Zugriffsrechte: public ist nur noch lesbar, nichts Neues darf dort entstehen.
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+SELECT format('GRANT USAGE ON SCHEMA public TO %I', :'app_role') \gexec
+SELECT format('GRANT USAGE ON SCHEMA vetsoft TO %I', :'app_role') \gexec
+
+COMMIT;
+
+-- 7) Datenbankweite Einstellungen (ausserhalb der Transaktion):
+--    Suchpfad, und Zugriff nur fuer die App-Rolle (Superuser kommen immer rein).
+SELECT format('ALTER DATABASE %I SET search_path = vetsoft, public', current_database()) \gexec
+SELECT format('REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC', current_database()) \gexec
+SELECT format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', current_database(), :'app_role') \gexec

@@ -1,0 +1,367 @@
+/* Login/Willkommen/Ersteinrichtung + Start-Dashboard (home/start.php UND
+   home/start.php), siehe Design-Kritik 2026-07-12 sowie das
+   Dashboard-Redesign (August 2026). */
+@import url("../node_modules/@fontsource-variable/newsreader/wght.css");
+
+:root {
+  --vs-ink: #17241f;
+  --vs-canvas-1: #eef3f0;
+  --vs-canvas-2: #e3ede7;
+  --vs-panel: #ffffff;
+  --vs-accent: #0f6e5c;
+  --vs-accent-dark: #0b5346;
+  --vs-accent-soft: #dcf0ea;
+  /* Zweite Akzentfarbe, nur fuer start.php's "Termine heute"-Karte -
+     bewusst eine andere Farbfamilie (warmes Amber statt Teal), damit sie
+     neben der Wartezimmer-Karte als eigenstaendiges "jetzt wichtig"-Signal
+     lesbar ist, ohne dessen bestehende Betonung zu verwaessern. */
+  --vs-accent-2: #a15c1f;
+  --vs-accent-2-dark: #7c4715;
+  --vs-accent-2-soft: #f4e6d3;
+}
+
+.vs_entry_display {
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-optical-sizing: auto;
+}
+
+/* ---------- Login / Willkommen / Ersteinrichtung (body_login.inc) ---------- */
+
+.vs_entry_page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+  background:
+    radial-gradient(circle at 12% 12%, var(--vs-accent-soft), transparent 45%),
+    radial-gradient(circle at 88% 85%, var(--vs-canvas-2), transparent 55%),
+    var(--vs-canvas-1);
+}
+
+.vs_entry_card {
+  width: 100%;
+  max-width: 27rem;
+  background: var(--vs-panel);
+  border-radius: 1rem;
+  box-shadow: 0 24px 60px -24px rgba(15, 40, 30, 0.28), 0 2px 10px rgba(15, 40, 30, 0.06);
+  padding: 2.5rem 2.25rem;
+}
+
+.vs_entry_mark {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--vs-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.vs_entry_mark_icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--vs-accent-dark);
+}
+
+/* Ersteinrichtungs-Assistent (setup_wizard.php): mehr Formularfelder als
+   Login/Willkommen, braucht mehr Breite und ein 2-spaltiges Grid statt
+   eines einzelnen Feld-Stapels. */
+.vs_entry_card-wide {
+  max-width: 40rem;
+}
+
+.vs_entry_card-wide form[name="praxis_setup"] > div,
+.vs_entry_card-wide form[name="mitarbeiter_setup"] > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+.vs_entry_card-wide .form-floating {
+  min-width: 0;
+  margin-bottom: 0.85rem;
+}
+
+.vs_entry_card-wide .form-floating > .form-control.text-bg-light {
+  background-color: var(--vs-panel) !important;
+  border: 1px solid var(--bs-border-color);
+}
+
+.vs_entry_card-wide button[type="submit"],
+.vs_entry_card-wide input[type="submit"] {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+
+.vs_entry_title {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--vs-ink);
+  line-height: 1.15;
+  margin-bottom: 0.3rem;
+}
+
+.vs_entry_subtitle {
+  color: var(--bs-secondary-color);
+  margin-bottom: 1.75rem;
+}
+
+.vs_entry_card form .form-floating {
+  margin-bottom: 1rem;
+}
+
+.vs_entry_card form .form-floating > .form-control {
+  border-radius: 0.6rem;
+}
+
+.vs_entry_card form .form-floating > .form-control:focus {
+  border-color: var(--vs-accent);
+  box-shadow: 0 0 0 0.2rem var(--vs-accent-soft);
+}
+
+.vs_entry_btn {
+  display: block;
+  width: 100%;
+  background: var(--vs-accent);
+  color: #fff;
+  border: none;
+  padding: 0.65rem 1rem;
+  font-weight: 600;
+  border-radius: 0.6rem;
+  transition: background-color 0.15s ease;
+}
+
+.vs_entry_btn:hover,
+.vs_entry_btn:focus {
+  background: var(--vs-accent-dark);
+  color: #fff;
+}
+
+.vs_entry_message {
+  border-radius: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.vs_entry_message_icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+}
+
+.vs_entry_foot_icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: -0.15em;
+}
+
+.vs_entry_message-error {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+
+.vs_entry_message-info {
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+}
+
+.vs_entry_message-success {
+  background: var(--vs-accent-soft);
+  color: var(--vs-accent-dark);
+}
+
+.vs_entry_choice {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.vs_entry_choice_btn {
+  flex: 1 1 12rem;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  text-align: left;
+  text-decoration: none;
+  border: 1px solid var(--bs-border-color);
+  color: var(--vs-ink);
+  background: var(--vs-panel);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  display: block;
+}
+
+.vs_entry_choice_btn:hover {
+  border-color: var(--vs-accent);
+  box-shadow: 0 8px 20px -12px rgba(15, 40, 30, 0.35);
+  color: var(--vs-ink);
+}
+
+.vs_entry_choice_btn svg {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--vs-accent);
+  margin-bottom: 0.6rem;
+}
+
+.vs_entry_choice_btn strong {
+  display: block;
+  font-size: 1.05rem;
+  margin-bottom: 0.2rem;
+}
+
+.vs_entry_choice_btn small {
+  color: var(--bs-secondary-color);
+}
+
+.vs_entry_foot {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--bs-secondary-color);
+}
+
+/* ---------- Start-Dashboard (home/start.php, body.inc) ---------- */
+
+.vs_dash_hero {
+  padding: 1.75rem 0 1.25rem;
+}
+
+.vs_dash_greeting {
+  font-size: 1.9rem;
+  font-weight: 600;
+  color: var(--vs-ink);
+  letter-spacing: -0.01em;
+  margin-bottom: 0.15rem;
+}
+
+.vs_dash_subline {
+  color: var(--bs-secondary-color);
+}
+
+.vs_dash_toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.vs_dash_tile {
+  position: relative;
+  flex: 1 1 9.5rem;
+  max-width: 11rem;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  display: block;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 10px 24px -16px rgba(15, 40, 30, 0.4);
+}
+
+.vs_dash_tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.vs_dash_tile:hover img {
+  transform: scale(1.05);
+}
+
+.vs_dash_tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 35, 28, 0) 40%, rgba(11, 25, 20, 0.82) 100%);
+}
+
+.vs_dash_tile_label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 0.6rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.vs_dash_panel {
+  background: var(--vs-panel);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.vs_dash_panel_title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--bs-secondary-color);
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.vs_dash_panel_icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.vs_dash_empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.88rem;
+  padding: 0.5rem 0;
+}
+
+.vs_dash_empty_icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--vs-accent);
+  flex-shrink: 0;
+}
+
+/* Wartezimmer ist die zeitkritischste Information im Alltag - bekommt als
+   einziges Panel bewusst mehr visuelles Gewicht statt gleicher Grosse wie
+   Aufgaben/Bestellungen (siehe Design-Kritik 2026-07-12). */
+.vs_dash_panel-wartezimmer {
+  background: var(--vs-accent-soft);
+  border-color: var(--vs-accent);
+}
+
+.vs_dash_panel-wartezimmer .vs_dash_panel_title {
+  color: var(--vs-accent-dark);
+}
+
+.vs_dash_wartezimmer_count {
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-size: 2.1rem;
+  font-weight: 600;
+  color: var(--vs-accent-dark);
+  line-height: 1;
+  margin-bottom: 0.15rem;
+}
+
+.vs_dash_wartezimmer_label {
+  color: var(--vs-accent-dark);
+  opacity: 0.85;
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}

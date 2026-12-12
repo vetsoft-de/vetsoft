@@ -1,0 +1,29 @@
+TAMG - Antibiotika-Meldung an HI-Tier (Extras -> Antibiotika-Meldung (HI-Tier))
+
+Einmalig einrichten
+1. Migrationstool: 2026-10-01_hit_tam.sql anwenden (je Datenbank).
+2. Einstellungen -> System:Sonstiges: "HI-Tier Betriebsnummer" und "HI-Tier PIN" eintragen.
+   "HI-Tier System" bleibt zunaechst auf Testsystem; erst fuer die echte Meldung auf Produktion stellen.
+3. Reiter "Arzneimittel-Zuordnung": "Arzneimittelliste von HI-Tier einlesen" (amtliche Liste TAM_ARZNX.CSV).
+4. Je Antibiotikum-Abgabeeinheit die amtliche Packung zuordnen und angeben, wie viel der Meldeeinheit
+   (ml, g, Stueck ...) in EINER Teilpackungs-Einheit steckt. Eine ganze Packung zaehlt als
+   "Anzahl Teilpackungen je OP" mal diese Menge.
+   Alte Eintraege (Zulassungsnummer im Feld Barcode, Packungs-ID im Feld Delta) werden beim Einlesen
+   der Liste automatisch uebernommen.
+   Schneller: Knopf "Vorschlaege" - sucht je Antibiotikum die passende Packung ueber Name, Wirkstaerke,
+   Darreichungsform und Packungsgroesse. Eindeutige Treffer sind angekreuzt, der Rest wird aus einer
+   Liste gewaehlt. Reiner Namensabgleich - jede Zeile vor dem Uebernehmen ansehen.
+5. Stammdaten -> Tierarten: "HI-Tier Nutzungsart" je Tierart pruefen (111 Hund, 112 Katze, 121 Schaf,
+   122 Ziege, 123 Pferd, 124 Kaninchen (Mast), 131 Gaense, 132 Enten, 141-145 Fische).
+
+Melden
+- Halbjahr waehlen, Positionen ankreuzen, "Vorschau" zeigt die Meldesaetze, "melden" sendet sie.
+- Gemeldet werden Positionen vom Typ M (angewendet) und A (abgegeben).
+- Status je Position: offen / gemeldet / Fehler (mit Text von HI-Tier) / ignoriert / storniert.
+- Meldungen an Testsystem und Produktion werden getrennt gefuehrt.
+
+Rechtslage (Stand 01.10.2026)
+- Pferd, Schaf, Ziege, Kaninchen, sonst. Gefluegel, Fische: meldepflichtig seit 01.01.2026,
+  erste Meldung der Daten 2026 bis 14.01.2027, nach Halbjahren getrennt.
+- Hund, Katze: erst wieder fuer Daten ab 2029 (erste Meldung bis 14.01.2030).
+- Rind, Schwein, Huhn, Pute: braucht die Betriebsnummer des Halters - wird nicht unterstuetzt.

@@ -1,0 +1,330 @@
+<?php
+// Hilfsfunktionen fuer das Modul behposition (Sperr-Pruefung, "Alles"-
+// Freitextsuche, Schnellerfassungs-Vorschau, Einfuegen je Typ).
+// Eingebunden von ../karteikarte-api.php.
+if (!defined('KARTEI26_API')) { http_response_code(404); exit; }
+
+// Sperr-Pruefung fuer einzelne Leistungspositionen - strenger als
+// behandlung_loesch_status(): wie im Original (show_behposition() in
+// position_functions.php) sind Positionen schon dann gesperrt (kein
+// Hinzufuegen/Aendern/Loeschen mehr), wenn die Behandlung eine Rechnung hat
+// ODER wenn bereits gebuchte Zahlungen (vs_bezahlt.gebucht='1') zu ihr
+// vorliegen - selbst wenn noch keine Rechnung erstellt wurde. Text 1:1 aus
+// dem Original uebernommen. Von behandlung/get (Anzeige-Vorpruefung) UND von
+// behposition/create,update,delete sowie behposition/all-confirm
+// (tatsaechliche Durchsetzung) gemeinsam genutzt.
+function behposition_sperr_status($db, $behandlungId)
+{
+    $hatRechnung = behandlung_hat_rechnung($db, $behandlungId);
+
+    $db->query_params("SELECT 1 FROM vs_bezahlt WHERE behandlung_id = $1 AND gebucht = '1' LIMIT 1", [$behandlungId]);
+    $hatGebuchteZahlung = (bool)$db->fetch_row();
+    $db->free_result();
+
+    $gesperrt = $hatRechnung || $hatGebuchteZahlung;
+
+    return [
+        'gesperrt' => $gesperrt,
+        'hinweis' => $gesperrt
+            ? 'Diese Behandlung ist Bestandteil einer Rechnung / Quittung oder Bezahlungen liegen im bereits gebuchten Zeitraum. Positionen können nicht zugefügt, verändert oder gelöscht werden.'
+            : null,
+    ];
+}
+
+// Ruft je nach (bereits validiertem) typ/tp die passende, unveraenderte
+// insert_*()-Funktion aus behandlung_position_lib.php auf (fuer die Alles-
+// Erfassung, action=behposition/all-confirm).
+function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId, $behandlungId)
+{
+    // Die Positions-Funktionen in behandlung_position_lib.php setzen diese Werte in SQL-Text
+    // ein - hier auf Ganzzahlen festnageln.
+    $patientId = (int)$patientId;
+    $behandlungId = (int)$behandlungId;
+    $id = (int)$id;
+    $warnung = null;
+    switch ($typ) {
+        case 'L':
+            insert_leistung($db, 'L', $menge, $id, $patientId, $behandlungId, $faktor);
+            break;
+        case 'M':
+        case 'A':
+            $warnung = insert_medikament($db, $typ, $menge, $id, $tp, $patientId, $behandlungId);
+            break;
+        case 'I':
+            insert_impfung($db, 'I', $menge, $id, $patientId, $behandlungId);
+            $warnung = impfstoff_verfall_hinweis($db, $id);
+            break;
+        case 'F':
+            insert_futter($db, 'F', $menge, $id, $tp, $patientId, $behandlungId);
+            break;
+        case 'R':
+            insert_fremdleistung($db, 'R', $menge, $id, $patientId, $behandlungId);
+            break;
+        case 'V':
+            insert_verbrauchsmaterial($db, 'V', $menge, $id, $patientId, $behandlungId);
+            break;
+        case 'W':
+            insert_waren($db, 'W', $menge, $id, $patientId, $behandlungId);
+            break;
+        case 'S':
+            $warnung = insert_standard($db, 'S', $menge, $id, $patientId, $behandlungId, $faktor);
+            // Impfungen in der Standardbehandlung ebenso pruefen wie Einzelbuchungen
+            $hinweise = $warnung ? [$warnung] : [];
+            $db->query_params("SELECT position_id FROM vs_stapos WHERE standard_id = $1 AND typ = 'I'", [$id]);
+            $impfIds = [];
+            while ($row = $db->fetch_row()) $impfIds[] = (int)$row[0];
+            $db->free_result();
+            foreach ($impfIds as $impfId) {
+                $h = impfstoff_verfall_hinweis($db, $impfId);
+                if ($h) $hinweise[] = $h;
+            }
+            $warnung = $hinweise ? implode(' ', $hinweise) : null;
+            break;
+    }
+    return $warnung;
+}
+
+// ---------- "Alles"-Freitextsuche (Leistungen) ----------
+//
+// position_functions.php::analyze_all() macht dasselbe, baut die Suche aber
+// als ROH INTERPOLIERTES SQL (z.B. "... where bezeichnung like '%" .
+// $all_text . "%'") - hier voll vom Client kommender Freitext, eine direkte
+// SQL-Injection-Luecke. Deshalb hier nur das reine Parsing (kein SQL)
+// uebernommen, die Suche selbst mit ILIKE + query_params() (parametrisiert)
+// neu gebaut. Zweistufiger Ablauf wie im Original: erst Picklist zeigen
+// (all-search, waehrend des Tippens), dann eine Auswahl bestaetigen
+// (all-confirm) - Gross-/Kleinschreibung ist hier bedeutungstragend: z.B.
+// "M" = Medikament OP-Packung, "m" = Medikament Teilpackung.
+function parse_all_text($text)
+{
+    $t = (string)$text;
+    if ($t === '') {
+        return ['error' => 'Bitte einen Suchtext eingeben'];
+    }
+    // Bei M/A/F ist Gross-/Kleinschreibung bedeutsam (OP-Packung vs.
+    // Teilpackung, siehe all_type_map()). Bei allen anderen Typen gibt es im
+    // Original (analyze_all()) schlicht keine Grossschreib-Variante - das
+    // hier zusaetzlich als Tippfalle beizubehalten waere unnoetig (z.B. ist
+    // "S" fuer Standardbehandlung die naheliegendste Schreibweise), deshalb
+    // fuer diese Typen die Eingabe auf Kleinbuchstaben normalisieren.
+    $caseSensitive = ['M', 'A', 'F', 'm', 'a', 'f'];
+    $first = $t[0];
+    $typ = in_array($first, $caseSensitive, true) ? $first : mb_strtolower($first);
+
+    $firsts = ['m', 'M', 'A', 'a', 'l', 'i', 'F', 'f', 'r', 's', 'v', 'w'];
+    if (!in_array($typ, $firsts, true)) {
+        return ['error' => 'Falscher Typ. Erlaubt sind: l,M,m,A,a,i,F,f,r,s,v,w'];
+    }
+    // Nur M/A/m/a duerfen ein Komma in der Mengenangabe haben (wie im
+    // Original) - F/f hat zwar auch eine bedeutungstragende Gross-/
+    // Kleinschreibung (OP-Packung/Teilmenge), aber keine Komma-Menge.
+    $med = ['M', 'A', 'm', 'a'];
+    $zahl = in_array($typ, $med, true)
+        ? ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ',']
+        : ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    $i = 1;
+    while (isset($t[$i]) && in_array($t[$i], $zahl, true)) $i++;
+    $menge = $i > 1 ? (float)str_replace(',', '.', substr($t, 1, $i - 1)) : 1.0;
+    $suchtext = rtrim(substr($t, $i));
+    if ($suchtext === '') {
+        return ['error' => 'Bitte einen Suchtext eingeben'];
+    }
+    return ['typ' => $typ, 'menge' => $menge, 'suchtext' => $suchtext];
+}
+
+// Feste Zuordnung Typ-Buchstabe -> [Tabelle, ID-Spalte, gespeicherter
+// vs_behposition.typ-Code, Teilpackung ja/nein]. Kommt nie aus der Anfrage,
+// schuetzt so vor SQL-Injection ueber Tabellen-/Spaltennamen.
+function all_type_map($typ)
+{
+    $map = [
+        'l' => ['vs_leistung', 'leistung_id', 'L', 0],
+        'M' => ['vs_medikament', 'medikament_id', 'M', 0],
+        'm' => ['vs_medikament', 'medikament_id', 'M', 1],
+        'A' => ['vs_medikament', 'medikament_id', 'A', 0],
+        'a' => ['vs_medikament', 'medikament_id', 'A', 1],
+        'F' => ['vs_futter', 'futter_id', 'F', 0],
+        'f' => ['vs_futter', 'futter_id', 'F', 1],
+        'i' => ['vs_impfung', 'impfung_id', 'I', 0],
+        'r' => ['vs_fremdleistung', 'fremdleistung_id', 'R', 0],
+        'v' => ['vs_verbrauchsmaterial', 'verbrauchsmaterial_id', 'V', 0],
+        'w' => ['vs_waren', 'waren_id', 'W', 0],
+        's' => ['vs_standard', 'standard_id', 'S', 0],
+    ];
+    return $map[$typ] ?? null;
+}
+
+// Live-Vorschau (Preis + Medikamenteninfos) fuer die Schnellerfassung, analog
+// zu dem, was die Klassik beim Waehlen in der Trefferliste per Ajax rechts
+// neben der Suche einblendete (siehe kartei.js: all_lb_changed() ->
+// handle_all_lb.php -> pos_info.php::create_pos_info_text()). Anders als dort
+// hier keine fertige HTML-Zeichenkette, sondern strukturierte Werte (passend
+// zum Rest dieser API), damit das Frontend sie mit den eigenen Bootstrap-
+// Icons statt der alten GIFs darstellen kann. $id kommt vom Client (id des
+// zuvor per all-search gefundenen Treffers) - deshalb hier immer als Ganzzahl
+// gecastet, bevor er (auch ueber preis_standard()) in interpolierte SQL
+// einfliesst.
+function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
+{
+    $id = (int)$id;
+    if ($id <= 0) return null;
+    $menge = (float)$menge;
+    if ($menge <= 0) $menge = 1.0;
+    $faktor = (float)$faktor;
+    if ($faktor < 1 || $faktor > 3) $faktor = 1.0;
+    $mwstA = (float)ctp(A);
+    $mwstB = (float)ctp(B);
+
+    $out = [
+        'bezeichnung' => '', 'preis_brutto' => null, 'mwst_pct' => null, 'faktor' => null,
+        'faktor_hinweis' => null, 'warnhinweis' => null, 'dosierung' => null, 'memo' => null,
+        'positionen' => null,
+    ];
+
+    switch ($storedTyp) {
+        case 'L':
+            $db->query_params("SELECT bezeichnung, preis, faktor, faktor_typ, memo FROM vs_leistung WHERE leistung_id = $1", [$id]);
+            $row = $db->fetch_row();
+            $db->free_result();
+            if (!$row) return null;
+            $out['bezeichnung'] = $row[0];
+            $lFaktor = $faktor;
+            $stdFaktor = (float)$row[2];
+            if ($stdFaktor != 0) {
+                switch ($row[3]) {
+                    case 'i':
+                        $lFaktor = $stdFaktor;
+                        $out['faktor_hinweis'] = "Bei {$row[0]} wird immer der Faktor " . rtrim(rtrim(number_format($stdFaktor, 1, ',', ''), '0'), ',') . " berechnet";
+                        break;
+                    case 'o':
+                        if ($faktor > $stdFaktor) {
+                            $lFaktor = $stdFaktor;
+                            $out['faktor_hinweis'] = "Bei {$row[0]} ist der Faktor " . number_format($stdFaktor, 1, ',', '') . " die Höchstgrenze";
+                        }
+                        break;
+                    case 'u':
+                        if ($faktor < $stdFaktor) {
+                            $lFaktor = $stdFaktor;
+                            $out['faktor_hinweis'] = "Bei {$row[0]} ist der Faktor " . number_format($stdFaktor, 1, ',', '') . " die Untergrenze";
+                        }
+                        break;
+                }
+            }
+            $out['faktor'] = $lFaktor;
+            $out['mwst_pct'] = $mwstA;
+            $out['preis_brutto'] = (float)$row[1] * $menge * $lFaktor * (1 + $mwstA / 100);
+            if ($row[4] !== '' && $row[4] !== null) $out['memo'] = $row[4];
+            break;
+
+        case 'M':
+            $col = $tp ? 't_bezeichnung' : 'bezeichnung';
+            $preisCol = $tp ? 't_vk' : 'preis';
+            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung, min_menge FROM vs_medikament WHERE medikament_id = $1", [$id]);
+            $row = $db->fetch_row();
+            $db->free_result();
+            if (!$row) return null;
+            $out['bezeichnung'] = $row[0];
+            $m = $menge;
+            $minMenge = (float)$row[4];
+            if ($tp && $minMenge > 0) {
+                $m = ceil($m);
+                if ($m < $minMenge) $m = $minMenge;
+            }
+            $out['mwst_pct'] = $mwstA;
+            $out['preis_brutto'] = (float)$row[1] * $m * (1 + $mwstA / 100);
+            if ($row[2] !== '' && $row[2] !== null) $out['warnhinweis'] = $row[2];
+            if ($row[3] !== '' && $row[3] !== null) $out['dosierung'] = $row[3];
+            break;
+
+        case 'A':
+            $col = $tp ? 't_bezeichnung' : 'bezeichnung';
+            $preisCol = $tp ? 't_vk' : 'preis';
+            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung FROM vs_medikament WHERE medikament_id = $1", [$id]);
+            $row = $db->fetch_row();
+            $db->free_result();
+            if (!$row) return null;
+            $out['bezeichnung'] = $row[0];
+            $out['mwst_pct'] = $mwstA;
+            $out['preis_brutto'] = (float)$row[1] * $menge * (1 + $mwstA / 100);
+            if ($row[2] !== '' && $row[2] !== null) $out['warnhinweis'] = $row[2];
+            if ($row[3] !== '' && $row[3] !== null) $out['dosierung'] = $row[3];
+            break;
+
+        case 'F':
+            $col = $tp ? 't_bezeichnung' : 'bezeichnung';
+            $preisCol = $tp ? 't_vk' : 'preis';
+            $db->query_params("SELECT $col, $preisCol, memo FROM vs_futter WHERE futter_id = $1", [$id]);
+            $row = $db->fetch_row();
+            $db->free_result();
+            if (!$row) return null;
+            $out['bezeichnung'] = $row[0];
+            $out['mwst_pct'] = $mwstB;
+            $out['preis_brutto'] = (float)$row[1] * $menge * (1 + $mwstB / 100);
+            if ($row[2] !== '' && $row[2] !== null) $out['memo'] = $row[2];
+            break;
+
+        case 'I':
+            $db->query_params("SELECT bezeichnung, preis, memo, charge FROM vs_impfung WHERE impfung_id = $1", [$id]);
+            $row = $db->fetch_row();
+            $db->free_result();
+            if (!$row) return null;
+            $out['bezeichnung'] = $row[0];
+            $out['mwst_pct'] = $mwstA;
+            $out['preis_brutto'] = (float)$row[1] * $menge * (1 + $mwstA / 100);
+            if ($row[3] !== '' && $row[3] !== null) $out['warnhinweis'] = 'Aktuelle Charge: ' . $row[3];
+            $verfall = impfstoff_verfall_hinweis($db, $id);
+            if ($verfall) $out['warnhinweis'] = $verfall;
+            if ($row[2] !== '' && $row[2] !== null) $out['memo'] = $row[2];
+            break;
+
+        case 'R':
+        case 'V':
+        case 'W':
+            $tableMap = [
+                'R' => ['vs_fremdleistung', 'fremdleistung_id'],
+                'V' => ['vs_verbrauchsmaterial', 'verbrauchsmaterial_id'],
+                'W' => ['vs_waren', 'waren_id'],
+            ];
+            [$table, $idCol] = $tableMap[$storedTyp];
+            $db->query_params("SELECT bezeichnung, preis, memo FROM $table WHERE $idCol = $1", [$id]);
+            $row = $db->fetch_row();
+            $db->free_result();
+            if (!$row) return null;
+            $out['bezeichnung'] = $row[0];
+            $out['mwst_pct'] = $mwstA;
+            $out['preis_brutto'] = (float)$row[1] * $menge * (1 + $mwstA / 100);
+            if ($row[2] !== '' && $row[2] !== null) $out['memo'] = $row[2];
+            break;
+
+        case 'S':
+            $db->query_params("SELECT bezeichnung, memo FROM vs_standard WHERE standard_id = $1", [$id]);
+            $row = $db->fetch_row();
+            $db->free_result();
+            if (!$row) return null;
+            $out['bezeichnung'] = $row[0];
+            $sFaktor = $faktor;
+            $sBem = '';
+            // preis_standard() ist die bestehende (komplexe) Paketpreis-Logik
+            // aus der Klassik - bewusst wiederverwendet statt neu
+            // nachgebaut, um das GOT-Faktor-Verhalten fuer Standard-
+            // behandlungen nicht versehentlich abweichen zu lassen.
+            $preis = preis_standard($db, $id, $sFaktor, $sBem);
+            $out['faktor'] = (float)$sFaktor;
+            if (trim($sBem) !== '') $out['faktor_hinweis'] = trim(strip_tags($sBem));
+            $out['preis_brutto'] = (float)$preis;
+            if ($row[1] !== '' && $row[1] !== null) $out['memo'] = $row[1];
+            $db->query_params("SELECT typ, menge, bezeichnung FROM vs_stapos WHERE standard_id = $1", [$id]);
+            $positionen = [];
+            while ($srow = $db->fetch_row()) {
+                $positionen[] = ['typ' => $srow[0], 'menge' => (float)$srow[1], 'bezeichnung' => $srow[2]];
+            }
+            $db->free_result();
+            $out['positionen'] = $positionen;
+            break;
+
+        default:
+            return null;
+    }
+
+    return $out;
+}

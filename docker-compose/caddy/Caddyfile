@@ -1,0 +1,36 @@
+# TLS-Reverse-Proxy vor dem Praxis-Webserver (nur mit docker-compose.tls.yml aktiv).
+#
+# VS_DOMAIN (aus .env):
+#   - Name im Praxisnetz (z. B. vetsoft.praxis.lan) oder IP: Caddy stellt ein Zertifikat
+#     aus seiner EIGENEN Zertifizierungsstelle aus ("tls internal"). Das Stammzertifikat
+#     liegt nach dem ersten Start im Volume caddy-data und muss einmal auf den
+#     Arbeitsplatz-PCs als vertrauenswuerdig installiert werden (siehe
+#     integrationen/haertung/README.md, Abschnitt TLS).
+#   - Oeffentlicher DNS-Name, der auf diesen Server zeigt und von aussen auf Port 80/443
+#     erreichbar ist: Zeile "tls internal" loeschen - dann holt Caddy automatisch ein
+#     Let's-Encrypt-Zertifikat.
+{$VS_DOMAIN:localhost} {
+	tls internal
+
+	encode zstd gzip
+
+	# HSTS: Browser rufen den Server danach ein Jahr lang NUR noch per HTTPS auf und bieten bei
+	# Zertifikatsfehlern kein "Trotzdem fortfahren" mehr an. Standardmaessig AUS; erst einschalten
+	# (Raute entfernen, Caddy neu starten), wenn HTTPS dauerhaft laeuft und das Stammzertifikat
+	# auf ALLEN Arbeitsplaetzen installiert ist - ein Zurueck auf HTTP ist fuer bereits besuchte
+	# Browser sonst bis zu einem Jahr gesperrt. Die Umleitung HTTP -> HTTPS wirkt auch ohne HSTS.
+	# header Strict-Transport-Security "max-age=31536000"
+
+	# Uploads (Roentgen/Dokumente) bis 30 MB wie in php.ini/nginx
+	request_body {
+		max_size 32MB
+	}
+
+	reverse_proxy web-praxis:80 {
+		# X-Forwarded-Proto/-For setzt Caddy selbst; die App wertet sie nur von privaten
+		# Absenderadressen aus (vs_lib/session_init.php, vs_lib/login_throttle.php).
+		transport http {
+			read_timeout 300s
+		}
+	}
+}

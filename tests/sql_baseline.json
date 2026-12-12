@@ -1,0 +1,13 @@
+{
+ "_hinweis": "Anzahl der ->query()-Aufrufe mit Variablen im SQL-Text je Datei (tests/sql_scan.php). Darf nur SINKEN. Nach dem Umstellen auf query_params() diese Datei mit  php tests/sql_scan.php vs  neu erzeugen/verkleinern.",
+ "dateien": {
+  "admin/migrationstool-api.php": 1,
+  "stamm/zentral-api.php": 2,
+  "tools/bestellung-api.php": 1,
+  "tools/kasse-api.php": 1,
+  "tools/serienbrief-api.php": 1,
+  "tools/todo-api.php": 1,
+  "vs_lib/bs_form/listbox.php": 3,
+  "vs_lib/vs_db_visual_objects.php": 1
+ }
+}

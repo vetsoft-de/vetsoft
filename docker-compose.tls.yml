@@ -1,0 +1,32 @@
+# Optionales HTTPS-Overlay: Caddy als TLS-Reverse-Proxy vor dem Praxis-Webserver.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+#
+# Danach ist die App unter https://<VS_DOMAIN>/ erreichbar (Port 443; Port 80 leitet um).
+# Der bisherige HTTP-Port (8080) hoert dann NUR noch auf 127.0.0.1 (fuer Caddy/Wartung am
+# Server selbst), ist also vom Praxisnetz aus nicht mehr direkt erreichbar. Der Port des
+# Notdienst-Tablets (8082) bleibt unveraendert.
+# Einstellungen in .env: VS_DOMAIN, optional VS_HTTPS_PORT/VS_HTTP_PORT
+# (siehe integrationen/haertung/README.md, Abschnitt TLS).
+services:
+    web-praxis:
+        ports: !override
+            - "127.0.0.1:${WEB_PRAXIS_PORT:-8080}:80"
+            - "${AUFNAHME_TABLET_PORT:-8082}:82"
+    caddy:
+        image: caddy:2
+        restart: always
+        depends_on:
+            - web-praxis
+        ports:
+            - "${VS_HTTPS_PORT:-443}:443"
+            - "${VS_HTTP_PORT:-80}:80"
+        environment:
+            - VS_DOMAIN=${VS_DOMAIN:-localhost}
+        volumes:
+            - ./docker-compose/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy-data:/data
+            - caddy-config:/config
+volumes:
+    caddy-data:
+    caddy-config:

@@ -1,0 +1,69 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie beschrieben.
+labels: ["fehler"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung! Bitte **keine echten Patienten- oder Besitzerdaten** in Text,
+        Screenshots oder Protokollen - am besten mit den Beispieldaten der Lernversion nachstellen.
+        Sicherheitslücken bitte vertraulich melden (siehe SECURITY.md), nicht hier.
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert?
+      description: Kurze Beschreibung des Fehlers, ggf. mit Fehlermeldung.
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Wie lässt es sich nachstellen?
+      placeholder: |
+        1. Karteikarte von „Bella“ öffnen
+        2. …
+        3. Fehler erscheint
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hätte passieren sollen?
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installationsart
+      options:
+        - Docker (Linux)
+        - Linux nativ (setup-linux-native.sh)
+        - Windows (setup-windows.ps1)
+        - andere
+    validations:
+      required: true
+  - type: input
+    id: stand
+    attributes:
+      label: Stand des Codes
+      description: Datum des Klons/Updates oder Commit (`git log -1 --format='%h %cs'`).
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser und Betriebssystem
+      placeholder: z. B. Firefox 140 unter Windows 11
+  - type: textarea
+    id: protokoll
+    attributes:
+      label: Protokoll / Konsole
+      description: Relevante Zeilen aus dem PHP-Log oder der Browser-Konsole (ohne Patientendaten).
+      render: text
+  - type: checkboxes
+    id: datenschutz
+    attributes:
+      label: Datenschutz
+      options:
+        - label: Meine Meldung enthält keine echten Patienten-, Besitzer- oder Zugangsdaten.
+          required: true

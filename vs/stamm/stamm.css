@@ -1,0 +1,46 @@
+/* Seitenspezifisch: Modul-Tabs-Leiste (nicht Teil von app.css,
+   da nur hier verwendet) und die dadurch etwas geringere verfuegbare
+   Hoehe der Sidebar-Liste. */
+.nav-tabs {
+    border-bottom: 2px solid #dee2e6;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+}
+
+.nav-tabs .nav-link {
+    color: #6c757d;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-weight: 500;
+    padding: 0.75rem 1rem;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.nav-tabs .nav-link:hover {
+    color: #0d6efd;
+    border-bottom-color: #dee2e6;
+}
+
+.nav-tabs .nav-link.active {
+    color: #0d6efd;
+    border-bottom-color: #0d6efd;
+    background-color: transparent;
+}
+
+/* Kategorie-Liste ganz links (ersetzt seit 2026-08-17 die vorherige,
+   26 Tabs lange flache Tab-Leiste - siehe Kopfkommentar bei
+   $categoryLabels oben). */
+.category-list .list-group-item {
+    border-left: none;
+    border-right: none;
+    cursor: pointer;
+}
+
+.category-list .list-group-item:first-child {
+    border-top: none;
+}
+
+.sidebar-list {
+    height: calc(100vh - 380px);
+}

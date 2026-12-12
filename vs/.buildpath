@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<buildpath>
+	<buildpathentry kind="src" path="tools"/>
+	<buildpathentry kind="src" path="home"/>
+	<buildpathentry kind="lib" path="js/bootstrap-checkbox-1.4.0.zip"/>
+	<buildpathentry kind="src" path="vs_office_inc"/>
+	<buildpathentry kind="src" path="vs_lib"/>
+	<buildpathentry kind="src" path="js/jQuery-Validation-Engine-master/demos/phpajax"/>
+	<buildpathentry kind="src" path="tcpdf"/>
+	<buildpathentry kind="src" path="install-docs/vs_office_database/db-upgrade_1.90"/>
+	<buildpathentry kind="src" path="rechnung"/>
+	<buildpathentry kind="src" path="stamm"/>
+	<buildpathentry kind="src" path="install-docs/vs_office_database/aktuell"/>
+	<buildpathentry kind="src" path="admin"/>
+	<buildpathentry kind="src" path="kartei"/>
+	<buildpathentry kind="con" path="org.eclipse.php.core.LANGUAGE"/>
+	<buildpathentry kind="src" path="install-docs/vs_office_database/db-upgrade_1.91"/>
+	<buildpathentry kind="src" path="info"/>
+</buildpath>

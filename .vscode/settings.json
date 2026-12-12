@@ -1,0 +1,4 @@
+{
+    "php.validate.executablePath": "${workspaceFolder}/php-wrapper.sh",
+    "php.debug.executablePath": "${workspaceFolder}/php-wrapper.sh"
+}

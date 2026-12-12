@@ -1,0 +1,32 @@
+# Schnellprüfung bei jedem Push und Pull Request: PHP- und Shell-Syntax, SQL-Ratchet,
+# composer audit (siehe ci/run.sh). Die Härtungs-Tests gegen einen laufenden Server
+# entfallen hier, weil im Runner kein Vetsoft-Server läuft.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Werkzeuge
+        run: |
+          php --version | head -n 1
+          composer --version
+          python3 -m pip install --user --quiet "pytest>=7.4" "requests>=2.31"
+
+      - name: ci/run.sh
+        run: bash ci/run.sh

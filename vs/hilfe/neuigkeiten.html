@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vetsoft Office &ndash; Neuigkeiten</title>
+<style>
+:root {
+  --ink: #24211c;
+  --paper: #fdfcf9;
+  --muted: #6b6558;
+  --accent: #8a5a2b;
+  --accent-soft: #f1e6d8;
+  --line: #e4ddd0;
+  --code-bg: #f3efe6;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+h1, h2, h3, h4 {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.25;
+  color: #1a1712;
+  text-wrap: balance;
+}
+h1 { font-size: 2rem; margin: 0 0 8px; }
+h2 { font-size: 1.4rem; margin: 40px 0 14px; padding-top: 20px; border-top: 1px solid var(--line); }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code {
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.caption {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0 0 20px;
+}
+hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 40px 0;
+}
+strong.warn { color: #8a3a1a; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e9e4d8;
+    --paper: #1b1914;
+    --muted: #a89f8c;
+    --accent: #d9a463;
+    --accent-soft: #2a2318;
+    --line: #3a3327;
+    --code-bg: #26221a;
+  }
+  h1, h2, h3, h4 { color: #f5f1e6; }
+}
+:root[data-theme="dark"] {
+  --ink: #e9e4d8; --paper: #1b1914; --muted: #a89f8c; --accent: #d9a463; --accent-soft: #2a2318; --line: #3a3327; --code-bg: #26221a;
+}
+:root[data-theme="light"] {
+  --ink: #24211c; --paper: #fdfcf9; --muted: #6b6558; --accent: #8a5a2b; --accent-soft: #f1e6d8; --line: #e4ddd0; --code-bg: #f3efe6;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Vetsoft Office &mdash; Neuigkeiten</h1>
+<p class="caption">Reparaturen und Neuerungen, August 2026. Zusammengestellt aus der Commit-Historie von <code>vs-alt</code> (klassische App, bis 18.07.) und dem aktuellen Repo (seit dem Secret-Leak-bedingten Neustart am 24.07.), erg&auml;nzt um Arbeiten aus vorherigen Sessions, die dabei nicht mehr granular in der Commit-Historie stehen.</p>
+
+<h2>Migrationstool</h2>
+<ul>
+<li>Neues admin-gated Werkzeug: SQL-Migrationen aus einer Datei-Liste gezielt gegen die aktive Datenbank anwenden (Ausl&ouml;ser: ein vergessener Migrationslauf hatte die Produktiv-DB kaputt gemacht).</li>
+<li>Reiter &bdquo;Konfig pr&uuml;fen&ldquo; (alte <code>config.inc.php</code> gegen die <code>vs_config</code>-Tabelle abgleichen, inklusive CLI-Variante).</li>
+<li>Reiter &bdquo;Pr&auml;parate bereinigen&ldquo; (<code>vs_med_typ</code>-Duplikate zusammenf&uuml;hren, mit Sicherheitsabfragen).</li>
+</ul>
+
+<h2>Moderne, responsive Oberfl&auml;che</h2>
+<p class="caption">(Vue3 + Bootstrap5, kein Build-Step, parallel zur Klassik nutzbar)</p>
+<ul>
+<li>Karteikarte, Rechnung, Kasse, DSFinV-K-Export, Karteikarte-Suche komplett modernisiert.</li>
+<li>Stammdaten (alle Module: Leistungen, Medikamente, Waren, Verbrauchsmaterial, Impfungen, Futter, Fremdleistungen sowie diverse Lookup-Tabellen).</li>
+<li>Fehlende Extras-Module nachgezogen: R&ouml;ntgen-Worklist, Preislisten, Wissensdatenbank, Serienbriefe, LDT-Import, Welpenkurve, scil-vIP-Import.</li>
+<li>Medikamente zuletzt auf ein echtes Pr&auml;parat/Abgabeeinheit-Master-Detail umgebaut (inkl. Ansicht f&uuml;r nicht zugeordnete Altdaten und Referenz-/Verwendungsanzeige).</li>
+<li>Benutzerverwaltung und Admin-Bereich (&bdquo;Einstellungen&ldquo;) ebenfalls modernisiert: Sysadmins verwalten alle Benutzer inkl. Rechte, alle anderen bearbeiten nur ihr eigenes Profil (serverseitig erzwungen, nicht nur im Frontend versteckt). Der neue Admin-Bereich bietet den Config-Variablen-Editor, Demo-Datenbank-Aktionen sowie Server-Shutdown/-Reboot &ndash; letzteres mit einem serverseitigen Sysadmin-/Freigabe-Check, den die klassischen Shutdown/Reboot-Skripte bislang nicht haben (siehe Sicherheitshinweis unten).</li>
+<li>Kontextsensitive Online-Hilfe: kleines Fragezeichen-Symbol auf jeder modernen Seite verlinkt direkt zum passenden Abschnitt im Anwenderhandbuch (bei Karteikarte, Rechnung und Stammdaten springt der Link sogar automatisch mit, je nachdem welcher Reiter gerade aktiv ist).</li>
+</ul>
+
+<h2>Login/Start &amp; Umschaltbarkeit</h2>
+<ul>
+<li>Login-/Willkommens-Fenster und Ersteinrichtungs-Assistent neu gestaltet (eigenes Erscheinungsbild statt Klassik-Optik).</li>
+<li>Zwei-Datenbank-Funktion: Lernversion und echte Praxis-Datenbank zur Laufzeit umschaltbar, inklusive Vorschalt-Bildschirm, &bdquo;Beispieldaten zur&uuml;cksetzen&ldquo;-Button und abgesichertem Update-Pfad f&uuml;r Bestandskunden.</li>
+<li>Standard/Modern-Men&uuml;-Umschalter (pro Nutzer w&auml;hlbar, ob Klassik- oder moderne Oberfl&auml;che als Startpunkt dient).</li>
+</ul>
+
+<h2>Chat &amp; Team Online</h2>
+<ul>
+<li>Chat: die K&uuml;rzel (<code>/kunde</code>, <code>/labor</code>, <code>/blut</code>, <code>/r&ouml;ntgen</code>, <code>/hund</code>, <code>/katze</code> sowie die Smileys) werden jetzt beim Dr&uuml;berfahren mit der Maus direkt im Chat-Fenster bzw. &uuml;ber dem Eingabefeld als Tipp angezeigt &ndash; vorher stand die Liste nur im Handbuch.</li>
+<li>&bdquo;Team Online&ldquo; zeigte bisher nicht zuverl&auml;ssig, wer gerade eingeloggt ist (ein Bug verhinderte das Entfernen alter/eigener Eintr&auml;ge, die Liste wuchs unbegrenzt mit Dubletten an). Jetzt korrekt: nur die aktuell aktiven Nutzer:innen werden angezeigt.
+<br><strong class="warn">Wichtig:</strong> Daf&uuml;r muss sich jede:r mit dem eigenen Benutzerk&uuml;rzel einloggen &ndash; bitte nicht mit einem fremden oder gemeinsamen Account anmelden, sonst stimmt die Anzeige nicht!</li>
+</ul>
+
+<h2>E-Rechnung</h2>
+<ul>
+<li>ZUGFeRD und XRechnung (beide Normen) f&uuml;r den Rechnungsdruck.</li>
+<li>Mehrere Validierungsfehler behoben: BR-CO-16, BR-FX-EN-04, BR-DE-1/2, PDF/A-3-Konformit&auml;t, elektronische Adressen.</li>
+</ul>
+
+<h2>Sicherheit</h2>
+<ul>
+<li>SQL-Injection-Sanierung komplett abgeschlossen (Priorit&auml;tsstufen P0&ndash;P3).</li>
+<li>Secret-Leak-Bereinigung: echte Fiskaly-Sandbox-Zugangsdaten lagen seit dem allerersten Commit im Repo &ndash; komplette Historie wurde deshalb neu aufgesetzt.</li>
+<li>Bekannte, noch offene L&uuml;cke (entdeckt bei der Admin-26-Migration): die klassischen <code>admin/shutdown.php</code>/<code>reboot.php</code> f&uuml;hren den Server-Shutdown/-Reboot ohne jeden serverseitigen Sysadmin- oder Freigabe-Check aus (nur die Anzeige des Men&uuml;punkts in <code>admin.php</code> ist gated) &ndash; noch nicht behoben, siehe separat geflaggten Task.</li>
+</ul>
+
+<h2>Optik/Architektur-Aufr&auml;umen (Klassik-Seite)</h2>
+<ul>
+<li>Durchg&auml;ngige Abl&ouml;sung alter GIF-/Emoji-Icons durch SVG (Karteikarte, Rechnung, Stammdaten, Tools, Startseite &ndash; praktisch die gesamte App).</li>
+<li>Bootstrap 3 &rarr; 5 (inklusive Entfernung der jQuery-Legacy-Reste), CKEditor &rarr; TinyMCE, tcpdf/guzzle auf Composer umgestellt, Swift-Mailer &rarr; Symfony Mailer.</li>
+<li>Neues Anwenderhandbuch mit Screenshots, komplett auf die moderne Oberfl&auml;che &uuml;berarbeitet.</li>
+</ul>
+
+<h2>Kleinere Bugfixes unterwegs</h2>
+<ul>
+<li>Kasse: TSE-Kassenabrechnung-Bug (falscher Fehlerz&auml;hler), diverse Array-Offset-Warnings.</li>
+<li>Karteikarte: DivisionByZeroError bei Besitzern mit ausschlie&szlig;lich verstorbenen Patienten; faktor-Feld-Klemmung bei Medikament-/Impfung-Positionen behoben.</li>
+<li>LDT-Import: Fatal Error sowie unlesbarer Bemerkungstext behoben.</li>
+<li>AMPreisV-Preisberechnung bei Medikamenten wiederhergestellt, bei Impfungen neu eingef&uuml;hrt.</li>
+</ul>
+</div>
+</body>
+</html>

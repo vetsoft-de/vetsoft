@@ -1,0 +1,166 @@
+/* karteikarte.css - Styles der Karteikarte (karteikarte.php), 2026-11 aus dem
+   <style>-Block der Seite ausgelagert, inhaltlich unveraendert. */
+.head-card {
+    background: white;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    padding: 1rem 1.25rem;
+}
+
+.behandlung-list .list-group-item {
+    border: none;
+    border-left: 3px solid transparent;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.behandlung-list .list-group-item:hover {
+    background-color: #f1f3f5;
+    border-left-color: #0d6efd;
+}
+
+.behandlung-list .list-group-item.active {
+    background-color: #e7f1ff;
+    border-left-color: #0d6efd;
+    color: #0d6efd;
+    font-weight: 500;
+}
+
+.karte-tabs .nav-link {
+    color: #6c757d;
+}
+
+.karte-tabs .nav-link.active {
+    color: #0d6efd;
+    font-weight: 500;
+}
+
+/* Anhang-Marker: Behandlung hat Dokumente/Roentgenbilder/Laborwerte.
+   Sidebar: kleines Icon je Art (gleiches Icon wie der Tab),
+   Tab: Anzahl als Badge, solange der Tab nicht aktiv ist. */
+.anhang-marker {
+    color: #0d6efd;
+    font-size: 0.8em;
+    margin-left: 0.25rem;
+}
+.anhang-badge {
+    font-size: 0.65em;
+    vertical-align: text-top;
+    margin-left: 0.15rem;
+}
+
+.placeholder-tab {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #6c757d;
+}
+
+.behdoc-card {
+    border: 1px solid #e9ecef;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.behdoc-card > div:first-child {
+    flex: 1;
+    min-width: 0;
+    margin-right: 0.5rem;
+}
+
+/* HTML-Dokumenttext (Sandbox-iframe, Hoehe per fitBehdocFrame) */
+.behdoc-html {
+    display: block;
+    width: 100%;
+    height: 6rem;
+    max-height: 30rem;
+    border: 1px solid #f1f3f5;
+    border-radius: 0.25rem;
+    background: white;
+}
+
+/* Patienten-Umschalter (Pendant zu #vs_patient_tabs_outer in
+   kartei.css der klassischen Ansicht) */
+.patient-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: white;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    padding: 0.375rem 0.5rem;
+}
+
+.patient-switcher-scroll {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    flex: 1;
+}
+
+.patient-switcher-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.patient-switcher-arrow {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    color: #6c757d;
+    padding: 0.25rem 0.5rem;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.patient-switcher-arrow:hover {
+    background: #f1f3f5;
+    color: #0d6efd;
+}
+
+.patient-tab {
+    flex-shrink: 0;
+    border: 1px solid #dee2e6;
+    background: white;
+    color: #495057;
+    border-radius: 2rem;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    transition: all 0.15s;
+}
+
+.patient-tab:hover {
+    border-color: #0d6efd;
+    color: #0d6efd;
+}
+
+.patient-tab.active {
+    background: #0d6efd;
+    border-color: #0d6efd;
+    color: white;
+    font-weight: 500;
+}
+
+.patient-tab-deceased {
+    opacity: 0.65;
+}
+
+.patient-tab-deceased.active {
+    background: #6c757d;
+    border-color: #6c757d;
+    opacity: 1;
+}
+
+.patient-switcher-sep {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: #adb5bd;
+    padding-left: 0.5rem;
+    padding-right: 0.25rem;
+    border-left: 1px solid #dee2e6;
+    white-space: nowrap;
+}

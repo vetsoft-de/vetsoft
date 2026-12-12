@@ -1,0 +1,69 @@
+<?php
+/*
+ *      vs_db_objects_inc.php
+ *      
+ *      Copyright (C)  2005 - 2012 © Dr. Norbert Klumpp
+ *      
+ *      Copyright (C)  2013 - 2015 © Vetsoft Office Projekt <http://www.http://www.vetsoft.de/>
+ *                     Dirk Walter (DW),
+ *                     Klaus Munsteiner (KM), 
+ *                     Markus Angeli (MA)
+ *      
+ *      This program is free software; you can redistribute it and/or modify
+ *      it under the terms of the GNU General Public License as published by
+ *      the Free Software Foundation; either version 2 of the License, or
+ *      (at your option) any later version.
+ *      
+ *      This program is distributed in the hope that it will be useful,
+ *      but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *      MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *      GNU General Public License for more details.
+ *      
+ *      You should have received a copy of the GNU General Public License
+ *      along with this program; if not, write to the Free Software
+ *      Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+ *      MA 02110-1301, USA.
+ */
+
+
+
+
+  //definiert den (Standard) Datenbankzugang
+
+//******************************************************
+//* Datenbanktyp                                       *
+//* 1,2,3,4 : (Postgre,MySQL,Firebird/Interbase,SQLite)*
+//******************************************************
+
+
+  // Werte passend zum mitgelieferten docker-compose.yml (Service
+  // "postgres-praxis", POSTGRES_USER/POSTGRES_PASSWORD=postgres). Bei
+  // einer Installation ausserhalb von Docker hier entsprechend anpassen.
+  define("vs_host","postgres-praxis");
+  define("vs_port","5432");
+  define("vs_dbname","vetsoft");
+  define("vs_user","postgres");
+  define("vs_password","postgres");
+  define("vs_dbtyp","1");
+
+  // Zwei Datenbanken: "demo" = kuratierte Beispieldaten/Lernversion,
+  // "neu" = leeres Schema fuer eine echte neue Praxis. Welche aktiv
+  // ist, wird pro Browser-Session gewaehlt (vs_active_constring()).
+  // Fuer eine einfache Einzel-DB-Installation koennen beide auf
+  // dieselbe Datenbank zeigen.
+  define("vs_constring_demo", "host=postgres-praxis port=5432 dbname=vetsoft user=postgres password=postgres");
+  define("vs_constring_neu",  "host=postgres-praxis port=5432 dbname=vetsoft_neu user=postgres password=postgres");
+  define("vs_constring", vs_constring_demo); // Fallback/Kompatibilitaet fuer direkte Nutzung der Konstante
+
+  function vs_active_constring()
+  {
+      if (session_status() === PHP_SESSION_NONE) {
+          @session_start();
+      }
+      if (isset($_SESSION['vs_active_db']) && $_SESSION['vs_active_db'] === 'neu') {
+          return vs_constring_neu;
+      }
+      return vs_constring_demo;
+  }
+
+?>

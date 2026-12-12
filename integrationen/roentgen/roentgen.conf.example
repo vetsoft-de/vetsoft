@@ -1,0 +1,16 @@
+# Konfiguration der Röntgen-Anbindung ImagePilot (integrationen/roentgen).
+# Kopie als roentgen.conf neben dieser Datei (oder als /etc/vetsoft/roentgen.conf) anlegen und anpassen.
+# Die echte roentgen.conf steht in .gitignore. Das Passwort steht NICHT hier: einrichten.sh fragt es ab
+# und legt es nur in /etc/samba/roentgen.credentials (root, 600) ab.
+
+# Pflicht: Adresse des Rechners mit ImagePilot (feste IP im Router empfohlen) und Freigabe/Benutzer dort
+NUC=192.168.0.10
+FREIGABE=Roentgenbilder
+SMB_BENUTZER=bilder
+
+# Optional (Standardwerte in Klammern)
+#BENUTZER=praxis                 # Benutzer, unter dem der Job läuft (Besitzer des Repo-Ordners)
+#DICOM_DIR=/home/praxis/Dokumente/DICOM   # Ablage der DICOM-Dateien (~/Dokumente/DICOM)
+#WERKZEUG=/home/praxis/roentgen  # Ordner mit km2dicom-lib/ (numpy, pydicom, pillow) (~/roentgen)
+#PG_CONTAINER=                   # Postgres-Container (erster *-postgres-praxis-1)
+#DB=vetsoft_neu                  # Ziel-Datenbank (vetsoft_neu)

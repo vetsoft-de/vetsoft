@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Frage oder Idee besprechen
+    url: https://github.com/vetsoft-de/vetsoft/discussions
+    about: Fragen zur Installation und Bedienung, Erfahrungen, lose Ideen - bitte in den Discussions.
+  - name: Sicherheitslücke vertraulich melden
+    url: https://github.com/vetsoft-de/vetsoft/security/advisories/new
+    about: Sicherheitslücken bitte NICHT als Issue, sondern vertraulich melden (siehe SECURITY.md).

@@ -23,10 +23,11 @@ betreiben kann:
 - **Stammdaten und Verwaltung:** Leistungen, Medikamente, Textbausteine, Benutzer und Rechte,
   Einstellungen, Migrationstool, Lernversion mit Beispieldaten
 
-https://github.com/user-attachments/assets/9fb3c332-95ee-4c5d-b9c0-4dd9164dafbf
+https://github.com/user-attachments/assets/7124eb40-6b35-43c5-b7a8-c9db73f02214
 
-*Video (knapp eine Minute, ohne Ton): Besitzer und Patient anlegen, Karteikarte öffnen,
-Behandlung und Leistung eintragen.*
+*Rundgang durch die Basisfunktionen (knapp zweieinhalb Minuten, ohne Ton, mit Untertiteln):
+Karteikarte suchen, Behandlung und Leistungen erfassen, bezahlen, Wartezimmer, Termine,
+Aufgaben, Abrechnung und Stammdaten.*
 
 Dazu kommen **Erweiterungsmodule**, die man je Praxis nach Bedarf einschaltet:
 

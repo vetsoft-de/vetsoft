@@ -86,3 +86,19 @@ git fetch origin
 git checkout -f -B main "$(cat ~/vor-github.commit)"
 docker compose up -d --force-recreate --no-deps web-praxis php-fpm-praxis
 ```
+
+Falls in Schritt 4 `config.inc.php` ersetzt wurde, die alte Datei zurückholen:
+`cp ~/config.inc.php.vor-github vs/vs_office_inc/config.inc.php`
+
+**Datenbank:** Das setzt nur den Code zurück. In Schritt 4 eingespielte Migrationen bleiben in der
+Datenbank. Meist läuft der alte Code damit weiter, weil Migrationen in der Regel nur Tabellen, Spalten und
+Einstellungen ergänzen. Läuft er nicht, die Datenbank aus der Sicherung von Schritt 1 zurückspielen, z. B.
+für die Praxisdatenbank:
+
+```bash
+bash integrationen/haertung/restore.sh --db vetsoft_neu ~/vetsoft-backups/<Zeitstempel>/vetsoft_neu.dump --stop
+```
+
+Die bisherige Datenbank bleibt dabei als `vetsoft_neu_vor_restore_<Zeit>` erhalten. **Achtung:** Alles, was
+seit der Sicherung eingegeben wurde, fehlt danach, auch Zahlungen und ihre TSE-Signaturen. Hat die Praxis
+nach dem Umzug schon gearbeitet, nicht zurückspielen, sondern den Fehler auf dem neuen Stand beheben.

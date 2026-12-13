@@ -23,10 +23,10 @@ betreiben kann:
 - **Stammdaten und Verwaltung:** Leistungen, Medikamente, Textbausteine, Benutzer und Rechte,
   Einstellungen, Migrationstool, Lernversion mit Beispieldaten
 
-[![Video: Besitzer, Patient und Behandlung erfassen](vs/hilfe/img/handbuch/video_patient_erfassen.jpg)](vs/hilfe/img/handbuch/video_patient_erfassen.mp4)
+https://github.com/user-attachments/assets/9fb3c332-95ee-4c5d-b9c0-4dd9164dafbf
 
 *Video (knapp eine Minute, ohne Ton): Besitzer und Patient anlegen, Karteikarte öffnen,
-Behandlung und Leistung eintragen. Bild anklicken, dann „View raw“ zum Herunterladen.*
+Behandlung und Leistung eintragen.*
 
 Dazu kommen **Erweiterungsmodule**, die man je Praxis nach Bedarf einschaltet:
 

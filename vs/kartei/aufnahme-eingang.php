@@ -231,10 +231,18 @@ $db->close();
                                     Diese Adresse enthält den geheimen Zugangsschlüssel und wird <strong>nur jetzt</strong> angezeigt.
                                 </div>
                                 <label class="form-label small">Adresse des Servers aus Sicht des Tablets</label>
-                                <input class="form-control form-control-sm mb-2" v-model.trim="basisUrl" @change="qrErzeugen">
-                                <label class="form-label small">Start-URL für den Kiosk-Browser</label>
-                                <div class="token-text p-2 bg-light border rounded mb-2">{{ startUrl }}</div>
-                                <div class="qr-box text-center mb-2" v-if="qr"><img :src="qr" alt="QR-Code der Start-URL"></div>
+                                <input class="form-control form-control-sm mb-2" :class="{'is-invalid': adresseUnbrauchbar}" v-model.trim="basisUrl" placeholder="z. B. http://192.168.1.10:8082/aufnahme/">
+                                <div v-if="adresseUnbrauchbar" class="alert alert-danger small">
+                                    <i class="bi bi-exclamation-octagon me-1"></i>
+                                    <template v-if="basisUrl">Mit dieser Adresse findet das Tablet den Server nicht: <strong>localhost</strong> bzw. <strong>127.0.0.1</strong> meint auf dem Tablet das Tablet selbst.</template>
+                                    <template v-else>VS ist hier über <strong>localhost</strong> geöffnet, daraus lässt sich keine Adresse für das Tablet ableiten.</template>
+                                    Bitte die Adresse eintragen, unter der das Tablet den Server erreicht, z. B. die IP-Adresse des Servers im Praxis-WLAN oder seine Tailscale-Adresse, jeweils mit <code>:8082/aufnahme/</code>. Danach erscheint der QR-Code.
+                                </div>
+                                <template v-else>
+                                    <label class="form-label small">Start-URL für den Kiosk-Browser</label>
+                                    <div class="token-text p-2 bg-light border rounded mb-2">{{ startUrl }}</div>
+                                    <div class="qr-box text-center mb-2" v-if="qr"><img :src="qr" alt="QR-Code der Start-URL"></div>
+                                </template>
                                 <ol class="small ps-3">
                                     <li>QR-Code mit der Kamera des Tablets scannen und den Link kopieren.</li>
                                     <li>App <strong>FreeKiosk</strong> installieren (kostenlos), den Link als URL einfügen und eine PIN setzen.</li>
@@ -285,12 +293,18 @@ $db->close();
                     neu: null,
                     basisUrl: '',
                     qr: null,
+                    qrTimer: null,
                     pollTimer: null,
                 };
             },
             computed: {
                 startUrl() {
                     return this.neu ? this.basisUrl + '#t=' + this.neu.token : '';
+                },
+                // Leer, kein gueltiges http(s)-URL oder Loopback-Adresse:
+                // damit kaeme das Tablet nie beim Server an.
+                adresseUnbrauchbar() {
+                    return !this.istTabletAdresse(this.basisUrl);
                 },
             },
             methods: {
@@ -388,7 +402,10 @@ $db->close();
                     try {
                         const data = await this.json(await this.apiFetch(`${API}?action=geraet/list`));
                         this.geraete = data.items;
-                        if (!this.basisUrl) this.basisUrl = data.url_vorschlag;
+                        // Vorschlag stammt aus der Adresszeile dieses Browsers -
+                        // "localhost" am Server selbst taugt fuer das Tablet nicht,
+                        // dann lieber leer lassen und den Hinweis zeigen.
+                        if (!this.basisUrl && this.istTabletAdresse(data.url_vorschlag)) this.basisUrl = data.url_vorschlag;
                     } catch (e) {
                         this.showMessage(e.message, 'danger');
                     }
@@ -407,8 +424,21 @@ $db->close();
                         this.showMessage(e.message, 'danger');
                     }
                 },
+                istTabletAdresse(url) {
+                    let host;
+                    try {
+                        const u = new URL(url);
+                        if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+                        host = u.hostname.toLowerCase();
+                    } catch (e) {
+                        return false;
+                    }
+                    return !(host === 'localhost' || host.endsWith('.localhost') || host.startsWith('127.')
+                        || host === '[::1]' || host === '0.0.0.0');
+                },
                 async qrErzeugen() {
                     if (!this.neu) return;
+                    if (this.adresseUnbrauchbar) { this.qr = null; return; }
                     try {
                         const data = await this.json(await this.apiFetch(`${API}?action=geraet/qr`, {
                             method: 'POST',
@@ -440,6 +470,13 @@ $db->close();
                     } catch (e) {
                         this.showMessage(e.message, 'danger');
                     }
+                },
+            },
+            watch: {
+                // QR-Code beim Tippen nachziehen (kurz entprellt).
+                basisUrl() {
+                    clearTimeout(this.qrTimer);
+                    this.qrTimer = setTimeout(() => this.qrErzeugen(), 400);
                 },
             },
             mounted() {

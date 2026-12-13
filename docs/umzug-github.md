@@ -52,9 +52,14 @@ Das gilt auch, wenn der Server vorher auf einem anderen Branch stand.
 
 ```bash
 docker compose exec -w /var/www/html/vs php-fpm-praxis composer install
+rm -rf vs/node_modules && docker compose up node-assets
 docker compose up -d --force-recreate --no-deps web-praxis php-fpm-praxis
 grep -o 'VETSOFT_CONFIG_LOADER_V[0-9]' vs/vs_office_inc/config.inc.php
 ```
+
+Die zweite Zeile installiert die Browser-Bibliotheken (Vue, Bootstrap …) neu. Der Container `node-assets`
+holt sie sonst nur, wenn `vs/node_modules` fehlt, und behielte die alten Versionen. Er beendet sich nach
+`npm ci` von selbst mit `exited with code 0`; den Hinweis auf eine neue npm-Version ignorieren.
 
 Zeigt die letzte Zeile `V2` (oder gar nichts), die alte Datei sichern und die neue Vorlage einspielen:
 

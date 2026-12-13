@@ -27,7 +27,15 @@ dem 26er-Vollumstieg wurde sie komplett entfernt, im
 November 2026 auch das `-26` aus den Dateinamen (alte `-26`-URLs liefern
 bewusst 404). Bezeichner wie `app26Mixin` oder `KARTEI26_API` tragen die
 Zahl weiterhin. Kommentare, die von „klassisch“ sprechen, meinen diese
-entfernte Oberfläche.
+entfernte Oberfläche. Im Dezember 2026 sind auch die letzten toten
+Klassik-Skripte und -Pfade gefallen. Die `bs_*`-Bibliothek in `vs_lib/`
+(`bs_form_objects.php`, `bs_visual_objects.php`) ist geblieben: Viele Seiten,
+vor allem Druck- und Login-Seiten, binden sie noch ein.
+
+**Repository:** <https://github.com/vetsoft-de/vetsoft>, öffentlich seit
+13.12.2026 und ohne die frühere Historie (vorher SourceForge `vs26`).
+Bestehende Installationen stellen einmal um:
+[docs/umzug-github.md](docs/umzug-github.md).
 
 ## Verzeichnisstruktur (`vs/`)
 
@@ -40,9 +48,10 @@ entfernte Oberfläche.
 | `admin/` | Sysadmin-Werkzeuge: Config-Editor, Migrationstool, Testtool, Demo-Zugang |
 | `home/` | Login/Logout, Startseite, Setup-Wizard, Chat, DB-Umschaltung (`switch_db.php`) |
 | `aufnahme/` | Modul Notdienst-Tablet (eigener nginx-Server auf Port 82) |
-| `vs_lib/` | Zentrale PHP-Bibliothek: DB-Objekte, API-Helfer (`api_common.php`), Modul-Schalter (`module.php`), Sessions, Formular-/Visual-Objekte; Klassen `Kasse/` (Basis) sowie `Tse/`, `Dsfinvk/` (Modul TSE) |
-| `vs_office_inc/` | Gemeinsame Includes: Layout/Navigation (`bs_navbar.php`), Grundlagen der Oberfläche (`app.js/css`), `config.inc.php` |
-| `fisk_cli_v2/` | Modul TSE: Kommandozeilen-Skripte (Setup, Nachreichen, Exporte, Steuerberater-Übersicht), per nginx gesperrt |
+| `vs_lib/` | Zentrale PHP-Bibliothek: DB-Objekte, API-Helfer (`api_common.php`), Modul-Schalter (`module.php`), Config-Loader (`config_loader.php`, `config_wert.php`), Sessions, Formular-/Visual-Objekte; Klassen `Kasse/` (Basis) sowie `Tse/`, `Dsfinvk/` (Modul TSE) |
+| `vs_office_inc/` | Gemeinsame Includes: Layout/Navigation (`bs_navbar.php`), Grundlagen der Oberfläche (`app.js/css`), `config.inc.php` (siehe Konventionen) |
+| `fisk_cli_v2/` | Modul TSE: Kommandozeilen-Skripte (Setup, Nachreichen, Exporte, Steuerberater-Übersicht, Verfahrensdokumentation), per nginx gesperrt |
+| `info/` | Systeminfo, Datenbank-Übersicht, `phpinfo.php` (nur Sysadmin, zeigt Umgebungsvariablen) |
 | `tse/` | Toter Altbestand des früheren Fiskaly-SDK-Wegs, per nginx gesperrt |
 | `hilfe/` | Anwenderhandbuch (`handbuch.html`) |
 | `tools/sql/` | SQL-Migrationen (Migrationstool, siehe Datenbank) |
@@ -51,7 +60,9 @@ Daneben im Repo-Root: `tests/` (pytest-Regressionssuite), `docker-compose/`
 (Dockerfiles, PHP/Postgres-Config, xdebug per PIE nur mit `VS_XDEBUG=1` in
 der `.env`), `integrationen/` (optionale Geräte-Anbindungen und
 Server-Skripte, siehe [integrationen/README.md](integrationen/README.md)),
-`ci/run.sh` (Schnellprüfung), `docs/` (Modul- und Betriebsdoku),
+`ci/run.sh` (Schnellprüfung), `.github/` (Actions-Workflow, Issue-Vorlagen),
+`docs/` (Modul- und Betriebsdoku), `docker-compose.tls.yml` (optionales
+HTTPS-Overlay mit Caddy),
 `vs-alt/` (totes Archiv der alten Historie vor dem 24.07.2026,
 `.gitignore`d, wird von nichts bedient).
 
@@ -64,7 +75,18 @@ Server-Skripte, siehe [integrationen/README.md](integrationen/README.md)),
   `node_modules` (`<script src="../node_modules/vue/dist/vue.global.js">`),
   kein Vite/Webpack. `vs/package.json` listet die Frontend-Abhängigkeiten;
   `docker compose up` installiert sie einmalig per `npm ci` (Container
-  `node-assets`), kein Build-Kommando danach nötig.
+  `node-assets`), kein Build-Kommando danach nötig. Ändert sich
+  `package-lock.json`, holt der Container die neuen Versionen nur, wenn
+  `vs/node_modules` fehlt: `rm -rf vs/node_modules && docker compose up node-assets`.
+- **Konfiguration:** Praxis-Einstellungen stehen in der Tabelle `vs_config`
+  (Editor unter *Stammdaten → Verwaltung → Einstellungen*) und werden zu
+  PHP-Konstanten. Die Logik dafür ist versioniert (`vs_lib/config_loader.php`,
+  `config_wert.php`, löst u. a. gespeicherte `\n` und `\"` auf).
+  `vs_office_inc/config.inc.php` ist gitignored, wird einmal aus
+  `config.inc.php.default` kopiert und bindet nur noch den Loader ein
+  (Marker `VETSOFT_CONFIG_LOADER_V3`). Ältere Installationen mit `V2` bekommen
+  die Korrektur erst, wenn die Datei einmal ersetzt wird; ein `git pull`
+  allein reicht nicht.
 - **Gemeinsame Bausteine:** `vs_office_inc/app.css` (Layout-Klassen wie
   `.sidebar-list`, `.form-card`, `.toolbar`), `vs_office_inc/app.js`
   (Vue-Mixin `app26Mixin`: `apiFetch()` mit 401-Redirect,
@@ -90,14 +112,19 @@ ZUGFeRD, XRechnung) und leitet je nach `vs_config.aag` auf
 `rech_ausdruck_ai.php` ist eine überarbeitete Kopie zur Layoutprüfung. Die
 drei Dateien werden noch parallel gepflegt, eine Korrektur gehört in alle
 drei. Rechnungen ohne Positionen oder mit unbekannter ID enden mit einer
-Meldung statt einem Fehler; `tests/test_rechnung_druck.py`.
+Meldung statt einem Fehler; `tests/test_rechnung_druck.py`. Den TSE-QR-Code
+zeichnet TCPDF selbst (`write2DBarcode`, seit 12/2026 ohne `phpqrcode` und
+ohne Zwischendatei). Fehlen die QR-Daten der TSE-Transaktion, bricht der Druck
+mit einer Meldung ab statt mit einem TCPDF-Fehler. `rech_ausdruck_html.php`
+ist nirgends verlinkt und braucht Vorlagen aus `vs/templates/`, die nicht im
+Repo liegen (Altbestand).
 
 ## Datenbank-Dualität: `vetsoft` vs. `vetsoft_neu`
 
 Zwei komplette Postgres-Datenbanken im selben `postgres-praxis`-Container:
 
-- `vetsoft` = Lernversion/Demo-Daten (Login `demo`/`demo` oder ein
-  Sysadmin-Testaccount), `vetsoft_neu` = echte Produktivdaten.
+- `vetsoft` = Lernversion/Demo-Daten (aus `vs/beispiele.dmp`, Logins
+  `demo`/`demo` und `vetsoft`/`vetsoft`), `vetsoft_neu` = echte Produktivdaten.
 - Umschaltung zur Laufzeit **pro Session**, nicht global: `vs_active_constring()`
   (`vs_lib/vs_db_objects_inc.php`) liefert je nach
   `$_SESSION['vs_active_db']` (`'neu'` oder Default `'demo'`) den passenden
@@ -170,13 +197,17 @@ Services (`docker-compose.yml`):
 
 - `web-praxis` (nginx, Port 8080) - Einstiegspunkt, `root = vs/`.
 - `php-fpm-praxis` - PHP aus `php:8-fpm` (das Image folgt der jeweils
-  neuesten PHP-8-Version, Stand 11/2026: 8.6), baut u.a. ein eigenes venv
+  neuesten PHP-8-Version, Stand 12/2026: 8.6), baut u.a. ein eigenes venv
   unter `/opt/pytest-venv` für die pytest-Suite (siehe unten). PHP-Pakete
   kommen per Composer (`vs/composer.json`/`composer.lock`); `vs/vendor` ist
   nicht im Repo, nach einem Pull mit geändertem Lock deshalb
   `docker compose exec -w /var/www/html/vs php-fpm-praxis composer install`.
-- `postgres-praxis` (Port 5432) - beide DBs (`vetsoft`, `vetsoft_neu`).
-- `node-assets` - installiert einmalig `vs/node_modules` per `npm ci`.
+- `postgres-praxis` (Port 5432, nur auf `127.0.0.1`) - beide DBs (`vetsoft`, `vetsoft_neu`).
+- `node-assets` - installiert einmalig `vs/node_modules` per `npm ci` und beendet sich.
+
+Optional kommt `caddy` dazu (`docker-compose.tls.yml`, HTTPS vor `web-praxis`,
+HSTS standardmäßig aus); Einrichtung in
+[integrationen/haertung/README.md](integrationen/haertung/README.md).
 
 ## Tests
 
@@ -203,7 +234,9 @@ Zwei Wege, sie auszuführen:
 
 Schnellprüfung vor jedem Commit: `bash ci/run.sh` (PHP- und Shell-Syntax,
 SQL-Ratchet, Härtungs-Tests, `composer audit`); `--voll` zusätzlich die
-ganze Suite.
+ganze Suite. Auf GitHub läuft `ci/run.sh` bei jedem Push auf `main` und bei
+jedem Pull Request (`.github/workflows/ci.yml`); ohne laufenden Server
+entfallen dort die Härtungs-Tests.
 
 ## Sicherheit: Stand und Regeln
 
@@ -229,9 +262,13 @@ ganze Suite.
   Patientendateien nur über die angemeldeten APIs ausliefern (die
   Verzeichnisse `vsdata/`, `int_data/`, `Roentgen-Export*` sind per HTTP
   gesperrt).
-- Keine Zugangsdaten im Klartext committen (Secret-Leak-Vorfall, Historie
-  am 24.07.2026 neu aufgesetzt).
-- Abhängigkeiten: `composer audit` ist Teil von `ci/run.sh`.
+- Keine Zugangsdaten und keine Praxisdaten im Klartext committen: Das Repo
+  ist öffentlich. Wegen solcher Funde wurde die Historie mehrfach bereinigt
+  bzw. neu aufgesetzt, zuletzt beim GitHub-Start am 13.12.2026.
+- Abhängigkeiten: `composer audit` ist Teil von `ci/run.sh`; auf GitHub
+  melden Dependabot-Warnungen Lücken in `composer.lock` und
+  `package-lock.json` (nur Meldungen, keine automatischen Pull Requests).
+- Sicherheitslücken melden: [SECURITY.md](SECURITY.md).
 
 ## Erweiterungsmodule
 
@@ -251,9 +288,9 @@ bleiben lesbar. Tests: `tests/test_module.py`.
 
 | Modul (`modul_…`) | Wofür | Erkennung bei „automatisch“ | Blendet aus | Doku |
 |---|---|---|---|---|
-| **TSE und DSFinV-K** (`tse`) | Kassensicherung nach KassenSichV, DSFinV-K, Steuerberater-Übersicht | `tse_id` eingetragen | Menü DSFinV-K-Export. Ohne `tse_id` signiert die Kasse ohnehin nichts | [docs/kasse-tse.md](docs/kasse-tse.md), [docs/tse-nachreichen.md](docs/tse-nachreichen.md), [docs/steuerberater-uebersicht.md](docs/steuerberater-uebersicht.md) |
+| **TSE und DSFinV-K** (`tse`) | Kassensicherung nach KassenSichV, DSFinV-K, Steuerberater-Übersicht, Verfahrensdokumentation der Kasse | `tse_id` eingetragen | Menü DSFinV-K-Export. Ohne `tse_id` signiert die Kasse ohnehin nichts | [docs/kasse-tse.md](docs/kasse-tse.md), [docs/tse-nachreichen.md](docs/tse-nachreichen.md), [docs/steuerberater-uebersicht.md](docs/steuerberater-uebersicht.md), [docs/verfahrensdokumentation.md](docs/verfahrensdokumentation.md) |
 | **Vet-ABC/Reflovet** (`labor_geraete`) | Schnelleingabe der Gerätewerte | keine (bleibt aus); die Migration schaltet es an, wenn es schon Laborwerte gibt | Knöpfe im Reiter Labor | [docs/laborgeraete.md](docs/laborgeraete.md) |
-| **scil vIP** (`scilvip`) | Laborauftrag per SOAP, Ergebnisse über Freigabe | `scilviphost` eingetragen | Knopf im Reiter Labor, Menü und Startkachel „Ergebnisse einlesen“ | [docs/scilvip.md](docs/scilvip.md) |
+| **scil vIP** (`scilvip`) | Laborauftrag per SOAP, Ergebnisse über Freigabe | `scilviphost` eingetragen | Knopf im Reiter Labor, Menü und Startkachel „Ergebnisse einlesen“ | [docs/scilvip.md](docs/scilvip.md), [docs/scilvip-cifs-mount.md](docs/scilvip-cifs-mount.md) |
 | **Fremdlabor LDT** (`ldt`) | LDT-Dateien vom Einsendelabor | keine (bleibt aus); Migration wie bei `labor_geraete` | Menü und Startkachel „LDT-Datei einlesen“ | [docs/laborgeraete.md](docs/laborgeraete.md) |
 | **Röntgenbilder-Import** (`roentgen`) | Bilder aus ImagePilot bzw. DentVet in die Karteikarte | `vsdata/roentgen` vorhanden (legt `einrichten.sh` an) | Menü Röntgenbilder-Import | [docs/roentgen-import.md](docs/roentgen-import.md), [docs/dentvet-import.md](docs/dentvet-import.md) |
 | **Röntgen-Worklist** (`roentgen_worklist`) | Aufträge per GDT ans Röntgengerät | es gibt Worklist-Einträge | Menü Röntgen-Worklist | – |

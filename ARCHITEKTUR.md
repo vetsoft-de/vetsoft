@@ -115,9 +115,7 @@ drei. Rechnungen ohne Positionen oder mit unbekannter ID enden mit einer
 Meldung statt einem Fehler; `tests/test_rechnung_druck.py`. Den TSE-QR-Code
 zeichnet TCPDF selbst (`write2DBarcode`, seit 12/2026 ohne `phpqrcode` und
 ohne Zwischendatei). Fehlen die QR-Daten der TSE-Transaktion, bricht der Druck
-mit einer Meldung ab statt mit einem TCPDF-Fehler. `rech_ausdruck_html.php`
-ist nirgends verlinkt und braucht Vorlagen aus `vs/templates/`, die nicht im
-Repo liegen (Altbestand).
+mit einer Meldung ab statt mit einem TCPDF-Fehler.
 
 ## Datenbank-Dualität: `vetsoft` vs. `vetsoft_neu`
 

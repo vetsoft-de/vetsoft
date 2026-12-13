@@ -474,7 +474,11 @@ $db->close();
                 // ("Faktor: voreingestellter Faktor * Besitzerfaktor").
                 defaultFaktor() {
                     const global = this.lookups.faktor_global ?? 1;
-                    const besitzerFaktor = this.besitzer?.faktor ?? 1;
+                    // besitzer/get liefert ein leeres Feld als 0 (Typ float in
+                    // kartei-config.php), patient/get als null - beides heisst
+                    // "kein eigener Faktor", wie in kartei-anlage.php (<= 0 -> 1).
+                    const bf = Number(this.besitzer?.faktor);
+                    const besitzerFaktor = bf > 0 ? bf : 1;
                     return Math.round(global * besitzerFaktor * 100) / 100;
                 },
                 // Patienten-Umschalter: wie make_patient_tabs() in

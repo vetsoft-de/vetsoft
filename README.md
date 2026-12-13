@@ -2,7 +2,7 @@
 
 Freie Praxisverwaltung für Tierarztpraxen: Karteikarte, Abrechnung, Kasse, Termine und
 Stammdaten im Browser. PHP und PostgreSQL im Backend, Vue 3 und Bootstrap 5 im Frontend.
-Läuft auf Linux, unter Windows oder in Docker.
+Empfohlen wird der Betrieb in Docker unter Linux; ohne Docker läuft es auch direkt unter Linux oder Windows.
 
 *Free practice management software for veterinary clinics (German user interface).
 Licensed under the GNU GPL, version 2 or later.*
@@ -41,13 +41,22 @@ ein- und ausgeblendet. Was ohne Einrichtung bei einer neuen Installation sichtba
 
 ## Schnellstart
 
-Ein Setup-Skript richtet alles ein (Datenbank, Webserver, Abhängigkeiten) und startet die
-Anwendung. Unter Linux fragt es für die Paketinstallation nach `sudo`, unter Windows braucht es
-keine Administratorrechte:
+Empfohlen ist **Docker unter Linux**: Voraussetzung ist nur Docker mit Compose-Plugin, alles
+andere (PostgreSQL, PHP, nginx, Node.js) läuft in Containern.
+
+```bash
+git clone https://github.com/vetsoft-de/vetsoft.git
+cd vetsoft
+./install-linux.sh
+```
+
+Details, Bedienung und Updates in [INSTALL.md](INSTALL.md#docker-unter-linux-empfohlen).
+
+Ohne Docker gibt es Setup-Skripte, die alles direkt auf dem System einrichten (gut zum
+Ausprobieren oder für einen einzelnen Windows-Rechner):
 
 - **Linux:** `./setup-linux-native.sh`, Details in [LINUX-NATIVE.md](LINUX-NATIVE.md)
 - **Windows:** `.\setup-windows.ps1`, Details in [WINDOWS.md](WINDOWS.md)
-- **Docker:** `docker compose up -d`, Details in [INSTALL.md](INSTALL.md#alternative-installationsmethode-docker)
 
 Danach im Browser `http://127.0.0.1:8080/home/login_form.php` öffnen. Die **Lernversion**
 mit Beispieldaten meldet sich mit `vetsoft` / `vetsoft` an. Von dort aus richtet man auch die

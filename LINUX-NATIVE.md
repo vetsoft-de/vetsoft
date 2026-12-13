@@ -11,8 +11,11 @@ Docker-Installation (Anfragen werden parallel statt nacheinander
 bearbeitet), zusätzlich überstehen alle drei Dienste einen Reboot und
 starten bei einem Absturz automatisch neu.
 
-Der Standardweg für Linux, egal ob zum Ausprobieren oder für den
-laufenden Betrieb in der Praxis.
+Die Alternative für Rechner, auf denen kein Docker laufen soll. Für
+den Praxisbetrieb empfohlen ist die Docker-Installation
+([INSTALL.md](INSTALL.md#docker-unter-linux-empfohlen)): Härtung,
+Sicherung, HTTPS und Updates sind dafür ausführlich beschrieben, und
+am System selbst wird nichts installiert.
 
 ## Voraussetzungen
 
@@ -30,7 +33,7 @@ Repo per `git clone` in ein beliebiges Verzeichnis herunterladen, das
 man sich selbst aussuchen kann (z. B. das eigene Home-Verzeichnis) —
 `git clone` legt darin automatisch einen neuen Unterordner mit der
 Anwendung an. Im Terminal in genau diesen Ordner wechseln (`cd
-vetsoft-ai26`), dann:
+vetsoft`), dann:
 
 ```bash
 ./setup-linux-native.sh

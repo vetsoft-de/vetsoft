@@ -12,8 +12,10 @@ Stolpersteine (VCRUNTIME140, verwaiste `postmaster.pid`, Output-
 Buffering, nginx-Arbeitsverzeichnis) sind im Skript behoben bzw. unten
 unter "Wenn etwas nicht klappt" dokumentiert.
 
-Der Standardweg für Windows, egal ob zum Ausprobieren oder für den
-laufenden Betrieb in der Praxis.
+Gedacht zum Ausprobieren und für einen einzelnen Windows-Rechner.
+Für den Praxisbetrieb empfohlen ist Docker, am besten auf einem
+kleinen Linux-Server, alternativ unter Windows über WSL2 (siehe
+[INSTALL.md](INSTALL.md#docker-unter-windows-wsl2)).
 
 ## Voraussetzungen
 

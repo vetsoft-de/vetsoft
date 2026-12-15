@@ -56,9 +56,13 @@
                                     <i class="bi bi-clipboard2-pulse"></i>
                                     <strong>{{ patient?.name }}</strong>
                                     <span v-if="patient?.tot" class="badge text-bg-danger ms-1">TOT</span>
-                                    <span v-if="patient?.vorsicht" class="badge text-bg-danger ms-1"><i class="bi bi-exclamation-triangle"></i> Vorsicht, Cave Canem</span>
+                                    <i v-if="patient?.vorsicht"
+                                       class="bi bi-circle-fill text-danger ms-1"
+                                       title="Cave"
+                                       aria-label="Cave"></i>
+                                    <span v-if="patient?.auslauf" class="badge text-bg-warning ms-1">Freigänger</span>
                                     <div class="text-muted small">
-                                        {{ patient?.tierart }}<span v-if="patient?.rasse">, {{ patient.rasse }}</span><span v-if="patient?.geschlecht"> · {{ geschlechtSymbol(patient.geschlecht) }} {{ patient.geschlecht }}</span><span v-if="patient?.farbe"> · {{ patient.farbe }}</span><span v-if="patient?.geburtstag"> · geb. {{ patient.geburtstag }}</span><span v-if="patient?.gewicht"> · {{ Number(patient.gewicht).toFixed(1) }} kg</span>
+                                        {{ patient?.tierart }}<span v-if="patient?.rasse">, {{ patient.rasse }}</span><span v-if="patient?.geschlecht"> · {{ geschlechtSymbol(patient.geschlecht) }} {{ patient.geschlecht }}</span><span v-if="patient?.farbe"> · {{ patient.farbe }}</span><span v-if="patient?.geburtstag"> · geb. {{ patient.geburtstag }}</span><span v-if="patient?.gewicht"> · {{ Number(patient.gewicht).toFixed(1) }} kg</span><span v-if="patient?.chip"> · Chip/Transponder {{ patient.chip }}</span>
                                     </div>
                                     <div v-if="patient?.anzeigetext" class="small text-bg-warning px-1 rounded d-inline-block mt-1">{{ patient.anzeigetext }}</div>
                                 </div>

@@ -87,6 +87,23 @@ def test_create_patient_with_minimal_payload_wie_schnellformular(api, scratch_be
     api.delete("kartei", f"kartei-api.php?action=patient/delete/{patient_id}")
 
 
+def test_patient_head_status_and_chip(api, scratch_besitzer, scratch_patient):
+    besitzer_id = scratch_besitzer()
+    patient_id = scratch_patient(
+        besitzer_id,
+        tierart="Katze",
+        chip="982000123456789",
+        auslauf=True,
+        vorsicht=True,
+    )
+
+    code, patient = api.get("kartei", f"kartei-api.php?action=patient/get/{patient_id}")
+    assert code == 200
+    assert patient["item"]["chip"] == "982000123456789"
+    assert patient["item"]["auslauf"] is True
+    assert patient["item"]["vorsicht"] is True
+
+
 def test_foto_upload_download_and_delete(api, scratch_besitzer, scratch_patient):
     besitzer_id = scratch_besitzer()
     patient_id = scratch_patient(besitzer_id)

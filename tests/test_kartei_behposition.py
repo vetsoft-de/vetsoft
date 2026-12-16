@@ -22,6 +22,46 @@ def _netto_aus_liste(api, behandlung_id, pos_id):
     return eintrag
 
 
+def test_nicht_verfuegbares_medikament_nicht_suchbar_oder_einfuegbar(api, scratch_besitzer, scratch_patient, scratch_behandlung):
+    code, med = api.post_json("stamm", "zentral-api.php?action=medikament/create", {
+        "bezeichnung": "AUTOTEST_NichtVerfuegbar",
+        "med_typ_id": 1524,
+        "verfuegbar": "0",
+    })
+    assert code == 201, med
+    med_id = med["id"]
+    try:
+        code, treffer = api.get(
+            "kartei",
+            "karteikarte-api.php?action=behposition/all-search&text=MAUTOTEST_NichtVerfuegbar",
+        )
+        assert code == 422
+        assert med_id not in [item["id"] for item in treffer.get("items", [])]
+
+        besitzer_id = scratch_besitzer()
+        patient_id = scratch_patient(besitzer_id)
+        behandlung_id = scratch_behandlung(patient_id)
+
+        code, preview = api.get(
+            "kartei",
+            f"karteikarte-api.php?action=behposition/all-preview&typ=M&tp=0&id={med_id}&menge=1",
+        )
+        assert code == 404
+
+        code, data = api.post_json("kartei", "karteikarte-api.php?action=behposition/all-confirm", {
+            "behandlung_id": behandlung_id,
+            "patient_id": patient_id,
+            "typ": "M",
+            "tp": False,
+            "menge": 1,
+            "item_id": med_id,
+        })
+        assert code == 422
+        assert "nicht mehr verfügbar" in data["error"]
+    finally:
+        api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")
+
+
 def test_faktor_wird_gespeichert_und_in_preis_eingerechnet(api, scratch_besitzer, scratch_patient, scratch_behandlung):
     besitzer_id = scratch_besitzer()
     patient_id = scratch_patient(besitzer_id)

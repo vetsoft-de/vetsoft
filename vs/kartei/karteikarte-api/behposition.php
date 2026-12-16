@@ -55,6 +55,9 @@ if ($method === 'GET' && $action === 'all-search') {
             $params[] = '%' . $word . '%';
         }
         $whereSql = implode(' AND ', $clauses);
+        if (in_array($storedTyp, ['M', 'A', 'I'], true)) {
+            $whereSql .= " AND verfuegbar = '1'";
+        }
     }
     $db->query_params("SELECT $idCol, bezeichnung FROM $table WHERE $whereSql ORDER BY bezeichnung LIMIT 30", $params);
     $items = [];

@@ -48,9 +48,15 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
             break;
         case 'M':
         case 'A':
+            $db->query_params("SELECT 1 FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1'", [$id]);
+            if (!$db->fetch_row()) api_fail(422, 'Dieses Medikament ist nicht mehr verfügbar.');
+            $db->free_result();
             $warnung = insert_medikament($db, $typ, $menge, $id, $tp, $patientId, $behandlungId);
             break;
         case 'I':
+            $db->query_params("SELECT 1 FROM vs_impfung WHERE impfung_id = $1 AND verfuegbar = '1'", [$id]);
+            if (!$db->fetch_row()) api_fail(422, 'Dieser Impfstoff ist nicht mehr verfügbar.');
+            $db->free_result();
             insert_impfung($db, 'I', $menge, $id, $patientId, $behandlungId);
             $warnung = impfstoff_verfall_hinweis($db, $id);
             break;
@@ -219,7 +225,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
         case 'M':
             $col = $tp ? 't_bezeichnung' : 'bezeichnung';
             $preisCol = $tp ? 't_vk' : 'preis';
-            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung, min_menge FROM vs_medikament WHERE medikament_id = $1", [$id]);
+            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung, min_menge FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1'", [$id]);
             $row = $db->fetch_row();
             $db->free_result();
             if (!$row) return null;
@@ -239,7 +245,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
         case 'A':
             $col = $tp ? 't_bezeichnung' : 'bezeichnung';
             $preisCol = $tp ? 't_vk' : 'preis';
-            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung FROM vs_medikament WHERE medikament_id = $1", [$id]);
+            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1'", [$id]);
             $row = $db->fetch_row();
             $db->free_result();
             if (!$row) return null;
@@ -264,7 +270,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
             break;
 
         case 'I':
-            $db->query_params("SELECT bezeichnung, preis, memo, charge FROM vs_impfung WHERE impfung_id = $1", [$id]);
+            $db->query_params("SELECT bezeichnung, preis, memo, charge FROM vs_impfung WHERE impfung_id = $1 AND verfuegbar = '1'", [$id]);
             $row = $db->fetch_row();
             $db->free_result();
             if (!$row) return null;

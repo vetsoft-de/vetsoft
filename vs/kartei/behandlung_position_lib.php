@@ -204,8 +204,12 @@ function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung
 	{
 	global $user_id;
 	$db->query_params("Select bezeichnung,t_bezeichnung,preis,t_vk,warnhinweis,kommentar,t_kommentar, " .
-				" rechbezeichnung,t_rechbezeichnung,min_menge,epreis,t_ek from vs_medikament where medikament_id=$1", [(string)$id]);
+				" rechbezeichnung,t_rechbezeichnung,min_menge,epreis,t_ek from vs_medikament where medikament_id=$1 and verfuegbar='1'", [(string)$id]);
 	$row   = $db->fetch_row();
+	if (!$row) {
+		$db->free_result();
+		return null;
+	}
 	$menge = ctp($menge);
 	if ($tp == 1) //Teilabgabe
 		{
@@ -349,8 +353,12 @@ function insert_leistung($db, $typ, $menge, $id, $patient_id, $behandlung_id, $f
 function insert_impfung($db, $typ, $menge, $id, $patient_id, $behandlung_id)
 	{
 	global $user_id;
-	$db->query_params("Select bezeichnung,preis,charge,kommentar,nachimpfung,rechbezeichnung,epreis from vs_impfung where impfung_id=$1", [(string)$id]);
+	$db->query_params("Select bezeichnung,preis,charge,kommentar,nachimpfung,rechbezeichnung,epreis from vs_impfung where impfung_id=$1 and verfuegbar='1'", [(string)$id]);
 	$row             = $db->fetch_row();
+	if (!$row) {
+		$db->free_result();
+		return null;
+	}
 	$bezeichnung     = $row[0];
 	$einzelpreis     = $row[1];
 	//Neu! Rechbezeichnung

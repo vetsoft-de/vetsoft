@@ -57,7 +57,7 @@ function kartei_patient_anlegen($db, $besitzerId, $data)
     $values = [$besitzerId, derive_kastriert($data['geschlecht'] ?? '')];
     foreach (patientenkarte_fields() as $name => $def) {
         $cols[] = field_column($name, $def);
-        $values[] = field_from_request($data[$name] ?? null, $def);
+        $values[] = $name === 'gewicht' ? null : field_from_request($data[$name] ?? null, $def);
     }
     $placeholders = array_map(fn($i) => '$' . ($i + 1), array_keys($cols));
     $db->query_params(

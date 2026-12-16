@@ -237,6 +237,44 @@ $groups = patientenkarte_groups();
                             </div>
                         </div>
 
+                        <section v-if="selected.id" class="mb-4">
+                            <h5><i class="bi bi-activity"></i> Gewichtshistorie</h5>
+                            <p v-if="gewichtshistorie.length === 0" class="text-muted small">
+                                Noch keine Gewichte bei Behandlungen erfasst.
+                            </p>
+                            <template v-else>
+                                <div class="border rounded p-2 mb-3">
+                                    <svg viewBox="0 0 800 260" class="w-100" role="img" aria-label="Gewichtskurve">
+                                        <line x1="52" y1="20" x2="52" y2="224" stroke="#adb5bd"></line>
+                                        <line x1="52" y1="224" x2="780" y2="224" stroke="#adb5bd"></line>
+                                        <text x="45" y="28" text-anchor="end" class="small">{{ gewichtChart.max.toFixed(1) }} kg</text>
+                                        <text x="45" y="224" text-anchor="end" class="small">{{ gewichtChart.min.toFixed(1) }} kg</text>
+                                        <polyline v-if="gewichtChart.points.length > 1"
+                                                  :points="gewichtChart.points.map(p => `${p.x},${p.y}`).join(' ')"
+                                                  fill="none" stroke="#0d6efd" stroke-width="3"></polyline>
+                                        <g v-for="(p, index) in gewichtChart.points" :key="index">
+                                            <circle :cx="p.x" :cy="p.y" r="5" fill="#0d6efd">
+                                                <title>{{ p.datumText }}: {{ p.gewicht.toFixed(2) }} kg</title>
+                                            </circle>
+                                            <text v-if="index === 0 || index === gewichtChart.points.length - 1"
+                                                  :x="p.x" y="248" text-anchor="middle" class="small">{{ p.datumText }}</text>
+                                        </g>
+                                    </svg>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead><tr><th>Datum</th><th>Gewicht</th></tr></thead>
+                                        <tbody>
+                                            <tr v-for="(g, index) in [...gewichtshistorie].reverse()" :key="index">
+                                                <td>{{ formatDatum(g.datum) }}</td>
+                                                <td>{{ Number(g.gewicht).toFixed(2) }} kg</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </template>
+                        </section>
+
                         <form @submit.prevent="saveItem">
                             <fieldset class="field-group" v-for="(icon, groupName) in groups" :key="groupName">
                                 <legend><i :class="icon"></i>{{ groupName }}</legend>
@@ -250,8 +288,9 @@ $groups = patientenkarte_groups();
                                                 </div>
                                             </template>
                                             <template v-else>
-                                                <label class="form-label">{{ def.label }}<span v-if="def.required"> *</span></label>
+                                                <label class="form-label">{{ name === 'gewicht' ? 'Aktuelles Gewicht (kg)' : def.label }}<span v-if="def.required"> *</span></label>
                                                 <textarea v-if="def.type === 'longtext'" class="form-control" rows="3" v-model="selected[name]"></textarea>
+                                                <input v-else-if="name === 'gewicht'" type="number" step="0.01" class="form-control" :value="selected[name] || ''" readonly>
                                                 <select v-else-if="name === 'rasse'" class="form-select" v-model="selected[name]">
                                                     <option value="">–</option>
                                                     <option v-for="r in rasseOptions" :key="r" :value="r">{{ r }}</option>
@@ -323,6 +362,7 @@ $groups = patientenkarte_groups();
                     selected: null,
                     besitzer: null,
                     impfungen: [],
+                    gewichtshistorie: [],
                     stats: null,
                     searchQuery: '',
                     searchFocused: false,
@@ -341,6 +381,26 @@ $groups = patientenkarte_groups();
                 };
             },
             computed: {
+                gewichtChart() {
+                    const values = this.gewichtshistorie.map(g => Number(g.gewicht)).filter(w => Number.isFinite(w) && w > 0);
+                    if (!values.length) return { min: 0, max: 0, points: [] };
+                    const rawMin = Math.min(...values);
+                    const rawMax = Math.max(...values);
+                    const padding = rawMax === rawMin ? Math.max(rawMax * 0.05, 0.5) : (rawMax - rawMin) * 0.1;
+                    const min = Math.max(0, rawMin - padding);
+                    const max = rawMax + padding;
+                    const times = this.gewichtshistorie.map(g => new Date(g.datum + 'T00:00:00').getTime());
+                    const firstTime = times[0];
+                    const lastTime = times[times.length - 1];
+                    const points = this.gewichtshistorie.map((g, index) => {
+                        const x = lastTime === firstTime
+                            ? 416
+                            : 56 + ((times[index] - firstTime) / (lastTime - firstTime)) * 720;
+                        const y = 220 - ((Number(g.gewicht) - min) / (max - min)) * 190;
+                        return { x, y, gewicht: Number(g.gewicht), datumText: this.formatDatum(g.datum) };
+                    });
+                    return { min, max, points };
+                },
                 canSave() {
                     if (!this.selected) return false;
                     return this.selected.id ? this.perms.can_edit : this.perms.can_insert;
@@ -380,6 +440,10 @@ $groups = patientenkarte_groups();
                 },
                 todayIso() {
                     return new Date().toISOString().slice(0, 10);
+                },
+                formatDatum(value) {
+                    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+                    return m ? `${m[3]}.${m[2]}.${m[1]}` : (value || '');
                 },
                 // Rasse ist nach Tierart gefiltert (rasseOptions) - wird die
                 // Tierart geaendert, kann die zuvor gewaehlte Rasse zu einer
@@ -439,6 +503,7 @@ $groups = patientenkarte_groups();
                         this.selected = data.item;
                         this.besitzer = data.besitzer;
                         this.impfungen = data.impfungen;
+                        this.gewichtshistorie = data.gewichtshistorie || [];
                         this.stats = data.stats;
                     } catch (error) {
                         this.showMessage(error.message, 'danger');
@@ -463,7 +528,9 @@ $groups = patientenkarte_groups();
                         blank[name] = def.type === 'bool' ? false : (def.type === 'float' ? 0 : (def.type === 'date' ? this.todayIso() : ''));
                     }
                     this.selected = blank;
+                    this.selected.gewicht = null;
                     this.impfungen = [];
+                    this.gewichtshistorie = [];
                     this.stats = null;
                     this.besitzer = null;
                 },
@@ -505,6 +572,7 @@ $groups = patientenkarte_groups();
                     this.selected = null;
                     this.besitzer = null;
                     this.impfungen = [];
+                    this.gewichtshistorie = [];
                     this.stats = null;
                     this.pickingOwner = false;
                 },

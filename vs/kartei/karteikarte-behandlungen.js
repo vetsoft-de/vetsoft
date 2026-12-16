@@ -45,6 +45,7 @@ const KarteiBehandlungenMixin = {
                 this.showMessage('Behandlung gelöscht');
                 this.selectedBehandlung = null;
                 await this.loadBehandlungen();
+                await this.loadPatient();
             } catch (error) {
                 this.showMessage(error.message, 'danger');
             } finally {
@@ -60,6 +61,7 @@ const KarteiBehandlungenMixin = {
                 if (!res.ok) throw new Error(data.error || 'Fehler beim Kopieren');
                 this.showMessage('Behandlung kopiert');
                 await this.loadBehandlungen();
+                await this.loadPatient();
                 const copy = this.behandlungen.find(b => b.id === data.id);
                 if (copy) await this.selectBehandlung(copy);
             } catch (error) {
@@ -108,6 +110,7 @@ const KarteiBehandlungenMixin = {
                 this.showMessage(isNew ? 'Behandlung angelegt' : 'Änderungen gespeichert', 'success');
                 this.behandlungForm = null;
                 await this.loadBehandlungen();
+                await this.loadPatient();
                 await this.selectBehandlung({ id: result.id });
             } catch (error) {
                 this.showMessage(error.message, 'danger');

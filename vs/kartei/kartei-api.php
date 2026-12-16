@@ -413,6 +413,23 @@ try {
             $item['has_foto'] = !empty($named['bild']);
             $db->free_result();
 
+            $db->query_params(
+                "SELECT to_char(datum, 'YYYY-MM-DD'), pat_gewicht FROM vs_behandlung " .
+                "WHERE patient_id = $1 AND pat_gewicht > 0 " .
+                "ORDER BY datum, behandlung_id",
+                [$id]
+            );
+            $gewichtshistorie = [];
+            while ($gewicht = $db->fetch_row()) {
+                $gewichtshistorie[] = [
+                    'datum' => $gewicht[0],
+                    'gewicht' => (float)$gewicht[1],
+                ];
+            }
+            $db->free_result();
+            if ($gewichtshistorie) {
+                $item['gewicht'] = $gewichtshistorie[count($gewichtshistorie) - 1]['gewicht'];
+            }
             // Steuert, ob das Frontend den Papierkorb ueberhaupt erst
             // anzeigt (statt den Nutzer klicken zu lassen und dann mit 422
             // abzuweisen) - dieselbe Bedingung wie in patient/delete.
@@ -477,6 +494,7 @@ try {
                 'besitzer_rechnungsstatus' => $besitzerRechnungsstatus,
                 'patients' => $patients,
                 'impfungen' => $impfungen,
+                'gewichtshistorie' => $gewichtshistorie,
                 'stats' => ['umsatz_letztes_jahr' => (float)$stat[0]],
             ], JSON_UNESCAPED_UNICODE);
         } elseif ($method === 'POST' && $action === 'create') {
@@ -524,6 +542,7 @@ try {
             $values = [derive_kastriert($data['geschlecht'] ?? '')];
             $i = 2;
             foreach ($fields as $name => $def) {
+                if ($name === 'gewicht') continue;
                 $sets[] = field_column($name, $def) . " = \$$i";
                 $values[] = field_from_request($data[$name] ?? null, $def);
                 $i++;

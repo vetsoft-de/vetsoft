@@ -120,7 +120,7 @@ if ($method === 'GET' && $action === 'list') {
     if (!$row) api_fail(500, 'Anlegen fehlgeschlagen');
     $newId = (int)$row[0];
 
-    sync_patient_besitzer_besuch($db, $patientId, $data['datum'] ?? null, $data['pat_gewicht'] ?? null);
+    sync_patient_besitzer_besuch($db, $patientId, $data['datum'] ?? null);
 
     http_response_code(201);
     echo json_encode(['id' => $newId, 'success' => true]);
@@ -154,15 +154,16 @@ if ($method === 'GET' && $action === 'list') {
     $db->query_params("UPDATE vs_behandlung SET " . implode(',', $sets) . " WHERE behandlung_id = \$$i", $values);
     $db->free_result();
 
-    sync_patient_besitzer_besuch($db, $patientId, $data['datum'] ?? null, $data['pat_gewicht'] ?? null);
+    sync_patient_besitzer_besuch($db, $patientId, $data['datum'] ?? null);
 
     echo json_encode(['success' => true, 'id' => (int)$id]);
 } elseif ($method === 'DELETE' && $action === 'delete' && $id) {
     if (!$perm['can_delete']) api_fail(403, 'Keine Berechtigung zum Löschen');
-    $db->query_params("SELECT 1 FROM vs_behandlung WHERE behandlung_id = $1", [$id]);
-    $exists = $db->fetch_row();
+    $db->query_params("SELECT patient_id FROM vs_behandlung WHERE behandlung_id = $1", [$id]);
+    $treatment = $db->fetch_row();
     $db->free_result();
-    if (!$exists) api_fail(404, 'Behandlung nicht gefunden');
+    if (!$treatment) api_fail(404, 'Behandlung nicht gefunden');
+    $patientId = (int)$treatment[0];
 
     // Dieselbe Pruefung wie in behandlung/get (behandlung_loesch_status())
     // - dort steuert sie, ob das Frontend den Papierkorb ueberhaupt
@@ -176,6 +177,7 @@ if ($method === 'GET' && $action === 'list') {
 
     $db->query_params("DELETE FROM vs_behandlung WHERE behandlung_id = $1", [$id]);
     $db->free_result();
+    patient_gewicht_recalculate($db, $patientId);
     echo json_encode(['success' => true, 'id' => (int)$id]);
 } elseif ($method === 'POST' && $action === 'copy' && $id) {
     if (!$perm['can_insert']) api_fail(403, 'Keine Berechtigung zum Anlegen');
@@ -215,6 +217,7 @@ if ($method === 'GET' && $action === 'list') {
     $db->free_result();
     if (!$newRow) api_fail(500, 'Kopieren fehlgeschlagen');
     $newBehandlungId = (int)$newRow[0];
+    patient_gewicht_recalculate($db, (int)$orig['patient_id']);
 
     $posCols = ['patient_id', 'typ', 'menge', 'faktor', 'ziffer', 'bezeichnung', 'einzelpreis', 'mwst',
         'netto', 'brutto', 'betragmwst', 'user_id', 'epreis'];

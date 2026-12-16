@@ -76,28 +76,27 @@ function behandlung_loesch_status($db, $behandlungId)
 }
 
 // Wie kartei.php a_karte_post_ins_behandlung/a_karte_post_edit_behandlung:
-// letzterbesuch (Patient + Besitzer) und Gewicht (Patient) mitziehen, wenn
-// diese Behandlung die zeitlich neueste ist.
-function sync_patient_besitzer_besuch($db, $patientId, $datum, $gewicht)
+// letzterbesuch (Patient + Besitzer) mitziehen, wenn diese Behandlung
+// zeitlich die neueste ist. Das Stammgewicht wird separat aus der neuesten
+// Behandlung mit eingetragenem Gewicht berechnet.
+function sync_patient_besitzer_besuch($db, $patientId, $datum)
 {
-    if (!$datum) return;
-    $db->query_params(
-        "SELECT besitzer_id, (letzterbesuch IS NULL OR letzterbesuch <= $1::date) AS is_latest " .
-        "FROM vs_patient WHERE patient_id = $2",
-        [$datum, $patientId]
-    );
-    $row = $db->fetch_row();
-    $db->free_result();
-    if (!$row || $row[1] !== 't') return;
-
-    $db->query_params("UPDATE vs_patient SET letzterbesuch = $1 WHERE patient_id = $2", [$datum, $patientId]);
-    $db->free_result();
-    if ($gewicht !== null && $gewicht !== '' && (float)$gewicht > 0) {
-        $db->query_params("UPDATE vs_patient SET gewicht = $1 WHERE patient_id = $2", [cap_gewicht('pat_gewicht', $gewicht), $patientId]);
+    if ($datum) {
+        $db->query_params(
+            "SELECT besitzer_id, (letzterbesuch IS NULL OR letzterbesuch <= $1::date) AS is_latest " .
+            "FROM vs_patient WHERE patient_id = $2",
+            [$datum, $patientId]
+        );
+        $row = $db->fetch_row();
         $db->free_result();
+        if ($row && $row[1] === 't') {
+            $db->query_params("UPDATE vs_patient SET letzterbesuch = $1 WHERE patient_id = $2", [$datum, $patientId]);
+            $db->free_result();
+            $db->query_params("UPDATE vs_besitzer SET letzterbesuch = $1 WHERE besitzer_id = $2", [$datum, $row[0]]);
+            $db->free_result();
+        }
     }
-    $db->query_params("UPDATE vs_besitzer SET letzterbesuch = $1 WHERE besitzer_id = $2", [$datum, $row[0]]);
-    $db->free_result();
+    patient_gewicht_recalculate($db, $patientId);
 }
 
 // Wie handle_textbaustein_insert.php::func_handle_textbaustein_insert() bzw.

@@ -125,6 +125,7 @@ require_once __DIR__ . '/karteikarte-api/lib_dokumente.php';
 require_once __DIR__ . '/karteikarte-api/lib_behandlung.php';
 require_once __DIR__ . '/karteikarte-api/lib_behposition.php';
 require_once __DIR__ . '/karteikarte-api/lib_labor.php';
+require_once __DIR__ . '/patient-gewicht.php';
 
 // Sammelzahlung (Summen + Buchung inkl. TSE) liegt seit TSE Phase 4 in
 // Vetsoft\Kasse\SammelzahlungService (vs_lib/Kasse/).

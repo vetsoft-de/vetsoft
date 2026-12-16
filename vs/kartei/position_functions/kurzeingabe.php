@@ -88,11 +88,11 @@ function analyze_kurz($db, $text, &$typ, &$menge, &$id, &$tp)
 				break;
 			case "M":
 				//Medikament 
-				$db->query_params("select medikament_id from vs_medikament where kurz = $1 and verfuegbar = '1' ", array($kurz));
+				$db->query_params("select medikament_id from vs_medikament where kurz = $1 and verfuegbar = '1' and bezeichnung is not null and btrim(bezeichnung) <> '' ", array($kurz));
 				if ($db->num_rows() < 1) //vielleicht Kuerzel fuer Teilabgabe
 					{
 					$db->free_result();
-					$db->query_params("select medikament_id from vs_medikament where t_kurz = $1 and verfuegbar = '1'  ", array($kurz));
+					$db->query_params("select medikament_id from vs_medikament where t_kurz = $1 and verfuegbar = '1' and t_bezeichnung is not null and btrim(t_bezeichnung) <> ''  ", array($kurz));
 					if ($db->num_rows() < 1)
 						$error = "Medikament nicht gefunden ($kurz)";
 					else
@@ -112,11 +112,11 @@ function analyze_kurz($db, $text, &$typ, &$menge, &$id, &$tp)
 				break;
 			case "A":
 				//Medikament zur Abgabe
-				$db->query_params("select medikament_id from vs_medikament where kurz = $1 and verfuegbar = '1' ", array($kurz));
+				$db->query_params("select medikament_id from vs_medikament where kurz = $1 and verfuegbar = '1' and bezeichnung is not null and btrim(bezeichnung) <> '' ", array($kurz));
 				if ($db->num_rows() < 1) //vielleicht Kuerzel fuer Teilabgabe
 					{
 					$db->free_result();
-					$db->query_params("select medikament_id from vs_medikament where t_kurz = $1 and verfuegbar = '1' ", array($kurz));
+					$db->query_params("select medikament_id from vs_medikament where t_kurz = $1 and verfuegbar = '1' and t_bezeichnung is not null and btrim(t_bezeichnung) <> '' ", array($kurz));
 					if ($db->num_rows() < 1)
 						$error = "Medikament nicht gefunden ($kurz)";
 					else
@@ -299,24 +299,24 @@ function analyze_all($db, $text, &$typ, &$menge, &$sql, &$tp)
 				break;
 			case "M":
 				//Medikament(OP, Angewendet)  
-				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1'";
+				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1' and bezeichnung is not null and btrim(bezeichnung) <> ''";
 				break;
 			
 			case "m":
 				//Medikament(Angewendet,Teilpackung)  
 				$tp  = 1;
-				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1'";
+				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1' and t_bezeichnung is not null and btrim(t_bezeichnung) <> ''";
 				break;
 			
 			case "A":
 				//Medikament zur Abgabe (OP)
-				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1'";
+				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1' and bezeichnung is not null and btrim(bezeichnung) <> ''";
 				break;
 			
 			case "a":
 				//Medikament zur Abgabe (Teilpackung)
 				$tp  = 1;
-				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1'";
+				$sql = "select medikament_id,bezeichnung from vs_medikament where bezeichnung like $1 and verfuegbar = '1' and t_bezeichnung is not null and btrim(t_bezeichnung) <> ''";
 				break;
 			
 			case "F":
@@ -332,7 +332,7 @@ function analyze_all($db, $text, &$typ, &$menge, &$sql, &$tp)
 				break;
 			case "i":
 				//Impfung
-				$sql = "select impfung_id,bezeichnung from vs_impfung where bezeichnung like $1 and verfuegbar = '1'";
+				$sql = "select impfung_id,bezeichnung from vs_impfung where bezeichnung like $1 and verfuegbar = '1' and bezeichnung is not null and btrim(bezeichnung) <> ''";
 				break;
 			case "r":
 				//Fremdleistung 

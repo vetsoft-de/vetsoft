@@ -36,9 +36,9 @@ function standard_katalog_tabellen()
 {
     return [
         'leistung'           => ['label' => 'Leistungen', 'typ' => 'L', 'table' => 'vs_leistung', 'idCol' => 'leistung_id', 'tp' => false, 'tp_kurz' => false, 'filter' => null],
-        'medikament'         => ['label' => 'Medikamente (angewendet)', 'typ' => 'M', 'table' => 'vs_medikament', 'idCol' => 'medikament_id', 'tp' => true, 'tp_kurz' => true, 'filter' => "verfuegbar = '1'"],
-        'abgabe'             => ['label' => 'Medikamente (Abgabe)', 'typ' => 'A', 'table' => 'vs_medikament', 'idCol' => 'medikament_id', 'tp' => true, 'tp_kurz' => true, 'filter' => "verfuegbar = '1'"],
-        'impfung'            => ['label' => 'Impfungen', 'typ' => 'I', 'table' => 'vs_impfung', 'idCol' => 'impfung_id', 'tp' => false, 'tp_kurz' => false, 'filter' => "verfuegbar = '1'"],
+        'medikament'         => ['label' => 'Medikamente (angewendet)', 'typ' => 'M', 'table' => 'vs_medikament', 'idCol' => 'medikament_id', 'tp' => true, 'tp_kurz' => true, 'filter' => "verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> ''"],
+        'abgabe'             => ['label' => 'Medikamente (Abgabe)', 'typ' => 'A', 'table' => 'vs_medikament', 'idCol' => 'medikament_id', 'tp' => true, 'tp_kurz' => true, 'filter' => "verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> ''"],
+        'impfung'            => ['label' => 'Impfungen', 'typ' => 'I', 'table' => 'vs_impfung', 'idCol' => 'impfung_id', 'tp' => false, 'tp_kurz' => false, 'filter' => "verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> ''"],
         'futter'             => ['label' => 'Futter', 'typ' => 'F', 'table' => 'vs_futter', 'idCol' => 'futter_id', 'tp' => true, 'tp_kurz' => false, 'filter' => "verfuegbar = '1'"],
         'fremdleistung'      => ['label' => 'Fremdleistungen', 'typ' => 'R', 'table' => 'vs_fremdleistung', 'idCol' => 'fremdleistung_id', 'tp' => false, 'tp_kurz' => false, 'filter' => null],
         'verbrauchsmaterial' => ['label' => 'Verbrauchsmaterial', 'typ' => 'V', 'table' => 'vs_verbrauchsmaterial', 'idCol' => 'verbrauchsmaterial_id', 'tp' => false, 'tp_kurz' => false, 'filter' => null],

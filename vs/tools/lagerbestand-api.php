@@ -186,12 +186,12 @@ try {
         // durchgereicht wuerde das 'label' => null ergeben, worauf die
         // clientseitige Typeahead-Filterung (Aufruf von .toLowerCase())
         // mit einem Fatal Error abbricht. Auf leeren String abbilden.
-        $db->query("SELECT medikament_id, bezeichnung FROM vs_medikament ORDER BY bezeichnung");
+        $db->query("SELECT medikament_id, bezeichnung FROM vs_medikament WHERE verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
         $medikament = [];
         while ($row = $db->fetch_row()) $medikament[] = ['value' => (int)$row[0], 'label' => $row[1] ?? ''];
         $db->free_result();
 
-        $db->query("SELECT impfung_id, bezeichnung FROM vs_impfung ORDER BY bezeichnung");
+        $db->query("SELECT impfung_id, bezeichnung FROM vs_impfung WHERE verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
         $impfung = [];
         while ($row = $db->fetch_row()) $impfung[] = ['value' => (int)$row[0], 'label' => $row[1] ?? ''];
         $db->free_result();

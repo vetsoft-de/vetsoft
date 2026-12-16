@@ -57,6 +57,9 @@ if ($method === 'GET' && $action === 'all-search') {
         $whereSql = implode(' AND ', $clauses);
         if (in_array($storedTyp, ['M', 'A', 'I'], true)) {
             $whereSql .= " AND verfuegbar = '1'";
+            if (in_array($storedTyp, ['M', 'A', 'I'], true)) {
+                $whereSql .= " AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> ''";
+            }
         }
     }
     $db->query_params("SELECT $idCol, bezeichnung FROM $table WHERE $whereSql ORDER BY bezeichnung LIMIT 30", $params);
@@ -224,6 +227,9 @@ if ($method === 'GET' && $action === 'all-search') {
     berechne_position($menge, $mwst, $einzelpreis, $netto, $brutto, $betragmwst, $typ, $faktor, $epreis);
 
     $bezeichnung = field_from_request($data['bezeichnung'] ?? null, $fields['bezeichnung']);
+    if (in_array($typ, ['M', 'A', 'I'], true) && trim((string)$bezeichnung) === '') {
+        api_fail(422, 'Medikamente und Impfstoffe ohne Bezeichnung dürfen nicht eingefügt werden.');
+    }
     $rechbezeichnung = field_from_request($data['rechbezeichnung'] ?? null, $fields['rechbezeichnung']);
     if ($rechbezeichnung === '') $rechbezeichnung = $bezeichnung;
 
@@ -309,6 +315,9 @@ if ($method === 'GET' && $action === 'all-search') {
     berechne_position($menge, $mwst, $einzelpreis, $netto, $brutto, $betragmwst, $typ, $faktor, $epreis);
 
     $bezeichnung = field_from_request($data['bezeichnung'] ?? null, $fields['bezeichnung']);
+    if (in_array($typ, ['M', 'A', 'I'], true) && trim((string)$bezeichnung) === '') {
+        api_fail(422, 'Medikamente und Impfstoffe ohne Bezeichnung dürfen nicht eingefügt oder geändert werden.');
+    }
     $rechbezeichnung = field_from_request($data['rechbezeichnung'] ?? null, $fields['rechbezeichnung']);
     if ($rechbezeichnung === '') $rechbezeichnung = $bezeichnung;
 

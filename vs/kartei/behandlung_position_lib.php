@@ -210,6 +210,10 @@ function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung
 		$db->free_result();
 		return null;
 	}
+	if (trim((string)$row[$tp == 1 ? 1 : 0]) === '') {
+		$db->free_result();
+		return null;
+	}
 	$menge = ctp($menge);
 	if ($tp == 1) //Teilabgabe
 		{
@@ -356,6 +360,10 @@ function insert_impfung($db, $typ, $menge, $id, $patient_id, $behandlung_id)
 	$db->query_params("Select bezeichnung,preis,charge,kommentar,nachimpfung,rechbezeichnung,epreis from vs_impfung where impfung_id=$1 and verfuegbar='1'", [(string)$id]);
 	$row             = $db->fetch_row();
 	if (!$row) {
+		$db->free_result();
+		return null;
+	}
+	if (trim((string)$row[0]) === '') {
 		$db->free_result();
 		return null;
 	}

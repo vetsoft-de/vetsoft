@@ -48,13 +48,18 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
             break;
         case 'M':
         case 'A':
-            $db->query_params("SELECT 1 FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1'", [$id]);
+            $nameColumn = $tp ? 't_bezeichnung' : 'bezeichnung';
+            $db->query_params(
+                "SELECT 1 FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1' " .
+                "AND $nameColumn IS NOT NULL AND btrim($nameColumn) <> ''",
+                [$id]
+            );
             if (!$db->fetch_row()) api_fail(422, 'Dieses Medikament ist nicht mehr verfügbar.');
             $db->free_result();
             $warnung = insert_medikament($db, $typ, $menge, $id, $tp, $patientId, $behandlungId);
             break;
         case 'I':
-            $db->query_params("SELECT 1 FROM vs_impfung WHERE impfung_id = $1 AND verfuegbar = '1'", [$id]);
+            $db->query_params("SELECT 1 FROM vs_impfung WHERE impfung_id = $1 AND verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> ''", [$id]);
             if (!$db->fetch_row()) api_fail(422, 'Dieser Impfstoff ist nicht mehr verfügbar.');
             $db->free_result();
             insert_impfung($db, 'I', $menge, $id, $patientId, $behandlungId);

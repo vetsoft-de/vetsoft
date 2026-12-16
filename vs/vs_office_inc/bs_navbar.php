@@ -154,6 +154,7 @@ echo
                 <li><a class="dropdown-item" href="../tools/welpenrechner.php" target="_blank">Welpen-Wachstumskurve</a></li>
                 <li><a class="dropdown-item" href="../tools/wissen.php" target="_blank">Wissensdatenbank</a></li>
                 <li><a class="dropdown-item" href="../tools/serienbrief.php" target="_blank">Serienbriefe</a></li>
+                <li><a class="dropdown-item" href="../tools/medikament-verfuegbarkeit.php" target="_blank">Verfügbarkeit Abgabeeinheiten</a></li>
                 ' . $vs_ldt_menu . '
                 ' . $vs_scilvip_menu . '
                 ' . $vs_roentgen_import_menu . '

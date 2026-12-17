@@ -449,6 +449,7 @@ fi
 if ! "${PSQL[@]}" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -q 1; then
     info "lege Datenbank '${DB_NAME}' an und importiere Beispieldaten ..."
     createdb -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" "${DB_NAME}"
+    "${PSQL[@]}" -d postgres -q -c "ALTER DATABASE \"${DB_NAME}\" SET search_path = vetsoft, public"
     pg_restore -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" \
         --no-owner "${VS_DIR}/beispiele.dmp" 2>&1 | grep -iE "error|fehler" || true
 

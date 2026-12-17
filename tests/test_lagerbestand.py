@@ -11,6 +11,14 @@ def test_zugang_create_and_bilanz_reflects_it(api):
     assert lookups["medikament"], "Demo-Datenbank sollte mindestens ein Medikament enthalten"
     medikament_id = lookups["medikament"][0]["value"]
 
+    code, vor_zugang = api.get(
+        "tools",
+        f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={medikament_id}"
+        "&beginn=2026-07-22&ende=2026-07-22",
+    )
+    assert code == 200, vor_zugang
+    bestand_vor_zugang = vor_zugang["bestand"]
+
     code, data = api.post_json("tools", "lagerbestand-api.php?action=zugang/create", {
         "typ": "medikament", "item_id": medikament_id, "datum": "2026-07-22",
         "menge": 7, "lieferant": "", "memo": "AUTOTEST",
@@ -26,7 +34,7 @@ def test_zugang_create_and_bilanz_reflects_it(api):
         )
         assert code == 200
         assert bilanz["zugang_summe"] == 7
-        assert bilanz["bestand"] == 7
+        assert bilanz["bestand"] == round(bestand_vor_zugang + 7, 2)
         assert any(b["bemerkung"].startswith("Zugang") for b in bilanz["bewegungen"])
     finally:
         api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{zugang_id}&typ=medikament")
@@ -48,3 +56,146 @@ def test_zugang_delete_removes_entry(api):
 
     code, entries = api.get("tools", f"lagerbestand-api.php?action=zugang/list&typ=medikament&item_id={medikament_id}")
     assert all(e["id"] != zugang_id for e in entries)
+
+
+def test_medikament_bestand_und_ausbuchung_regression(api, scratch_besitzer, scratch_patient, scratch_behandlung):
+    code, med_typ = api.post_json("stamm", "zentral-api.php?action=med_typ/create", {
+        "bezeichnung": "AUTOTEST_BestandTyp",
+    })
+    assert code == 201, med_typ
+    code, med = api.post_json("stamm", "zentral-api.php?action=medikament/create", {
+        "bezeichnung": "AUTOTEST_BestandMedikament",
+        "med_typ_id": med_typ["id"],
+        "verfuegbar": "1",
+    })
+    assert code == 201, med
+    med_id = med["id"]
+
+    code, zugang = api.post_json("tools", "lagerbestand-api.php?action=zugang/create", {
+        "typ": "medikament",
+        "item_id": med_id,
+        "datum": "2026-12-17",
+        "menge": 2,
+        "lieferant": "",
+        "memo": "AUTOTEST_Bestand",
+    })
+    assert code == 201, zugang
+    zugang_id = zugang["id"]
+
+    besitzer_id = scratch_besitzer()
+    patient_id = scratch_patient(besitzer_id)
+    behandlung_id = scratch_behandlung(patient_id, datum="2026-12-17")
+
+    try:
+        code, data = api.post_json("kartei", "karteikarte-api.php?action=behposition/all-confirm", {
+            "behandlung_id": behandlung_id,
+            "patient_id": patient_id,
+            "typ": "M",
+            "tp": False,
+            "menge": 1,
+            "item_id": med_id,
+        })
+        assert code == 200, data
+
+        code, bilanz = api.get(
+            "tools",
+            f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
+            "&beginn=2026-12-17&ende=2026-12-17",
+        )
+        assert code == 200, bilanz
+        assert bilanz["zugang_summe"] == 2
+        assert bilanz["abgang_summe"] == 1
+        assert bilanz["bestand"] == 1
+
+        code, data = api.post_json("kartei", "karteikarte-api.php?action=behposition/all-confirm", {
+            "behandlung_id": behandlung_id,
+            "patient_id": patient_id,
+            "typ": "M",
+            "tp": False,
+            "menge": 2,
+            "item_id": med_id,
+        })
+        assert code == 422
+        assert "Nicht genügend Bestand" in data["error"]
+    finally:
+        api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{zugang_id}&typ=medikament")
+        api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")
+        api.delete("stamm", f"zentral-api.php?action=med_typ/delete/{med_typ['id']}")
+
+
+def test_manuelle_ausbuchung_und_verfuegbarkeit(api):
+    code, med_typ = api.post_json("stamm", "zentral-api.php?action=med_typ/create", {
+        "bezeichnung": "AUTOTEST_AusbuchungTyp",
+    })
+    assert code == 201, med_typ
+    med_typ_id = med_typ["id"]
+    code, med = api.post_json("stamm", "zentral-api.php?action=medikament/create", {
+        "bezeichnung": "AUTOTEST_AusbuchungMed",
+        "med_typ_id": med_typ_id,
+        "verfuegbar": "1",
+    })
+    assert code == 201, med
+    med_id = med["id"]
+    med_id = int(med_id)
+
+    code, zugang = api.post_json("tools", "lagerbestand-api.php?action=zugang/create", {
+        "typ": "medikament",
+        "item_id": med_id,
+        "datum": "2026-12-17",
+        "menge": 2,
+        "lieferant": "",
+        "memo": "AUTOTEST_Ausbuchung",
+    })
+    assert code == 201, zugang
+
+    ausbuchungs_ids = []
+    try:
+        code, teil = api.post_json("tools", "lagerbestand-api.php?action=ausbuchung/create", {
+            "typ": "medikament",
+            "item_id": med_id,
+            "datum": "2026-12-17",
+            "menge": 1,
+            "grund": "beschädigt",
+            "memo": "AUTOTEST_Teil",
+        })
+        assert code == 201, teil
+        ausbuchungs_ids.append(teil["id"])
+        assert teil["bestand_nachher"] == 1
+        assert teil["verfuegbarkeit_nein"] is False
+
+        code, bilanz = api.get(
+            "tools",
+            f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
+            "&beginn=2026-12-17&ende=2026-12-17",
+        )
+        assert code == 200, bilanz
+        assert bilanz["bestand"] == 1
+        assert any("Ausbuchung" in b["bemerkung"] for b in bilanz["bewegungen"])
+
+        code, voll = api.post_json("tools", "lagerbestand-api.php?action=ausbuchung/create", {
+            "typ": "medikament",
+            "item_id": med_id,
+            "datum": "2026-12-17",
+            "menge": 1,
+            "grund": "historische Altlast",
+            "memo": "AUTOTEST_Voll",
+        })
+        assert code == 201, voll
+        ausbuchungs_ids.append(voll["id"])
+        assert voll["bestand_nachher"] == 0
+        assert voll["verfuegbarkeit_nein"] is True
+
+        code, liste = api.get(
+            "tools",
+            f"medikament-verfuegbarkeit-api.php?action=medikament/list"
+            f"&q=AUTOTEST_Ausbuchung&per_page=20&page=1",
+        )
+        assert code == 200, liste
+        item = next(i for i in liste["items"] if i["id"] == med_id)
+        assert item["verfuegbar"] == "0"
+    finally:
+        for ausbuchung_id in ausbuchungs_ids:
+            api.delete("tools", f"lagerbestand-api.php?action=ausbuchung/delete/{ausbuchung_id}")
+        api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{zugang['id']}&typ=medikament")
+        api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")
+        api.delete("stamm", f"zentral-api.php?action=med_typ/delete/{med_typ_id}")

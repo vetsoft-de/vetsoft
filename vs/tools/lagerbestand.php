@@ -61,6 +61,7 @@ $db->close();
                 <h1 class="navbar-brand mb-0">
                     <i class="bi bi-box-seam"></i> Lagerbestand
                     <a href="../hilfe/handbuch.html#lagerbestand" target="_blank" class="text-muted ms-2" style="font-size: 0.85rem;" title="Hilfe zum Thema"><i class="bi bi-question-circle"></i></a>
+                    <a href="../hilfe/handbuch.html#lagerbestand" target="_blank" class="text-muted ms-2" style="font-size: 0.85rem;" title="Hilfe zum Thema"><i class="bi bi-question-circle"></i></a>
                 </h1>
             </div>
         </nav>
@@ -239,6 +240,73 @@ $db->close();
                     </table>
                 </div>
 
+                <div class="form-card mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0">Manuelle Ausbuchung</h5>
+                        <button v-if="perms.can_insert" type="button" class="btn btn-sm btn-warning"
+                                @click="newAusbuchung">
+                            <i class="bi bi-box-arrow-down"></i> Ausbuchen
+                        </button>
+                    </div>
+                    <form v-if="ausbuchungForm" @submit.prevent="saveAusbuchung" class="row g-3 align-items-end">
+                        <div class="col-md-2">
+                            <label class="form-label">Datum *</label>
+                            <input type="date" class="form-control" v-model="ausbuchungForm.datum" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Menge *</label>
+                            <input type="number" step="0.001" min="0.001" class="form-control"
+                                   v-model.number="ausbuchungForm.menge" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Grund *</label>
+                            <select class="form-select" v-model="ausbuchungForm.grund" required>
+                                <option value="">Grund wählen</option>
+                                <option>Nichtverkauf</option>
+                                <option>verfallen</option>
+                                <option>beschädigt</option>
+                                <option>historische Altlast</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Memo</label>
+                            <input type="text" class="form-control" v-model="ausbuchungForm.memo"
+                                   placeholder="Optional">
+                        </div>
+                        <div class="col-md-2 d-flex gap-2">
+                            <button type="submit" class="btn btn-warning btn-sm" :disabled="savingAusbuchung">Ausbuchen</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @click="ausbuchungForm = null">Abbrechen</button>
+                        </div>
+                    </form>
+
+                    <div v-if="letzteAusbuchung" class="alert alert-warning mt-3 mb-0 py-2">
+                        <strong>Abgangsbuchung {{ letzteAusbuchung.id }}:</strong>
+                        {{ letzteAusbuchung.datum }}, {{ letzteAusbuchung.menge }} –
+                        {{ letzteAusbuchung.grund }}
+                        <span v-if="letzteAusbuchung.verfuegbarkeit_nein">; Verfügbarkeit wurde auf „nein“ gesetzt.</span>
+                    </div>
+
+                    <table v-if="ausbuchungen.length" class="table table-sm mt-3 mb-0">
+                        <thead><tr><th>Datum</th><th>Menge</th><th>Grund</th><th>Memo</th><th></th></tr></thead>
+                        <tbody>
+                            <tr v-for="a in ausbuchungen" :key="a.id">
+                                <td>{{ a.datum }}</td>
+                                <td>{{ a.menge }}</td>
+                                <td>{{ a.grund }}</td>
+                                <td>{{ a.memo }}</td>
+                                <td class="text-end">
+                                    <button v-if="perms.can_delete" type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            title="Abgangsbuchung löschen"
+                                            @click="deleteAusbuchung(a)">
+                                        <i class="bi bi-trash2"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
                 <div class="form-card">
                     <h5>Bewegungen im Zeitraum</h5>
                     <div v-if="bilanz.bewegungen.length === 0" class="text-muted small">Keine Bewegungen in diesem Zeitraum.</div>
@@ -291,8 +359,12 @@ $db->close();
                     bilanz: null,
                     zugaenge: [],
                     zugangForm: null,
+                    ausbuchungen: [],
+                    ausbuchungForm: null,
+                    letzteAusbuchung: null,
                     loading: false,
                     saving: false,
+                    savingAusbuchung: false,
                     message: null,
                 };
             },
@@ -308,6 +380,9 @@ $db->close();
                     this.bilanz = null;
                     this.zugaenge = [];
                     this.zugangForm = null;
+                    this.ausbuchungen = [];
+                    this.ausbuchungForm = null;
+                    this.letzteAusbuchung = null;
                 },
                 itemSucheGeaendert() {
                     this.itemSelectedIndex = 0;
@@ -352,6 +427,7 @@ $db->close();
                         if (!res.ok) throw new Error(data.error || 'Fehler beim Berechnen');
                         this.bilanz = data;
                         await this.loadZugaenge();
+                        await this.loadAusbuchungen();
                     } catch (error) {
                         this.showMessage(error.message, 'danger');
                     } finally {
@@ -362,6 +438,60 @@ $db->close();
                     const params = new URLSearchParams({ typ: this.typ, item_id: this.itemId });
                     const res = await this.apiFetch(`./lagerbestand-api.php?action=zugang/list&${params}`);
                     this.zugaenge = await res.json();
+                },
+                async loadAusbuchungen() {
+                    const params = new URLSearchParams({ typ: this.typ, item_id: this.itemId });
+                    const res = await this.apiFetch(`./lagerbestand-api.php?action=ausbuchung/list&${params}`);
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Ausbuchungen');
+                    this.ausbuchungen = data;
+                },
+                newAusbuchung() {
+                    this.ausbuchungForm = {
+                        datum: this.ende,
+                        menge: this.bilanz ? Math.max(0, this.bilanz.bestand) : 1,
+                        grund: '',
+                        memo: '',
+                    };
+                },
+                async saveAusbuchung() {
+                    this.savingAusbuchung = true;
+                    try {
+                        const payload = { ...this.ausbuchungForm, typ: this.typ, item_id: this.itemId };
+                        const res = await this.apiFetch('./lagerbestand-api.php?action=ausbuchung/create', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || 'Fehler beim Ausbuchen');
+                        this.letzteAusbuchung = data;
+                        this.showMessage(
+                            `Abgangsbuchung ${data.id} erstellt: ${data.menge} ausgebucht` +
+                            (data.verfuegbarkeit_nein ? ' – Verfügbarkeit auf „nein“ gesetzt' : ''),
+                            'success'
+                        );
+                        this.ausbuchungForm = null;
+                        await this.loadBilanz();
+                    } catch (error) {
+                        this.showMessage(error.message, 'danger');
+                    } finally {
+                        this.savingAusbuchung = false;
+                    }
+                },
+                async deleteAusbuchung(a) {
+                    try {
+                        const res = await this.apiFetch(`./lagerbestand-api.php?action=ausbuchung/delete/${a.id}`, {
+                            method: 'DELETE',
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || 'Fehler beim Löschen');
+                        this.letzteAusbuchung = null;
+                        this.showMessage('Abgangsbuchung gelöscht', 'success');
+                        await this.loadBilanz();
+                    } catch (error) {
+                        this.showMessage(error.message, 'danger');
+                    }
                 },
                 newZugang() {
                     this.zugangForm = {
@@ -414,7 +544,18 @@ $db->close();
                 },
             },
             mounted() {
-                this.loadLookups();
+                this.loadLookups().then(async () => {
+                    const params = new URLSearchParams(window.location.search);
+                    const typ = params.get('typ');
+                    const itemId = params.get('item_id');
+                    if (typ !== 'medikament' && typ !== 'impfung') return;
+                    this.typ = typ;
+                    if (!itemId) return;
+                    this.itemId = itemId;
+                    const opt = (this.lookups[this.typ] || []).find(entry => String(entry.value) === String(itemId));
+                    if (opt) this.itemSuche = opt.label;
+                    await this.loadBilanz();
+                });
             }
         }).component('app-alert', App26Alert).mount('#app');
     </script>

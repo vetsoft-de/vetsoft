@@ -1,4 +1,8 @@
 {
     "php.validate.executablePath": "${workspaceFolder}/php-wrapper.sh",
-    "php.debug.executablePath": "${workspaceFolder}/php-wrapper.sh"
+    "php.debug.executablePath": "${workspaceFolder}/php-wrapper.sh",
+    "window.zoomLevel": 1,
+    "chat.fontSize": 16,
+    "chat.editor.fontSize": 16,
+    "chat.editor.lineHeight": 18
 }

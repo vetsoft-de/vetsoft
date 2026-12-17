@@ -211,6 +211,11 @@ class vs_db
 
   public function fetch_row()
   {
+    if (!isset($this->result) || $this->result === false) {
+      $this->currentrow = false;
+      $this->numrows = 0;
+      return false;
+    }
     $this->currentrow = pg_fetch_row($this->result);
     $this->numrows = $this->num_rows();
     return $this->currentrow;

@@ -39,6 +39,7 @@ include_once "../vs_lib/vs_db_objects.php";
 include_once "../vs_lib/api_common.php";
 include_once "../vs_office_inc/config.inc.php";
 include_once "config_check_lib.php";
+include_once "../vs_lib/lagerbestand_lib.php";
 
 define('MIGRATION_SQL_DIR', __DIR__ . '/../tools/sql');
 
@@ -217,6 +218,115 @@ function praeparat_bereinigung_vorschlaege($db)
     return $result;
 }
 
+// Vorschau der Lager-/Verfuegbarkeits-Altlasten. Die Berechnung wird fuer jede
+// Zeile ueber die gemeinsame Lagerlogik ausgefuehrt, damit Zugänge,
+// Behandlungsabgänge und manuelle Ausbuchungen dieselben Werte liefern wie die
+// Lagerbestandseite. Die Vorschau ist ausschliesslich lesend.
+function lager_verfuegbarkeit_bereinigung_vorschau($db)
+{
+    $db->query("SELECT to_regclass('vs_lager_ausbuchung') IS NOT NULL");
+    $regclassRow = $db->fetch_row();
+    $ausbuchungVorhanden = $regclassRow && ($regclassRow[0] === true || $regclassRow[0] === 't');
+    $db->free_result();
+
+    $ausbuchungJoin = '';
+    $ausbuchungSpalte = '0';
+    if ($ausbuchungVorhanden) {
+        $ausbuchungJoin =
+            "LEFT JOIN (SELECT item_id, SUM(menge) AS menge " .
+            "FROM vs_lager_ausbuchung WHERE typ = 'medikament' GROUP BY item_id) x " .
+            "ON x.item_id = m.medikament_id ";
+        $ausbuchungSpalte = 'COALESCE(x.menge, 0)';
+    }
+
+    $db->query(
+        "SELECT m.medikament_id, m.bezeichnung, m.verfuegbar, mt.bezeichnung AS praeparat, " .
+        "(COALESCE(z.menge, 0) - COALESCE(a.menge, 0) - " . $ausbuchungSpalte . ") AS bestand " .
+        "FROM vs_medikament m " .
+        "LEFT JOIN vs_med_typ mt ON mt.med_typ_id = m.med_typ_id " .
+        "LEFT JOIN (SELECT medikament_id, SUM(menge) AS menge FROM vs_med_zugang GROUP BY medikament_id) z " .
+        "ON z.medikament_id = m.medikament_id " .
+        "LEFT JOIN (" .
+        "SELECT p.faktor AS medikament_id, SUM(CASE WHEN p.ziffer = '1' " .
+        "THEN p.menge * COALESCE(m2.t_anteil, 1) ELSE p.menge END) AS menge " .
+        "FROM vs_behposition p " .
+        "JOIN vs_behandlung b ON b.behandlung_id = p.behandlung_id " .
+        "JOIN vs_medikament m2 ON m2.medikament_id = p.faktor " .
+        "WHERE p.typ IN ('M','A') GROUP BY p.faktor" .
+        ") a ON a.medikament_id = m.medikament_id " .
+        $ausbuchungJoin .
+        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id"
+    );
+    if ($db->result === false) {
+        throw new Exception('Lager-Vorschau SQL fehlgeschlagen: ' . $db->last_error());
+    }
+    $rows = [];
+    while ($row = $db->fetch_array()) {
+        $id = (int)$row['medikament_id'];
+        $bezeichnung = trim((string)($row['bezeichnung'] ?? ''));
+        $bestand = $row['bestand'] !== null ? (float)$row['bestand'] : null;
+        $verfuegbar = (string)($row['verfuegbar'] ?? '0');
+        $ohneBezeichnung = $bezeichnung === '';
+
+        // Nach der Stapelbereinigung sind unbenannte Altlasten auf "nein".
+        // Aus Vorschau und CSV sollen diese erledigten Faelle verschwinden.
+        if ($ohneBezeichnung && $verfuegbar !== '1') {
+            continue;
+        }
+
+        $kennzeichnungen = [];
+
+        if ($ohneBezeichnung) {
+            $kennzeichnungen[] = 'ohne_bezeichnung';
+        } else {
+            $kennzeichnungen[] = 'benannt';
+        }
+        if ($bestand === null || abs($bestand) < 0.000001) {
+            $kennzeichnungen[] = 'bestand_null';
+        }
+        if ($bestand !== null && $bestand < -0.000001) {
+            $kennzeichnungen[] = 'bestand_negativ';
+        }
+
+        $rows[] = [
+            'id' => $id,
+            'medikament_id' => $id,
+            'praeparat' => $row['praeparat'] ?? '',
+            'bezeichnung' => $bezeichnung,
+            'verfuegbar' => $verfuegbar,
+            'bestand' => $bestand,
+            'kennzeichnungen' => $kennzeichnungen,
+            'ohne_bezeichnung' => $bezeichnung === '',
+            'benannt' => $bezeichnung !== '',
+            'bestand_null' => $bestand === null || abs($bestand) < 0.000001,
+            'bestand_negativ' => $bestand !== null && $bestand < -0.000001,
+        ];
+    }
+    $db->free_result();
+
+    $gesamt = count($rows);
+    $zaehler = [
+        'ohne_bezeichnung' => 0,
+        'benannt' => 0,
+        'bestand_null' => 0,
+        'bestand_negativ' => 0,
+    ];
+    foreach ($rows as $row) {
+        foreach ($zaehler as $name => $_) {
+            if (in_array($name, $row['kennzeichnungen'], true)) $zaehler[$name]++;
+        }
+    }
+
+    return [
+        'database' => null,
+        'items' => $rows,
+        'faelle' => $rows,
+        'gesamt' => $gesamt,
+        'anzahl' => $gesamt,
+        'zaehler' => $zaehler,
+    ];
+}
+
 try {
     $db = new vs_db();
     $db->connect();
@@ -355,6 +465,110 @@ try {
             echo json_encode(['success' => true]);
         } else {
             api_fail(400, 'Ungültige Anfrage');
+        }
+        $db->close();
+        exit();
+    }
+
+    if (in_array($module, ['lagerbereinigung', 'lager_verfuegbarkeit_bereinigung', 'lager_verfuegbarkeit'], true)) {
+        $previewActions = ['vorschau', 'vorschlaege', 'preview', 'list'];
+        $csvActions = ['csv', 'export', 'export-csv'];
+        $batchActions = ['bereinigen', 'bereinigen-ohne-bezeichnung', 'batch', 'set-ohne-bezeichnung'];
+
+        if ($method === 'GET' && in_array($action, $previewActions, true)) {
+            $db->query("SELECT current_database()");
+            $aktiveDb = $db->fetch_row()[0];
+            $db->free_result();
+            $vorschau = lager_verfuegbarkeit_bereinigung_vorschau($db);
+            $vorschau['database'] = $aktiveDb;
+            echo json_encode($vorschau, JSON_UNESCAPED_UNICODE);
+        } elseif ($method === 'GET' && in_array($action, $csvActions, true)) {
+            $vorschau = lager_verfuegbarkeit_bereinigung_vorschau($db);
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="lager-verfuegbarkeit-bereinigung-' . date('Y-m-d') . '.csv"');
+            echo "\xEF\xBB\xBF";
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['ID', 'Präparat', 'Abgabeeinheit', 'Verfügbar', 'Bestand', 'Kennzeichnungen'], ';');
+            foreach ($vorschau['items'] as $row) {
+                fputcsv($out, [
+                    $row['id'],
+                    $row['praeparat'],
+                    $row['bezeichnung'] !== '' ? $row['bezeichnung'] : '(ohne Bezeichnung)',
+                    $row['verfuegbar'],
+                    $row['bestand'] === null ? '' : number_format($row['bestand'], 2, ',', '.'),
+                    implode(', ', $row['kennzeichnungen']),
+                ], ';');
+            }
+            fclose($out);
+        } elseif ($method === 'POST' && in_array($action, $batchActions, true)) {
+            $data = json_decode(file_get_contents('php://input'), true) ?? [];
+            $ids = null;
+            foreach (['medikament_ids', 'ids', 'items'] as $key) {
+                if (isset($data[$key]) && is_array($data[$key])) {
+                    $rawIds = $data[$key];
+                    $normalizedIds = [];
+                    foreach ($rawIds as $rawId) {
+                        $normalizedIds[] = is_array($rawId) ? (int)($rawId['id'] ?? 0) : (int)$rawId;
+                    }
+                    $ids = array_values(array_unique($normalizedIds));
+                    break;
+                }
+            }
+
+            if ($ids !== null) {
+                if (!$ids) api_fail(422, 'Keine Medikament-ID übermittelt');
+                foreach ($ids as $id) {
+                    if ($id <= 0) api_fail(422, 'Ungültige Medikament-ID');
+                }
+                $placeholders = [];
+                $params = [];
+                foreach ($ids as $index => $id) {
+                    $placeholders[] = '$' . ($index + 1);
+                    $params[] = $id;
+                }
+                $db->query_params(
+                    "SELECT medikament_id, bezeichnung FROM vs_medikament WHERE medikament_id IN (" .
+                    implode(',', $placeholders) . ")",
+                    $params
+                );
+                $named = [];
+                $known = [];
+                while ($row = $db->fetch_row()) {
+                    $known[] = (int)$row[0];
+                    if (trim((string)($row[1] ?? '')) !== '') {
+                        $named[] = (int)$row[0];
+                    }
+                }
+                $db->free_result();
+                if (count($known) !== count($ids)) api_fail(404, 'Mindestens eine Abgabeeinheit wurde nicht gefunden');
+                if ($named) api_fail(422, 'Stapelaktion ist nur für Altlasten ohne Bezeichnung erlaubt');
+            }
+
+            $db->query("BEGIN");
+            if ($ids === null) {
+                $db->query(
+                    "UPDATE vs_medikament SET verfuegbar = '0' " .
+                    "WHERE (bezeichnung IS NULL OR btrim(bezeichnung) = '')"
+                );
+            } else {
+                $placeholders = [];
+                $params = ['0'];
+                foreach ($ids as $index => $id) {
+                    $placeholders[] = '$' . ($index + 2);
+                    $params[] = $id;
+                }
+                $db->query_params(
+                    "UPDATE vs_medikament SET verfuegbar = $1 " .
+                    "WHERE medikament_id IN (" . implode(',', $placeholders) . ") " .
+                    "AND (bezeichnung IS NULL OR btrim(bezeichnung) = '')",
+                    $params
+                );
+            }
+            $updated = is_object($db->result) ? pg_affected_rows($db->result) : 0;
+            $db->query("COMMIT");
+            echo json_encode(['success' => true, 'updated' => $updated], JSON_UNESCAPED_UNICODE);
+        } else {
+            api_fail(400, 'Ungültige Aktion');
         }
         $db->close();
         exit();

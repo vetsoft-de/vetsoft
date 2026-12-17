@@ -840,6 +840,23 @@ neu" in der <a href="#benutzerverwaltung">Benutzerverwaltung</a>).</p>
   <a href="#datenaustausch">Datenaustausch</a>) und hat mit dem
   Apothekenbestand nichts zu tun.</li>
 </ul>
+<p><strong>Manuelle Medikament-Ausbuchung</strong></p>
+<p>Unter <strong>Extras → Bilanzierung → Lagerbestand</strong> lässt sich ein
+vorhandener Bestand mit <strong>Ausbuchen</strong> korrigieren – zum Beispiel
+bei Beschädigung, Verfall, Nichtverkauf oder einer historischen Altlast.
+Datum, Menge und Grund sind Pflichtangaben. Eine Ausbuchung darf den
+bereits errechneten Bestand nicht unterschreiten. Bei einer vollständigen
+Ausbuchung wird eine benannte Abgabeeinheit automatisch auf „nicht verfügbar“
+gesetzt; eine Teil-Ausbuchung ändert die Verfügbarkeit nicht. Die Buchung
+erscheint als eigener negativer Abgang in der Bewegungsliste und kann nur mit
+dem Löschrecht wieder entfernt werden.</p>
+<p>Benannte Abgabeeinheiten mit noch vorhandenem Bestand können im
+<strong>Migrationstool → Lager-/Verfügbarkeitsbereinigung</strong> nicht auf
+„nein“ gesetzt werden. Das Programm verlangt zuerst eine Lager-Ausbuchung.
+Eine Abgabeeinheit ohne Bezeichnung darf als historische Altlast über
+<strong>Alle ohne Bezeichnung auf „nein“ setzen</strong> bereinigt werden.
+Die Stapelaktion im Migrationstool behandelt ausschließlich solche
+unbenannten Einträge; benannte Medikamente werden nie automatisch verändert.</p>
 <p><strong>Verfalldatum von Impfstoffen:</strong> Das beim Zugang erfasste
 Verfalldatum gilt für die aktuelle Charge des Impfstoffs. VS-Office warnt
 an zwei Stellen: Auf dem <a href="#startbildschirm">Startbildschirm</a> listet
@@ -929,14 +946,20 @@ Tierart, Keywords (für die Suche) und dem eigentlichen Inhalt.</p>
 <p><img alt="Wissensdatenbank mit einem Beispielthema" src="img/handbuch/07e_wissen.png" /></p>
 <p><em>Wissensdatenbank mit einem Beispielthema</em></p>
 <h4 id="medikament-verfuegbarkeit">Verfügbarkeit von Abgabeeinheiten</h4>
-<p>Unter <em>Extras → Verfügbarkeit Abgabeeinheiten</em> werden alle
-Medikamenten-Abgabeeinheiten seitenweise aufgelistet. Die Auswahl zeigt
-20 oder 50 Einträge je Seite. Neben der Abgabeeinheit steht der tatsächlich
-gespeicherte Wert <strong>Verfügbar</strong> (<strong>ja</strong> oder
-<strong>nein</strong>). Änderungen werden erst durch <strong>Speichern</strong>
-übernommen. Einträge ohne Bezeichnung werden ausgeblendet. Mit
-<strong>Alle ohne Bezeichnung auf „nein“ setzen</strong> können vorhandene
-Einträge ohne Bezeichnung vollständig auf nicht verfügbar gesetzt werden.</p>
+<p>Die Pflege der Verfügbarkeit liegt im <strong>Migrationstool unter
+„Lager-/Verfügbarkeitsbereinigung“</strong> und ist nur für Systemadministratoren
+zugänglich. Alle Medikamenten-Abgabeeinheiten werden seitenweise aufgelistet;
+die Auswahl zeigt 20 oder 50 Einträge je Seite. Neben jeder Abgabeeinheit steht der
+gespeicherte Wert <strong>Verfügbar</strong>. Änderungen werden erst durch
+<strong>Speichern</strong> übernommen.</p>
+<p>Mit <strong>Alle ohne Bezeichnung auf „nein“ setzen</strong> können vorhandene
+Einträge ohne Bezeichnung vollständig auf nicht verfügbar gesetzt werden.
+Benannte Einheiten mit Bestand bleiben gesperrt und müssen zuerst über
+<strong>Extras → Bilanzierung → Lagerbestand</strong> ausgebucht werden. Der
+CSV-Knopf erscheint nur, wenn solche benannten Einheiten mit Bestand betroffen
+sind. darunter zeigt die Altlasten-Vorschau kennzeichnung und Bestandssituation;
+die vorhandene Stapelbereinigung setzt ausschließlich unbenannte Altlasten auf
+„nein“.</p>
 <h4 id="antibiotika-meldung">Antibiotika-Meldung (HI-Tier)</h4>
 <p>Unter <em>Extras → Antibiotika-Meldung (HI-Tier)</em> werden angewendete
 und abgegebene Antibiotika nach dem Tierarzneimittelgesetz an die
@@ -1058,7 +1081,7 @@ ein Menüpunkt, den die Praxis braucht, hier das Modul auf „an“ stellen. Aus
 nichts: Vorhandene Daten bleiben erhalten und erscheinen wieder, sobald das Modul an ist.
 Die Änderung wirkt beim nächsten Neuladen der Seite.</p>
 <h3 id="migrationstool">Migrationstool</h3>
-<p>Nur für Systemadministratoren, mit drei Reitern:</p>
+<p>Nur für Systemadministratoren, mit vier Reitern:</p>
 <ul>
 <li><strong>Migrationen:</strong> Liste aller SQL-Migrationsdateien mit ihrem
   Anwendungsstatus auf der gerade aktiven Datenbank (Lernversion oder
@@ -1077,6 +1100,10 @@ Die Änderung wirkt beim nächsten Neuladen der Seite.</p>
   <a href="#medikamente">Medikamente</a>) — jede Zusammenführung muss
   einzeln bestätigt werden, mit einer Übersicht, wie viele
   Abgabeeinheiten und Behandlungen betroffen sind.</li>
+<li><strong>Lager-/Verfügbarkeitsbereinigung:</strong> verwaltet die Verfügbarkeit
+  einzelner Medikament-Abgabeeinheiten über Checkboxen. Die geschützte Stapelaktion
+  setzt ausschließlich unbenannte Altlasten auf „nicht verfügbar“; benannte
+  Abgabeeinheiten bleiben unverändert.</li>
 </ul>
 <p><strong>Was beim Zusammenführen passiert:</strong> Als zusammengehörig
 gelten Präparate mit gleichem Namensanfang, gleicher Wirkstärke (der ersten
@@ -1101,8 +1128,8 @@ weiterhin 7 Abgabeeinheiten:</p>
 </ul>
 <p>"Apoquel 16mg" und "Apoquel 3,6mg" landen dabei nie in derselben Gruppe,
 weil sich die Wirkstärke unterscheidet.</p>
-<p><img alt="Migrationstool mit den drei Reitern Migrationen/Konfig prüfen/Präparate bereinigen" src="img/handbuch/09b_migrationstool.png" /></p>
-<p><em>Migrationstool mit den drei Reitern Migrationen/Konfig prüfen/Präparate bereinigen</em></p>
+<p><img alt="Migrationstool mit Migrationen, Konfig prüfen, Präparate bereinigen und Lager-/Verfügbarkeitsbereinigung" src="img/handbuch/09b_migrationstool.png" /></p>
+<p><em>Migrationstool mit vier Reitern, einschließlich Lager-/Verfügbarkeitsbereinigung</em></p>
 <h3 id="testtool">Testtool</h3>
 <p>Ebenfalls nur für Systemadministratoren, und zusätzlich hart auf die
 Test-/Demo-Datenbank beschränkt — auf der echten Praxisdatenbank

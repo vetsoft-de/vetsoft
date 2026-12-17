@@ -18,3 +18,10 @@ for db in vetsoft vetsoft_neu; do
     echo "03-schema-umbau: $db -> Schema vetsoft, Besitzer ${VS_DB_USER}"
     { echo "\\set app_role '${VS_DB_USER}'"; cat "$D/schema-umbau.psql"; } | psql -U postgres -d "$db" -q -v ON_ERROR_STOP=1
 done
+
+# Besonders vetsoft_neu darf nie ohne Suchpfad zum vetsoft-Schema übrig
+# bleiben: PHP verwendet dort unqualifizierte Namen wie vs_user/vs_config.
+for db in vetsoft vetsoft_neu; do
+    psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 \
+        -c "ALTER DATABASE \"$db\" SET search_path = vetsoft, public"
+done

@@ -43,6 +43,12 @@ HAT_ROLLE=0
 einspielen() {  # ZIELDB
     local ziel=$1 n
     pg_psql -d postgres -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$ziel\"" >/dev/null || return 1
+    # Bei einem frischen pg_restore liegen gehärtete Dumps in vetsoft,
+    # alte Dumps in public. Der Datenbank-Suchpfad muss fuer beide Layouts
+    # sofort gesetzt werden; CREATE DATABASE übernimmt keine Einstellung
+    # einer vorherigen/gelöschten Datenbank.
+    pg_psql -d postgres -q -v ON_ERROR_STOP=1 \
+        -c "ALTER DATABASE \"$ziel\" SET search_path = vetsoft, public" >/dev/null || return 1
     # --no-owner: der Besitzer im Dump (vs_app oder postgres) ist hier egal, schema-umbau.psql setzt ihn neu.
     # Hinweise zu schon vorhandenen Standard-Objekten (public) sind harmlos.
     pg_restore_sup --no-owner --no-privileges -d "$ziel" < "$DUMP" 2>"/tmp/vs-restore-$Z.log"

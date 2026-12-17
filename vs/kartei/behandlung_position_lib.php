@@ -26,6 +26,8 @@
  *      das bereits aus $perm['user_id'], siehe dortiger Kommentar).
  */
 
+include_once __DIR__ . '/../vs_lib/lagerbestand_lib.php';
+
 function berechne_position(&$menge, &$mwst, &$einzelpreis, &$netto, &$brutto, &$betragmwst, $typ = "", $faktor = "1.0", &$epreis = 0)
 	{
 	$e = "";
@@ -204,7 +206,7 @@ function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung
 	{
 	global $user_id;
 	$db->query_params("Select bezeichnung,t_bezeichnung,preis,t_vk,warnhinweis,kommentar,t_kommentar, " .
-				" rechbezeichnung,t_rechbezeichnung,min_menge,epreis,t_ek from vs_medikament where medikament_id=$1 and verfuegbar='1'", [(string)$id]);
+				" rechbezeichnung,t_rechbezeichnung,min_menge,epreis,t_ek from vs_medikament where medikament_id=$1 and verfuegbar='1' FOR UPDATE", [(string)$id]);
 	$row   = $db->fetch_row();
 	if (!$row) {
 		$db->free_result();
@@ -246,6 +248,10 @@ function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung
 		$comment     = $row[5];
 		$tp          = 0; //wenn nicht 1 dann 0 
 		}
+	if (!lagerbestand_reicht($db, 'medikament', (int)$id, (float)$menge, (bool)$tp)) {
+		$db->free_result();
+		return null;
+	}
 	$db->free_result();
 	$faktor      = $id; //Feld Faktor wird zum Abspeichern der medikament_id missbraucht, wegen Bilanzierung
 	$ziffer      = $tp; //Feld Ziffer wird zum Abspeichern der Teilpackung / Nicht Teilpackung  missbraucht, wegen Bilanzierung
@@ -357,13 +363,18 @@ function insert_leistung($db, $typ, $menge, $id, $patient_id, $behandlung_id, $f
 function insert_impfung($db, $typ, $menge, $id, $patient_id, $behandlung_id)
 	{
 	global $user_id;
-	$db->query_params("Select bezeichnung,preis,charge,kommentar,nachimpfung,rechbezeichnung,epreis from vs_impfung where impfung_id=$1 and verfuegbar='1'", [(string)$id]);
+	$db->query_params("Select bezeichnung,preis,charge,kommentar,nachimpfung,rechbezeichnung,epreis from vs_impfung where impfung_id=$1 and verfuegbar='1' FOR UPDATE", [(string)$id]);
 	$row             = $db->fetch_row();
 	if (!$row) {
 		$db->free_result();
 		return null;
 	}
 	if (trim((string)$row[0]) === '') {
+		$db->free_result();
+		return null;
+	}
+	$menge = ctp($menge);
+	if (!lagerbestand_reicht($db, 'impfung', (int)$id, (float)$menge, false)) {
 		$db->free_result();
 		return null;
 	}

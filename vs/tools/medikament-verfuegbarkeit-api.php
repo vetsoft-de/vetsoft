@@ -12,6 +12,63 @@ header('Content-Type: application/json; charset=utf-8');
 include_once "../vs_lib/vs_db_objects.php";
 include_once "../vs_lib/api_common.php";
 include_once "../vs_office_inc/config.inc.php";
+include_once "../vs_lib/lagerbestand_lib.php";
+
+function medikament_verfuegbarkeit_betroffene($db)
+{
+    $db->query("SELECT to_regclass('vs_lager_ausbuchung') IS NOT NULL");
+    $regclassRow = $db->fetch_row();
+    $ausbuchungVorhanden = $regclassRow && ($regclassRow[0] === true || $regclassRow[0] === 't');
+    $db->free_result();
+
+    $ausbuchungJoin = '';
+    $ausbuchungSpalte = '0';
+    if ($ausbuchungVorhanden) {
+        $ausbuchungJoin =
+            "LEFT JOIN (SELECT item_id, SUM(menge) AS menge " .
+            "FROM vs_lager_ausbuchung WHERE typ = 'medikament' GROUP BY item_id) x " .
+            "ON x.item_id = m.medikament_id ";
+        $ausbuchungSpalte = 'COALESCE(x.menge, 0)';
+    }
+
+    $db->query(
+        "SELECT m.medikament_id, m.bezeichnung, mt.bezeichnung AS praeparat, " .
+        "(COALESCE(z.menge, 0) - COALESCE(a.menge, 0) - " . $ausbuchungSpalte . ") AS bestand " .
+        "FROM vs_medikament m " .
+        "LEFT JOIN vs_med_typ mt ON mt.med_typ_id = m.med_typ_id " .
+        "LEFT JOIN (SELECT medikament_id, SUM(menge) AS menge FROM vs_med_zugang GROUP BY medikament_id) z " .
+        "ON z.medikament_id = m.medikament_id " .
+        "LEFT JOIN (" .
+        "SELECT p.faktor AS medikament_id, SUM(CASE WHEN p.ziffer = '1' " .
+        "THEN p.menge * COALESCE(m2.t_anteil, 1) ELSE p.menge END) AS menge " .
+        "FROM vs_behposition p " .
+        "JOIN vs_behandlung b ON b.behandlung_id = p.behandlung_id " .
+        "JOIN vs_medikament m2 ON m2.medikament_id = p.faktor " .
+        "WHERE p.typ IN ('M','A') GROUP BY p.faktor" .
+        ") a ON a.medikament_id = m.medikament_id " .
+        $ausbuchungJoin .
+        "WHERE m.verfuegbar = '1' " .
+        "AND m.bezeichnung IS NOT NULL AND btrim(m.bezeichnung) <> '' " .
+        "AND (COALESCE(z.menge, 0) - COALESCE(a.menge, 0) - " . $ausbuchungSpalte . ") > 0.000001 " .
+        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id"
+    );
+    $rows = [];
+    while ($row = $db->fetch_array()) {
+        $rows[] = $row;
+    }
+    $db->free_result();
+
+    $betroffen = [];
+    foreach ($rows as $row) {
+        $betroffen[] = [
+            'id' => (int)$row['medikament_id'],
+            'praeparat' => $row['praeparat'] ?? '',
+            'bezeichnung' => $row['bezeichnung'] ?? '',
+            'bestand' => round((float)$row['bestand'], 2),
+        ];
+    }
+    return $betroffen;
+}
 
 try {
     $db = new vs_db();
@@ -68,6 +125,8 @@ try {
         $unnamedRow = $db->fetch_row();
         $db->free_result();
         $unnamedAvailable = (int)($unnamedRow ? $unnamedRow[0] : 0);
+        $betroffeneBenannte = medikament_verfuegbarkeit_betroffene($db);
+        $betroffeneBenannteCount = count($betroffeneBenannte);
 
         $pageCount = max(1, (int)ceil($total / $perPage));
         if ($page > $pageCount) {
@@ -88,17 +147,34 @@ try {
             "LIMIT $" . $limitParam . " OFFSET $" . $offsetParam;
         $db->query_params($sql, $listParams);
 
-        $items = [];
+        $medikamente = [];
         while ($row = $db->fetch_array()) {
+            $medikamente[] = $row;
+        }
+        $db->free_result();
+
+        $items = [];
+        foreach ($medikamente as $row) {
             $raw = $row['verfuegbar'];
+            $bestand = lagerbestand_berechne($db, 'medikament', (int)$row['medikament_id']);
+            $bestandValue = $bestand ? (float)$bestand['bestand'] : 0.0;
+            $gesperrt = $raw === '1' && $bestandValue > 0;
             $items[] = [
                 'id' => (int)$row['medikament_id'],
                 'praeparat' => $row['praeparat'] ?? '',
                 'bezeichnung' => $row['bezeichnung'] ?? '',
                 'verfuegbar' => ($raw === '1' || $raw === 1 || $raw === true) ? '1' : '0',
+                'bestand' => round($bestandValue, 2),
+                'ausbuchung_sperre' => $gesperrt,
+                'gesperrt' => $gesperrt,
+                'ausbuchung_url' => $gesperrt
+                    ? './lagerbestand.php?typ=medikament&item_id=' . (int)$row['medikament_id']
+                    : null,
+                'lagerbestand_url' => $gesperrt
+                    ? './lagerbestand.php?typ=medikament&item_id=' . (int)$row['medikament_id']
+                    : null,
             ];
         }
-        $db->free_result();
 
         echo json_encode([
             'items' => $items,
@@ -106,6 +182,7 @@ try {
             'page' => $page,
             'per_page' => $perPage,
             'ohne_bezeichnung_verfuegbar' => $unnamedAvailable,
+            'betroffene_benannte_verfuegbar' => $betroffeneBenannteCount,
         ], JSON_UNESCAPED_UNICODE);
     } elseif ($method === 'POST' && $action === 'set-ohne-bezeichnung') {
         if (!$perm['can_edit']) api_fail(403, 'Keine Berechtigung zum Ändern');
@@ -124,7 +201,8 @@ try {
         $items = is_array($data['items'] ?? null) ? $data['items'] : [];
         if (!$items) api_fail(422, 'Keine Änderungen übermittelt');
 
-        $updated = 0;
+        $blocked = [];
+        $allowed = [];
         foreach ($items as $item) {
             $id = (int)($item['id'] ?? 0);
             $value = $item['verfuegbar'] ?? null;
@@ -136,6 +214,46 @@ try {
             } else {
                 api_fail(422, 'Ungültiger Verfügbarkeitswert');
             }
+            if ($stored === '0') {
+                $db->query_params(
+                    "SELECT m.bezeichnung, mt.bezeichnung AS praeparat " .
+                    "FROM vs_medikament m LEFT JOIN vs_med_typ mt ON mt.med_typ_id = m.med_typ_id " .
+                    "WHERE m.medikament_id = $1",
+                    [$id]
+                );
+                $med = $db->fetch_row();
+                $db->free_result();
+                $bezeichnung = trim((string)($med[0] ?? ''));
+                if ($bezeichnung !== '') {
+                    $bestand = lagerbestand_berechne($db, 'medikament', $id);
+                    $bestandValue = $bestand ? (float)$bestand['bestand'] : 0.0;
+                    if ($bestandValue > 0) {
+                        $blocked[] = [
+                            'id' => $id,
+                            'praeparat' => $med[1] ?? '',
+                            'bezeichnung' => $bezeichnung,
+                            'bestand' => round($bestandValue, 2),
+                            'ausbuchung_url' => './lagerbestand.php?typ=medikament&item_id=' . $id,
+                        ];
+                        continue;
+                    }
+                }
+            }
+            $allowed[] = ['id' => $id, 'stored' => $stored];
+        }
+        if ($blocked) {
+            http_response_code(422);
+            echo json_encode([
+                'error' => 'Benannte Medikamente mit Bestand können nicht auf "nein" gesetzt werden. Bitte zuerst ausbuchen.',
+                'blocked' => $blocked,
+            ], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+
+        $updated = 0;
+        foreach ($allowed as $item) {
+            $id = $item['id'];
+            $stored = $item['stored'];
             $db->query_params(
                 "UPDATE vs_medikament SET verfuegbar = $1 WHERE medikament_id = $2",
                 [$stored, $id]
@@ -144,6 +262,24 @@ try {
         }
 
         echo json_encode(['success' => true, 'updated' => $updated], JSON_UNESCAPED_UNICODE);
+    } elseif ($method === 'GET' && in_array($action, ['export', 'export-blocked', 'export-csv', 'csv'], true)) {
+        $betroffen = medikament_verfuegbarkeit_betroffene($db);
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="medikament-verfuegbarkeit-' . date('Y-m-d') . '.csv"');
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['ID', 'Präparat', 'Abgabeeinheit', 'Bestand', 'Ausbuchungslink'], ';');
+        foreach ($betroffen as $row) {
+            fputcsv($out, [
+                $row['id'],
+                $row['praeparat'],
+                $row['bezeichnung'],
+                number_format($row['bestand'], 2, ',', '.'),
+                './lagerbestand.php?typ=medikament&item_id=' . $row['id'],
+            ], ';');
+        }
+        fclose($out);
     } else {
         api_fail(400, 'Unbekannte Aktion');
     }

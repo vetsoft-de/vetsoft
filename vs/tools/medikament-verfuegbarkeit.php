@@ -34,6 +34,7 @@ $db->close();
             <div class="container-fluid">
                 <h1 class="navbar-brand mb-0">
                     <i class="bi bi-capsule"></i> Verfügbarkeit der Abgabeeinheiten
+                    <a href="../hilfe/handbuch.html#medikament-verfuegbarkeit" target="_blank" class="text-muted ms-2" style="font-size: 0.85rem;" title="Hilfe zum Thema"><i class="bi bi-question-circle"></i></a>
                 </h1>
             </div>
         </nav>
@@ -59,7 +60,13 @@ $db->close();
                         <span class="text-muted small">{{ total }} Abgabeeinheiten insgesamt</span>
                     </div>
                 </div>
-                <div v-if="perms.can_edit" class="d-flex justify-content-end mt-3">
+                <div v-if="perms.can_edit" class="d-flex justify-content-end gap-2 mt-3">
+                    <a v-if="betroffeneBenannteCount > 0"
+                       class="btn btn-outline-secondary btn-sm"
+                       href="./medikament-verfuegbarkeit-api.php?action=medikament/export">
+                        <i class="bi bi-download"></i> CSV betroffener benannter Medikamente
+                        <span class="badge bg-secondary ms-1">{{ betroffeneBenannteCount }}</span>
+                    </a>
                     <button class="btn btn-outline-danger btn-sm" :disabled="saving || ohneBezeichnungCount === 0"
                             @click="setOhneBezeichnungUnverfuegbar">
                         Alle ohne Bezeichnung auf „nein“ setzen
@@ -77,6 +84,8 @@ $db->close();
                                 <th>Präparat</th>
                                 <th>Abgabeeinheit</th>
                                 <th style="width: 180px;">Verfügbar</th>
+                                <th style="width: 100px;">Bestand</th>
+                                <th>Ausbuchung</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -89,9 +98,22 @@ $db->close();
                                            :checked="item.verfuegbar === '1'"
                                            @change="toggleVerfuegbar(item, $event)">
                                 </td>
+                                <td>
+                                    <span v-if="item.verfuegbar === '1'">{{ item.bestand }}</span>
+                                    <span v-else class="text-muted">–</span>
+                                </td>
+                                <td v-if="item.ausbuchung_sperre">
+                                    <span class="text-danger small d-block">
+                                        Bestand vorhanden; zuerst ausbuchen.
+                                    </span>
+                                    <a v-if="item.ausbuchung_url" :href="item.ausbuchung_url" class="small">
+                                        Lagerbestand öffnen
+                                    </a>
+                                </td>
+                                <td v-else class="text-muted small">–</td>
                             </tr>
                             <tr v-if="items.length === 0">
-                                <td colspan="3" class="text-center text-muted py-4">Keine Abgabeeinheiten gefunden</td>
+                                <td colspan="5" class="text-center text-muted py-4">Keine Abgabeeinheiten gefunden</td>
                             </tr>
                         </tbody>
                     </table>
@@ -140,6 +162,7 @@ $db->close();
                     loading: false,
                     saving: false,
                     ohneBezeichnungCount: 0,
+                    betroffeneBenannteCount: 0,
                     searchTimer: null,
                     message: null,
                 };
@@ -174,6 +197,7 @@ $db->close();
                         this.total = data.total;
                         this.page = data.page;
                         this.ohneBezeichnungCount = data.ohne_bezeichnung_verfuegbar || 0;
+                        this.betroffeneBenannteCount = data.betroffene_benannte_verfuegbar || 0;
                         this.dirty = {};
                     } catch (error) {
                         this.showMessage(error.message, 'danger');
@@ -242,7 +266,12 @@ $db->close();
                             body: JSON.stringify({ items }),
                         });
                         const data = await res.json();
-                        if (!res.ok) throw new Error(data.error || 'Fehler beim Speichern');
+                        if (!res.ok) {
+                            if (data.blocked && data.blocked.length) {
+                                await this.load();
+                            }
+                            throw new Error(data.error || 'Fehler beim Speichern');
+                        }
                         this.dirty = {};
                         this.showMessage(`${data.updated} Änderung(en) gespeichert`, 'success');
                         await this.load();

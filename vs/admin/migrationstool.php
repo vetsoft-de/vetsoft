@@ -69,6 +69,11 @@ $db->close();
                             <i class="bi bi-capsule"></i> Präparate bereinigen
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" :class="{active: tab === 'lager_verfuegbarkeit'}" href="#" @click.prevent="selectTab('lager_verfuegbarkeit')">
+                            <i class="bi bi-box-seam"></i> Verfügbarkeiten
+                        </a>
+                    </li>
                 </ul>
 
                 <template v-if="tab === 'migrationen'">
@@ -206,6 +211,106 @@ $db->close();
                     </div>
                 </template>
 
+                <template v-else-if="tab === 'lager_verfuegbarkeit'">
+                    <p class="text-muted">
+                        Verfügbarkeit einzelner Medikament-Abgabeeinheiten verwalten und Altbestände bereinigen.
+                    </p>
+
+                    <div class="form-card mb-4">
+                        <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
+                            <div class="flex-grow-1">
+                                <label class="form-label">Abgabeeinheit oder Präparat suchen</label>
+                                <input type="search" class="form-control" v-model="verfuegbarkeitQ"
+                                       @input="onVerfuegbarkeitSearch" placeholder="Bezeichnung eingeben">
+                            </div>
+                            <div>
+                                <label class="form-label">Einträge je Seite</label>
+                                <select class="form-select" v-model.number="verfuegbarkeitPerPage"
+                                        @change="changeVerfuegbarkeitPerPage">
+                                    <option :value="20">20</option>
+                                    <option :value="50">50</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div v-if="perms.is_sysadmin" class="d-flex justify-content-end gap-2 mb-3">
+                            <a v-if="verfuegbarkeitBetroffene > 0"
+                               class="btn btn-outline-secondary btn-sm"
+                               href="../tools/medikament-verfuegbarkeit-api.php?action=medikament/export">
+                                <i class="bi bi-download"></i> CSV betroffener benannter Medikamente
+                                <span class="badge bg-secondary ms-1">{{ verfuegbarkeitBetroffene }}</span>
+                            </a>
+                            <button class="btn btn-outline-danger btn-sm"
+                                    :disabled="verfuegbarkeitSaving || verfuegbarkeitOhneBezeichnung === 0"
+                                    @click="setOhneBezeichnungUnverfuegbar">
+                                Alle ohne Bezeichnung auf „nein“ setzen
+                                <span v-if="verfuegbarkeitOhneBezeichnung > 0"
+                                      class="badge bg-danger ms-1">{{ verfuegbarkeitOhneBezeichnung }}</span>
+                            </button>
+                        </div>
+
+                        <app-loading v-if="verfuegbarkeitLoading"></app-loading>
+                        <template v-else>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Präparat</th>
+                                            <th>Abgabeeinheit</th>
+                                            <th style="width: 180px;">Verfügbar</th>
+                                            <th style="width: 100px;">Bestand</th>
+                                            <th>Ausbuchung</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="item in verfuegbarkeitItems" :key="item.id">
+                                            <td>{{ item.praeparat || '-' }}</td>
+                                            <td>{{ item.bezeichnung || '(ohne Bezeichnung)' }}</td>
+                                            <td>
+                                                <input type="checkbox" class="form-check-input"
+                                                       :checked="item.verfuegbar === '1'"
+                                                       @change="toggleVerfuegbarkeit(item, $event)">
+                                            </td>
+                                            <td>
+                                                <span v-if="item.verfuegbar === '1'">{{ item.bestand }}</span>
+                                                <span v-else class="text-muted">–</span>
+                                            </td>
+                                            <td v-if="item.ausbuchung_sperre">
+                                                <span class="text-danger small d-block">Bestand vorhanden; zuerst ausbuchen.</span>
+                                                <a v-if="item.ausbuchung_url"
+                                                   :href="'../tools/' + item.ausbuchung_url.replace('./', '')"
+                                                   class="small">Lagerbestand öffnen</a>
+                                            </td>
+                                            <td v-else class="text-muted small">–</td>
+                                        </tr>
+                                        <tr v-if="verfuegbarkeitItems.length === 0">
+                                            <td colspan="5" class="text-center text-muted py-3">Keine Abgabeeinheiten gefunden</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <div class="small text-muted">{{ verfuegbarkeitRangeText }}</div>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <button class="btn btn-outline-secondary btn-sm"
+                                            :disabled="verfuegbarkeitPage <= 1"
+                                            @click="previousVerfuegbarkeitPage">Zurück</button>
+                                    <span class="small">Seite {{ verfuegbarkeitPage }} von {{ verfuegbarkeitPageCount }}</span>
+                                    <button class="btn btn-outline-secondary btn-sm"
+                                            :disabled="verfuegbarkeitPage >= verfuegbarkeitPageCount"
+                                            @click="nextVerfuegbarkeitPage">Weiter</button>
+                                </div>
+                                <button class="btn btn-primary"
+                                        :disabled="verfuegbarkeitSaving || verfuegbarkeitDirtyCount === 0"
+                                        @click="saveVerfuegbarkeit">
+                                    <i class="bi bi-check-lg"></i> Speichern
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
                 <template v-else-if="tab === 'praeparat_bereinigung'">
                     <p class="text-muted">
                         Zeigt Präparate (<code>vs_med_typ</code>), die vermutlich dasselbe Präparat sind
@@ -311,12 +416,40 @@ $db->close();
                     praeparatZiel: {},
                     praeparatBezeichnung: {},
                     praeparatMerging: null,
+                    verfuegbarkeitItems: [],
+                    verfuegbarkeitDirty: {},
+                    verfuegbarkeitQ: '',
+                    verfuegbarkeitPage: 1,
+                    verfuegbarkeitPerPage: 20,
+                    verfuegbarkeitTotal: 0,
+                    verfuegbarkeitLoading: false,
+                    verfuegbarkeitSaving: false,
+                    verfuegbarkeitOhneBezeichnung: 0,
+                    verfuegbarkeitBetroffene: 0,
+                    verfuegbarkeitSearchTimer: null,
                 };
+            },
+            computed: {
+                verfuegbarkeitPageCount() {
+                    return Math.max(1, Math.ceil(this.verfuegbarkeitTotal / this.verfuegbarkeitPerPage));
+                },
+                verfuegbarkeitDirtyCount() {
+                    return Object.keys(this.verfuegbarkeitDirty).length;
+                },
+                verfuegbarkeitRangeText() {
+                    if (this.verfuegbarkeitTotal === 0) return 'Keine Einträge';
+                    const start = (this.verfuegbarkeitPage - 1) * this.verfuegbarkeitPerPage + 1;
+                    const end = Math.min(this.verfuegbarkeitPage * this.verfuegbarkeitPerPage, this.verfuegbarkeitTotal);
+                    return `${start}-${end} von ${this.verfuegbarkeitTotal}`;
+                },
             },
             methods: {
                 selectTab(name) {
                     this.tab = name;
                     if (name === 'praeparat_bereinigung' && this.praeparatVorschlaege === null) this.loadPraeparatVorschlaege();
+                    if (name === 'lager_verfuegbarkeit') {
+                        if (this.verfuegbarkeitItems.length === 0) this.loadVerfuegbarkeit();
+                    }
                 },
                 formatTime(unix) {
                     if (!unix) return '';
@@ -374,6 +507,98 @@ $db->close();
                         this.showMessage(error.message, 'danger');
                     } finally {
                         this.applying = null;
+                    }
+                },
+                async loadVerfuegbarkeit() {
+                    this.verfuegbarkeitLoading = true;
+                    try {
+                        const params = new URLSearchParams({
+                            page: String(this.verfuegbarkeitPage),
+                            per_page: String(this.verfuegbarkeitPerPage),
+                            q: this.verfuegbarkeitQ,
+                        });
+                        const res = await this.apiFetch(`../tools/medikament-verfuegbarkeit-api.php?action=medikament/list&${params}`);
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || 'Fehler beim Laden');
+                        this.verfuegbarkeitItems = data.items;
+                        this.verfuegbarkeitTotal = data.total;
+                        this.verfuegbarkeitPage = data.page;
+                        this.verfuegbarkeitOhneBezeichnung = data.ohne_bezeichnung_verfuegbar || 0;
+                        this.verfuegbarkeitBetroffene = data.betroffene_benannte_verfuegbar || 0;
+                        this.verfuegbarkeitDirty = {};
+                    } catch (error) {
+                        this.showMessage(error.message, 'danger');
+                    } finally {
+                        this.verfuegbarkeitLoading = false;
+                    }
+                },
+                onVerfuegbarkeitSearch() {
+                    clearTimeout(this.verfuegbarkeitSearchTimer);
+                    this.verfuegbarkeitSearchTimer = setTimeout(() => {
+                        this.verfuegbarkeitPage = 1;
+                        this.loadVerfuegbarkeit();
+                    }, 300);
+                },
+                changeVerfuegbarkeitPerPage() {
+                    this.verfuegbarkeitPage = 1;
+                    this.loadVerfuegbarkeit();
+                },
+                toggleVerfuegbarkeit(item, event) {
+                    item.verfuegbar = event.target.checked ? '1' : '0';
+                    this.verfuegbarkeitDirty = { ...this.verfuegbarkeitDirty, [item.id]: true };
+                },
+                previousVerfuegbarkeitPage() {
+                    if (this.verfuegbarkeitPage <= 1) return;
+                    this.verfuegbarkeitPage--;
+                    this.loadVerfuegbarkeit();
+                },
+                nextVerfuegbarkeitPage() {
+                    if (this.verfuegbarkeitPage >= this.verfuegbarkeitPageCount) return;
+                    this.verfuegbarkeitPage++;
+                    this.loadVerfuegbarkeit();
+                },
+                async saveVerfuegbarkeit() {
+                    if (this.verfuegbarkeitDirtyCount === 0) return;
+                    const items = this.verfuegbarkeitItems
+                        .filter(item => this.verfuegbarkeitDirty[item.id])
+                        .map(item => ({ id: item.id, verfuegbar: item.verfuegbar }));
+                    this.verfuegbarkeitSaving = true;
+                    try {
+                        const res = await this.apiFetch('../tools/medikament-verfuegbarkeit-api.php?action=medikament/save', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ items }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            if (data.blocked) await this.loadVerfuegbarkeit();
+                            throw new Error(data.error || 'Fehler beim Speichern');
+                        }
+                        this.verfuegbarkeitDirty = {};
+                        this.showMessage(`${data.updated} Änderung(en) gespeichert`, 'success');
+                        await this.loadVerfuegbarkeit();
+                    } catch (error) {
+                        this.showMessage(error.message, 'danger');
+                    } finally {
+                        this.verfuegbarkeitSaving = false;
+                    }
+                },
+                async setOhneBezeichnungUnverfuegbar() {
+                    if (!confirm(`Alle Abgabeeinheiten ohne Bezeichnung werden auf "nein" gesetzt.\n\nBetroffen: ${this.verfuegbarkeitOhneBezeichnung} Eintrag/Einträge.`)) return;
+                    this.verfuegbarkeitSaving = true;
+                    try {
+                        const res = await this.apiFetch('../tools/medikament-verfuegbarkeit-api.php?action=medikament/set-ohne-bezeichnung', {
+                            method: 'POST',
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || 'Fehler beim Speichern');
+                        this.verfuegbarkeitDirty = {};
+                        this.showMessage(`${data.updated} Eintrag/Einträge auf "nein" gesetzt`, 'success');
+                        await this.loadVerfuegbarkeit();
+                    } catch (error) {
+                        this.showMessage(error.message, 'danger');
+                    } finally {
+                        this.verfuegbarkeitSaving = false;
                     }
                 },
                 groupKey(g) {
@@ -448,6 +673,10 @@ $db->close();
             },
             mounted() {
                 if (this.perms.is_sysadmin) this.loadList();
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('tab') === 'lager_verfuegbarkeit') {
+                    this.selectTab('lager_verfuegbarkeit');
+                }
             }
         }).component('app-alert', App26Alert).component('app-loading', App26Loading).mount('#app');
     </script>

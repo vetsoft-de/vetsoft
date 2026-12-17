@@ -56,7 +56,9 @@ Optional ueber Umgebungsvariablen konfigurierbar (Defaults siehe
 Deckt aktuell ab: Behandlung loeschen/kopieren (inkl. Rechnung-/
 Abhaengigkeits-Sperre), Leistungen loeschen (Rechnung-Sperre), Besitzer/
 Patient loeschen (Abhaengigkeits-Sperre), Besitzerwechsel, Foto-Upload,
-Textbaustein-/Mustertext-Mail-Merge, Roentgen-Worklist, Lagerbestand-Bilanz.
+Textbaustein-/Mustertext-Mail-Merge, Roentgen-Worklist, Lagerbestand-Bilanz,
+Medikament-Ausbuchung und Verfügbarkeit sowie die geschützte
+Lager-/Verfügbarkeitsbereinigung im Migrationstool.
 
 Nicht abgedeckt: Abrechnung/Rechnung (noch nicht auf 26 umgestellt, siehe
 Projekt-Roadmap), GDT-Geraeteanbindung (nur pruefbar mit aktivierter

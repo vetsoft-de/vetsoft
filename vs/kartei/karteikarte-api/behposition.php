@@ -113,8 +113,10 @@ if ($method === 'GET' && $action === 'all-search') {
     $faktor = (float)($data['faktor'] ?? 1);
     if ($faktor < 1 || $faktor > 3) $faktor = 1.0;
 
+    $db->query("BEGIN");
     $warnung = insert_position_by_typ($db, $itemTyp, $menge, (int)$itemId, $tp, $faktor, $patientId, $behandlungId);
     behandlung_summe($db, $behandlungId);
+    $db->query("COMMIT");
 
     echo json_encode(['success' => true, 'warnung' => $warnung], JSON_UNESCAPED_UNICODE);
 } elseif ($method === 'GET' && $action === 'list') {

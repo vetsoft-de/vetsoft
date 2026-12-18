@@ -312,33 +312,35 @@ $fields = rechnung_fields();
                         <div v-if="selected.id && tab === 'abrechnung'">
                             <div v-if="abrechnungLoading" class="text-center py-4"><div class="loading-spinner"></div></div>
                             <template v-else>
-                                <table class="table table-sm mb-4" v-if="zahlungen.length">
-                                    <thead>
-                                        <tr>
-                                            <th>Datum</th><th>Bemerkung</th><th>Zahlweise</th><th>Quit.</th><th>Gebucht</th>
-                                            <th class="text-end">Betrag</th><th>TSE-Transaktion</th><th>TSE-Fehler</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="z in zahlungen" :key="z.id">
-                                            <td>{{ z.datum }}</td>
-                                            <td>{{ z.bez_bemerkung }}</td>
-                                            <td>
-                                                {{ z.typ }}
-                                                <button v-if="perms.can_edit && (z.typ === 'B' || z.typ === 'K')" type="button"
-                                                        class="btn btn-sm btn-link p-0 ms-1" :disabled="zahlungSwitchingId === z.id"
-                                                        @click="switchZahlungTyp(z)" title="Zahlweise umschalten (Bar ↔ Karte) - falls vertippt">
-                                                    <i class="bi bi-arrow-repeat"></i>
-                                                </button>
-                                            </td>
-                                            <td>{{ z.quittung ? '✓' : '' }}</td>
-                                            <td>{{ z.gebucht ? '✓' : '' }}</td>
-                                            <td class="text-end">{{ z.betrag.toFixed(2) }} €</td>
-                                            <td><small class="text-muted">{{ z.transaction_id }}</small></td>
-                                            <td><small class="text-danger">{{ z.tse_error }}</small></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                <div v-if="zahlungen.length" class="table-responsive">
+                                    <table class="table table-sm mb-4">
+                                        <thead>
+                                            <tr>
+                                                <th>Datum</th><th>Bemerkung</th><th>Zahlweise</th><th>Quit.</th><th>Gebucht</th>
+                                                <th class="text-end">Betrag</th><th>TSE-Transaktion</th><th>TSE-Fehler</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="z in zahlungen" :key="z.id">
+                                                <td>{{ z.datum }}</td>
+                                                <td>{{ z.bez_bemerkung }}</td>
+                                                <td>
+                                                    {{ z.typ }}
+                                                    <button v-if="perms.can_edit && (z.typ === 'B' || z.typ === 'K')" type="button"
+                                                            class="btn btn-sm btn-link p-0 ms-1" :disabled="zahlungSwitchingId === z.id"
+                                                            @click="switchZahlungTyp(z)" title="Zahlweise umschalten (Bar ↔ Karte) - falls vertippt">
+                                                        <i class="bi bi-arrow-repeat"></i>
+                                                    </button>
+                                                </td>
+                                                <td>{{ z.quittung ? '✓' : '' }}</td>
+                                                <td>{{ z.gebucht ? '✓' : '' }}</td>
+                                                <td class="text-end">{{ z.betrag.toFixed(2) }} €</td>
+                                                <td><small class="text-muted">{{ z.transaction_id }}</small></td>
+                                                <td><small class="text-danger">{{ z.tse_error }}</small></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                                 <div v-else class="text-muted small mb-4">Noch keine Zahlungen erfasst.</div>
 
                                 <form v-if="selected.offen > 0" @submit.prevent="saveZahlung" class="row g-3 align-items-end">

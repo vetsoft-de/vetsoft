@@ -127,12 +127,13 @@ const app26Mixin = {
                 const el = document.createElement('div');
                 el.className = 'modal fade';
                 el.id = id;
+                el.setAttribute('aria-labelledby', id + '-title');
                 el.tabIndex = -1;
                 el.innerHTML = `
-                    <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                         <div class="modal-content">
                             <div class="modal-header">
-                                <h5 class="modal-title">${opts.title ?? 'Bitte bestätigen'}</h5>
+                                <h5 class="modal-title" id="${id}-title">${opts.title ?? 'Bitte bestätigen'}</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
                             </div>
                             <div class="modal-body">${message}</div>

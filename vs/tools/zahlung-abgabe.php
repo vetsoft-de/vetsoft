@@ -116,30 +116,32 @@ $db->close();
                         <div v-else-if="selected && detailItems.length === 0" class="empty-state">
                             <p>Keine Details gefunden</p>
                         </div>
-                        <table v-else-if="detailItems.length" class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Besitzer</th>
-                                    <th>Patient</th>
-                                    <th class="text-end">Betrag</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="d in detailItems" :key="d.bezahlt_id">
-                                    <td>{{ d.besitzer_name }}, {{ d.besitzer_vorname }}</td>
-                                    <td>{{ d.patient_name }}</td>
-                                    <td class="text-end">{{ d.betrag.toFixed(2) }} €</td>
-                                    <td class="text-end">
-                                        <a class="btn btn-sm btn-outline-secondary"
-                                           :href="`../kartei/karteikarte.php?besitzer_id=${d.besitzer_id}`"
-                                           target="_blank" title="Karteikarte öffnen">
-                                            <i class="bi bi-clipboard2-pulse"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <div v-else-if="detailItems.length" class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Besitzer</th>
+                                        <th>Patient</th>
+                                        <th class="text-end">Betrag</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="d in detailItems" :key="d.bezahlt_id">
+                                        <td>{{ d.besitzer_name }}, {{ d.besitzer_vorname }}</td>
+                                        <td>{{ d.patient_name }}</td>
+                                        <td class="text-end">{{ d.betrag.toFixed(2) }} €</td>
+                                        <td class="text-end">
+                                            <a class="btn btn-sm btn-outline-secondary"
+                                               :href="`../kartei/karteikarte.php?besitzer_id=${d.besitzer_id}`"
+                                               target="_blank" title="Karteikarte öffnen">
+                                                <i class="bi bi-clipboard2-pulse"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>

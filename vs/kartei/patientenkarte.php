@@ -320,14 +320,16 @@ $groups = patientenkarte_groups();
 
                         <div v-if="selected.id && impfungen.length" class="mt-4">
                             <h5><i class="bi bi-eyedropper"></i> Impfungen</h5>
-                            <table class="table table-sm">
-                                <thead><tr><th>Datum</th><th>Text</th><th>Charge</th><th>Nachimpfung</th></tr></thead>
-                                <tbody>
-                                    <tr v-for="i in impfungen" :key="i.id">
-                                        <td>{{ i.datum }}</td><td>{{ i.text }}</td><td>{{ i.charge }}</td><td>{{ i.nachimpfung }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead><tr><th>Datum</th><th>Text</th><th>Charge</th><th>Nachimpfung</th></tr></thead>
+                                    <tbody>
+                                        <tr v-for="i in impfungen" :key="i.id">
+                                            <td>{{ i.datum }}</td><td>{{ i.text }}</td><td>{{ i.charge }}</td><td>{{ i.nachimpfung }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>

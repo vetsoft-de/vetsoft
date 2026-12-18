@@ -192,22 +192,24 @@ $db->close();
                         <div class="form-card">
                             <h5>Freigeschaltete Tablets</h5>
                             <div v-if="!geraete.length" class="text-muted">Noch kein Tablet eingerichtet.</div>
-                            <table v-else class="table table-sm align-middle">
-                                <thead><tr><th>Bezeichnung</th><th>Angelegt</th><th>Zuletzt genutzt</th><th class="text-end">Offen</th><th></th></tr></thead>
-                                <tbody>
-                                    <tr v-for="g in geraete" :key="g.id" :class="{'text-muted': !g.aktiv}">
-                                        <td>{{ g.bezeichnung }} <span v-if="!g.aktiv" class="badge text-bg-secondary">gesperrt</span></td>
-                                        <td class="small">{{ g.angelegt_am }}<div class="text-muted">{{ g.angelegt_von }}</div></td>
-                                        <td class="small">{{ g.zuletzt_genutzt || '–' }}</td>
-                                        <td class="text-end">{{ g.offen }}</td>
-                                        <td class="text-end text-nowrap">
-                                            <button v-if="g.aktiv" class="btn btn-sm btn-outline-warning" @click="geraetAktion(g, 'sperren')"><i class="bi bi-lock"></i> Sperren</button>
-                                            <button v-else class="btn btn-sm btn-outline-success" @click="geraetAktion(g, 'entsperren')"><i class="bi bi-unlock"></i> Entsperren</button>
-                                            <button class="btn btn-sm btn-outline-danger ms-1" @click="geraetLoeschen(g)" title="Löschen"><i class="bi bi-trash"></i></button>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                            <div v-else class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead><tr><th>Bezeichnung</th><th>Angelegt</th><th>Zuletzt genutzt</th><th class="text-end">Offen</th><th></th></tr></thead>
+                                    <tbody>
+                                        <tr v-for="g in geraete" :key="g.id" :class="{'text-muted': !g.aktiv}">
+                                            <td>{{ g.bezeichnung }} <span v-if="!g.aktiv" class="badge text-bg-secondary">gesperrt</span></td>
+                                            <td class="small">{{ g.angelegt_am }}<div class="text-muted">{{ g.angelegt_von }}</div></td>
+                                            <td class="small">{{ g.zuletzt_genutzt || '–' }}</td>
+                                            <td class="text-end">{{ g.offen }}</td>
+                                            <td class="text-end text-nowrap">
+                                                <button v-if="g.aktiv" class="btn btn-sm btn-outline-warning" @click="geraetAktion(g, 'sperren')"><i class="bi bi-lock"></i> Sperren</button>
+                                                <button v-else class="btn btn-sm btn-outline-success" @click="geraetAktion(g, 'entsperren')"><i class="bi bi-unlock"></i> Entsperren</button>
+                                                <button class="btn btn-sm btn-outline-danger ms-1" @click="geraetLoeschen(g)" title="Löschen"><i class="bi bi-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                             <p class="small text-muted mb-0">
                                 Geht ein Tablet verloren, hier sofort <strong>sperren</strong> - der Token darauf ist dann wertlos.
                                 Ein neuer Token für dasselbe Gerät: neues Tablet anlegen und das alte löschen.

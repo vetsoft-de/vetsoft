@@ -194,3 +194,32 @@ body { background: #f1f5f6; }
     .offene-liste .offene-ort { color: var(--bs-secondary-color); }
     .offene-liste td:last-child { margin-top: .4rem; }
 }
+
+.praxis-dialog { max-width: 44rem; }
+.praxis-dialog, .modal-title, .modal-body, .form-card dd { overflow-wrap: anywhere; }
+.praxis-dialog h1, .modal-title { color: #123e45; font-weight: 650; }
+.modal-content {
+    --bs-modal-border-color: var(--bs-border-color);
+    --bs-modal-border-radius: .85rem;
+    box-shadow: 0 1rem 3rem #123e452b;
+}
+.modal-header { background: #edf8f6; }
+.modal-footer { background: #f7fafb; }
+.modal .table-primary, .table > tbody > .table-active {
+    --bs-table-bg: var(--vs-selected);
+    --bs-table-active-bg: var(--vs-selected);
+    --bs-table-color: #123e45;
+}
+@media (max-width: 767.98px) {
+    .form-card > .d-flex.justify-content-between,
+    .form-card .d-flex.gap-2:not(.flex-nowrap),
+    .toolbar .d-flex.gap-2:not(.flex-nowrap) {
+        flex-wrap: wrap;
+        row-gap: .5rem;
+    }
+    .form-card :is(h3, h4, h5, .list-group-item) { overflow-wrap: anywhere; }
+    .form-card .table-responsive td { vertical-align: middle; }
+    .form-card .table-responsive .btn-sm { min-height: 2.25rem; }
+    .modal-footer > .btn { flex: 1 1 8rem; }
+    .modal-body, .modal-header { padding: .875rem; }
+}

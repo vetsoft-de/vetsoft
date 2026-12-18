@@ -218,26 +218,28 @@ $db->close();
                         </div>
                     </form>
 
-                    <table v-if="zugaenge.length" class="table table-sm mt-3">
-                        <thead>
-                            <tr>
-                                <th>Datum</th><th>Menge</th><th>Lieferant</th><th>Memo</th>
-                                <th>EK</th><th v-if="typ === 'impfung'">Charge</th><th v-if="typ === 'impfung'">Verfalldatum</th><th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="z in zugaenge" :key="z.id">
-                                <td>{{ z.datum }}</td><td>{{ z.menge }}</td><td>{{ z.lieferant }}</td><td>{{ z.memo }}</td>
-                                <td>{{ (z.preis || 0).toFixed(2) }} €</td>
-                                <td v-if="typ === 'impfung'">{{ z.charge }}</td>
-                                <td v-if="typ === 'impfung'">{{ z.verfalldatum }}</td>
-                                <td class="text-end">
-                                    <button v-if="perms.can_edit" class="btn btn-sm btn-outline-secondary" @click="editZugang(z)"><i class="bi bi-pencil"></i></button>
-                                    <button v-if="perms.can_delete" class="btn btn-sm btn-outline-danger" @click="deleteZugang(z)"><i class="bi bi-trash2"></i></button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div v-if="zugaenge.length" class="table-responsive">
+                        <table class="table table-sm mt-3">
+                            <thead>
+                                <tr>
+                                    <th>Datum</th><th>Menge</th><th>Lieferant</th><th>Memo</th>
+                                    <th>EK</th><th v-if="typ === 'impfung'">Charge</th><th v-if="typ === 'impfung'">Verfalldatum</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="z in zugaenge" :key="z.id">
+                                    <td>{{ z.datum }}</td><td>{{ z.menge }}</td><td>{{ z.lieferant }}</td><td>{{ z.memo }}</td>
+                                    <td>{{ (z.preis || 0).toFixed(2) }} €</td>
+                                    <td v-if="typ === 'impfung'">{{ z.charge }}</td>
+                                    <td v-if="typ === 'impfung'">{{ z.verfalldatum }}</td>
+                                    <td class="text-end">
+                                        <button v-if="perms.can_edit" class="btn btn-sm btn-outline-secondary" @click="editZugang(z)"><i class="bi bi-pencil"></i></button>
+                                        <button v-if="perms.can_delete" class="btn btn-sm btn-outline-danger" @click="deleteZugang(z)"><i class="bi bi-trash2"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div class="form-card mb-4">
@@ -286,41 +288,45 @@ $db->close();
                         <span v-if="letzteAusbuchung.verfuegbarkeit_nein">; Verfügbarkeit wurde auf „nein“ gesetzt.</span>
                     </div>
 
-                    <table v-if="ausbuchungen.length" class="table table-sm mt-3 mb-0">
-                        <thead><tr><th>Datum</th><th>Menge</th><th>Grund</th><th>Memo</th><th></th></tr></thead>
-                        <tbody>
-                            <tr v-for="a in ausbuchungen" :key="a.id">
-                                <td>{{ a.datum }}</td>
-                                <td>{{ a.menge }}</td>
-                                <td>{{ a.grund }}</td>
-                                <td>{{ a.memo }}</td>
-                                <td class="text-end">
-                                    <button v-if="perms.can_delete" type="button"
-                                            class="btn btn-sm btn-outline-danger"
-                                            title="Abgangsbuchung löschen"
-                                            @click="deleteAusbuchung(a)">
-                                        <i class="bi bi-trash2"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div v-if="ausbuchungen.length" class="table-responsive">
+                        <table class="table table-sm mt-3 mb-0">
+                            <thead><tr><th>Datum</th><th>Menge</th><th>Grund</th><th>Memo</th><th></th></tr></thead>
+                            <tbody>
+                                <tr v-for="a in ausbuchungen" :key="a.id">
+                                    <td>{{ a.datum }}</td>
+                                    <td>{{ a.menge }}</td>
+                                    <td>{{ a.grund }}</td>
+                                    <td>{{ a.memo }}</td>
+                                    <td class="text-end">
+                                        <button v-if="perms.can_delete" type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Abgangsbuchung löschen"
+                                                @click="deleteAusbuchung(a)">
+                                            <i class="bi bi-trash2"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div class="form-card">
                     <h5>Bewegungen im Zeitraum</h5>
                     <div v-if="bilanz.bewegungen.length === 0" class="text-muted small">Keine Bewegungen in diesem Zeitraum.</div>
-                    <table v-else class="table table-sm">
-                        <thead><tr><th>Datum</th><th>Menge</th><th>Bestand</th><th>Bemerkung</th></tr></thead>
-                        <tbody>
-                            <tr v-for="(b, i) in bilanz.bewegungen" :key="i">
-                                <td>{{ b.datum }}</td>
-                                <td :class="b.menge >= 0 ? 'text-success' : 'text-danger'">{{ b.menge }}</td>
-                                <td>{{ b.bestand }}</td>
-                                <td>{{ b.bemerkung }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div v-else class="table-responsive">
+                        <table class="table table-sm">
+                            <thead><tr><th>Datum</th><th>Menge</th><th>Bestand</th><th>Bemerkung</th></tr></thead>
+                            <tbody>
+                                <tr v-for="(b, i) in bilanz.bewegungen" :key="i">
+                                    <td>{{ b.datum }}</td>
+                                    <td :class="b.menge >= 0 ? 'text-success' : 'text-danger'">{{ b.menge }}</td>
+                                    <td>{{ b.bestand }}</td>
+                                    <td>{{ b.bemerkung }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </template>
         </div>

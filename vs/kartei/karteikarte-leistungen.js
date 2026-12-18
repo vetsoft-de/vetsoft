@@ -134,6 +134,7 @@ const KarteiLeistungenMixin = {
             }
         },
         async deleteBehposition(p) {
+            if (p.umwidmung && !window.confirm('Position einschließlich der zugehörigen Umwidmungsdokumentation löschen?')) return;
             try {
                 const res = await this.apiFetch(`./karteikarte-api.php?action=behposition/delete/${p.id}`, { method: 'DELETE' });
                 const result = await res.json();
@@ -160,10 +161,13 @@ const KarteiLeistungenMixin = {
             try {
                 const res = await this.apiFetch(`./karteikarte-api.php?action=behposition/all-search&text=${encodeURIComponent(text)}`);
                 const result = await res.json();
+                if (text !== this.allText.trim()) return;
                 if (!res.ok) {
                     this.allResults = [];
                     this.allMeta = null;
                     this.allPreview = null;
+                    this.humanUmwidmungForm = null;
+                    this.humanUmwidmungItem = null;
                     this.allError = result.error || 'Fehler bei der Suche';
                     return;
                 }
@@ -190,7 +194,48 @@ const KarteiLeistungenMixin = {
             }
         },
         async chooseAllResult(item) {
-            if (!this.allMeta) return;
+            if (!this.allMeta || this.allConfirming || this.humanUmwidmungForm) return;
+            if (item.humanarzneimittel) {
+                this.allSelectedIndex = this.allResults.indexOf(item);
+                const fall = this.selectedBehandlung.id;
+                clearTimeout(this.allPreviewTimer);
+                this.allConfirming = true;
+                try {
+                    await this.loadAllPreview();
+                } finally {
+                    this.allConfirming = false;
+                }
+                if (this.selectedBehandlung?.id !== fall || this.allResults[this.allSelectedIndex] !== item) return;
+                if (!this.allPreview?.humanarzneimittel) {
+                    this.showMessage('Präparat bitte erneut suchen und prüfen.', 'warning');
+                    return;
+                }
+                this.humanUmwidmungItem = item;
+                this.humanUmwidmungForm = {
+                    indikation: this.selectedBehandlung?.diagnose || '',
+                    begruendung: '',
+                    tierart: this.patient?.tierart || '',
+                    gewicht: this.selectedBehandlung?.pat_gewicht || this.patient?.gewicht || '',
+                    grundlage: '',
+                    pruefdatum: new Date().toLocaleDateString('sv-SE'),
+                    apothekenliste_text: this.allPreview?.apothekenliste_text || '',
+                    rechnung_text: '',
+                    beleg_text: '',
+                    wartezeit: '',
+                };
+                return;
+            }
+            await this.confirmAllResult(item);
+        },
+        cancelHumanUmwidmung() {
+            this.humanUmwidmungForm = null;
+            this.humanUmwidmungItem = null;
+        },
+        async confirmHumanUmwidmung() {
+            if (!this.humanUmwidmungItem || this.allConfirming) return;
+            await this.confirmAllResult(this.humanUmwidmungItem, this.humanUmwidmungForm);
+        },
+        async confirmAllResult(item, umwidmung = null) {
             this.allConfirming = true;
             try {
                 const res = await this.apiFetch('./karteikarte-api.php?action=behposition/all-confirm', {
@@ -204,11 +249,13 @@ const KarteiLeistungenMixin = {
                         menge: this.allMeta.menge,
                         item_id: item.id,
                         faktor: this.allFaktor || 1,
+                        umwidmung: umwidmung,
                     })
                 });
                 const result = await res.json();
                 if (!res.ok) throw new Error(result.error || 'Fehler beim Übernehmen');
                 this.showMessage(result.warnung ? result.warnung : 'Position übernommen', result.warnung ? 'warning' : 'success');
+                this.cancelHumanUmwidmung();
                 this.allText = '';
                 this.allResults = [];
                 this.allMeta = null;

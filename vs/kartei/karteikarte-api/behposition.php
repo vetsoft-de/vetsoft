@@ -8,7 +8,40 @@ if (!defined('KARTEI26_API')) { http_response_code(404); exit; }
 
 $fields = behposition_fields();
 
-if ($method === 'GET' && $action === 'all-search') {
+if ($method === 'GET' && $action === 'rezeptzusatz' && $id) {
+    ensure_umwidmung_schema($db);
+    $db->query_params("SELECT p.bezeichnung, t.name, u.pruefdatum, u.beleg_text, t.patient_id
+        FROM vs_umwidmung u
+        JOIN vs_behposition p ON p.behposition_id=u.behposition_id
+        JOIN vs_patient t ON t.patient_id=p.patient_id
+        WHERE u.behposition_id=$1 AND btrim(u.beleg_text) <> ''", [(int)$id]);
+    $zusatz = $db->fetch_row();
+    $db->free_result();
+    if (!$zusatz) api_fail(404, 'Kein Rezeptzusatz vorhanden.');
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    [$mittel, $tier, $datum, $text, $nummer] = array_map(
+        static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $zusatz
+    );
+    echo <<<HTML
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Rezeptzusatz</title>
+<style>
+body { max-width: 42rem; margin: 3rem auto; padding: 1rem; font: 1rem/1.6 system-ui; overflow-wrap: anywhere }
+h1 {color: #123e45} section {white-space: pre-wrap; border-block: 1px solid #aaa; padding: 1rem 0}
+button {background: #086b69; color: white; border: 0; border-radius: .4rem; padding: .8rem}
+@media print {button {display: none}}
+</style>
+<h1>Rezeptzusatz</h1>
+<p>Tier: $tier (Nr. $nummer) · Prüfdatum: $datum</p>
+<h2>$mittel</h2><section>$text</section>
+<p>Dieser Hinweis ist nur eine Ergänzung zur tierärztlichen Verschreibung.</p>
+<button onclick="window.print()">Drucken</button>
+</html>
+HTML;
+} elseif ($method === 'GET' && $action === 'all-search') {
+    ensure_umwidmung_schema($db);
     $text = trim($_GET['text'] ?? '');
     if ($text === '') api_fail(422, 'Bitte einen Suchtext eingeben');
     $parsed = parse_all_text($text);
@@ -43,6 +76,8 @@ if ($method === 'GET' && $action === 'all-search') {
     // z.B. "Injektion Rind" statt nur "Injektion": die GOT allein hat
     // ueber 30 Injektions-Eintraege, die das bisherige LIMIT 30 ohne
     // Moeglichkeit zum Verfeinern stumm abgeschnitten hat.
+    $isMed = in_array($storedTyp, ['M', 'A'], true);
+    $column = $isMed ? ($tp ? 'm.t_bezeichnung' : 'm.bezeichnung') : 'bezeichnung';
     if ($storedTyp === 'S') {
         $whereSql = "kurz LIKE $1";
         $params = [$parsed['suchtext'] . '%'];
@@ -51,21 +86,32 @@ if ($method === 'GET' && $action === 'all-search') {
         $clauses = [];
         $params = [];
         foreach ($words as $i => $word) {
-            $clauses[] = 'bezeichnung LIKE $' . ($i + 1);
+            $clauses[] = $column . ' LIKE $' . ($i + 1);
             $params[] = '%' . $word . '%';
         }
         $whereSql = implode(' AND ', $clauses);
         if (in_array($storedTyp, ['M', 'A', 'I'], true)) {
-            $whereSql .= " AND verfuegbar = '1'";
-            if (in_array($storedTyp, ['M', 'A', 'I'], true)) {
-                $whereSql .= " AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> ''";
-            }
+            $availabilityColumn = $isMed ? 'm.verfuegbar' : 'verfuegbar';
+            $whereSql .= " AND $availabilityColumn = '1' AND btrim($column) <> ''";
         }
     }
-    $db->query_params("SELECT $idCol, bezeichnung FROM $table WHERE $whereSql ORDER BY bezeichnung LIMIT 30", $params);
+    if (in_array($storedTyp, ['M', 'A'], true)) {
+        $db->query_params(
+            "SELECT m.$idCol, $column, COALESCE(t.zulassung, ''), COALESCE(t.humanarzneimittel, '0') " .
+            "FROM $table m LEFT JOIN vs_med_typ t ON t.med_typ_id = m.med_typ_id " .
+            "WHERE $whereSql ORDER BY $column LIMIT 30",
+            $params
+        );
+    } else {
+        $db->query_params("SELECT $idCol, bezeichnung FROM $table WHERE $whereSql ORDER BY bezeichnung LIMIT 30", $params);
+    }
     $items = [];
     while ($row = $db->fetch_row()) {
-        $items[] = ['id' => (int)$row[0], 'bezeichnung' => $row[1]];
+        $items[] = [
+            'id' => (int)$row[0],
+            'bezeichnung' => $row[1],
+            'humanarzneimittel' => $isMed && ist_humanarzneimittel($row[3], $row[2]),
+        ];
     }
     $db->free_result();
     if (count($items) === 0) {
@@ -86,6 +132,7 @@ if ($method === 'GET' && $action === 'all-search') {
     $menge = (float)($_GET['menge'] ?? 1);
     $faktor = (float)($_GET['faktor'] ?? 1);
     if ($itemId <= 0) api_fail(422, 'id ist erforderlich');
+    ensure_umwidmung_schema($db);
     $preview = build_all_preview($db, $itemTyp, $tp, $itemId, $menge, $faktor);
     if ($preview === null) api_fail(404, 'Eintrag nicht gefunden');
     echo json_encode($preview, JSON_UNESCAPED_UNICODE);
@@ -102,7 +149,10 @@ if ($method === 'GET' && $action === 'all-search') {
     if (!$behandlungId || !$patientId || !$itemTyp || !$itemId) {
         api_fail(422, 'behandlung_id/patient_id/typ/item_id sind erforderlich');
     }
-    $db->query_params("SELECT 1 FROM vs_behandlung WHERE behandlung_id = $1 AND patient_id = $2", [$behandlungId, $patientId]);
+    $isMed = in_array($itemTyp, ['M', 'A'], true);
+    if ($isMed || $itemTyp === 'S') ensure_umwidmung_schema($db);
+    $db->query("BEGIN");
+    $db->query_params("SELECT 1 FROM vs_behandlung WHERE behandlung_id = $1 AND patient_id = $2 FOR UPDATE", [$behandlungId, $patientId]);
     $ok = $db->fetch_row();
     $db->free_result();
     if (!$ok) api_fail(422, 'Behandlung gehört nicht zu diesem Patienten');
@@ -110,18 +160,73 @@ if ($method === 'GET' && $action === 'all-search') {
     $sperr = behposition_sperr_status($db, $behandlungId);
     if ($sperr['gesperrt']) api_fail(422, $sperr['hinweis']);
 
+    $humanArznei = false;
+    if ($isMed) {
+        $db->query_params("SELECT med_typ_id FROM vs_medikament WHERE medikament_id=$1 FOR UPDATE", [$itemId]);
+        $med = $db->fetch_row();
+        $db->free_result();
+        if ($med && $med[0]) {
+            $db->query_params("SELECT humanarzneimittel, zulassung, apothekenliste_text
+                FROM vs_med_typ WHERE med_typ_id=$1 FOR SHARE", [$med[0]]);
+            $art = $db->fetch_row();
+            $db->free_result();
+            $humanArznei = $art && ist_humanarzneimittel($art[0], $art[1]);
+        }
+        if (!$humanArznei && isset($data['umwidmung'])) api_fail(409, 'Präparat geändert. Bitte neu auswählen.');
+    }
+    if ($humanArznei) {
+        $umwidmung = validiere_umwidmung($data['umwidmung'] ?? null);
+        $db->query_params("SELECT p.tierart, COALESCE(NULLIF(b.pat_gewicht,0), p.gewicht)
+            FROM vs_behandlung b JOIN vs_patient p ON p.patient_id=b.patient_id
+            WHERE b.behandlung_id=$1 AND p.patient_id=$2", [$behandlungId, $patientId]);
+        [$tierart, $gewicht] = $db->fetch_row();
+        $db->free_result();
+        if (array_key_exists('gewicht', $umwidmung)) {
+            $gewicht = $umwidmung['gewicht'] === '' ? null : $umwidmung['gewicht'];
+        }
+    }
+
     $faktor = (float)($data['faktor'] ?? 1);
     if ($faktor < 1 || $faktor > 3) $faktor = 1.0;
 
-    $db->query("BEGIN");
-    $warnung = insert_position_by_typ($db, $itemTyp, $menge, (int)$itemId, $tp, $faktor, $patientId, $behandlungId);
+    $positionId = null;
+    $warnung = insert_position_by_typ($db, $itemTyp, $menge, (int)$itemId, $tp, $faktor, $patientId, $behandlungId, $positionId);
+    if ($humanArznei) {
+        if (!$positionId) {
+            $db->query("ROLLBACK");
+            api_fail(500, 'Medikament konnte nicht dokumentiert werden.');
+        }
+        $db->query_params(
+            "INSERT INTO vs_umwidmung (" .
+            "behposition_id, patient_id, behandlung_id, medikament_id, indikation, begruendung, " .
+            "tierart, gewicht, grundlage, pruefdatum, apothekenliste_text, rechnung_text, beleg_text, wartezeit, user_id) " .
+            "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+            [
+                $positionId, $patientId, $behandlungId, $itemId,
+                $umwidmung['indikation'], $umwidmung['begruendung'], $umwidmung['tierart'] ?? $tierart,
+                $gewicht, $umwidmung['grundlage'], $umwidmung['pruefdatum'],
+                $umwidmung['apothekenliste_text'] ?? $art[2], $umwidmung['rechnung_text'] ?? '',
+                $umwidmung['beleg_text'] ?? '', $umwidmung['wartezeit'] ?? '', $user_id,
+            ]
+        );
+        if ($db->last_error()) {
+            $db->query("ROLLBACK");
+            api_fail(500, 'Dokumentation konnte nicht gespeichert werden.');
+        }
+    }
     behandlung_summe($db, $behandlungId);
+    if ($db->last_error()) {
+        $db->query("ROLLBACK");
+        api_fail(500, 'Behandlung konnte nicht aktualisiert werden.');
+    }
     $db->query("COMMIT");
+    if ($db->last_error()) api_fail(500, 'Position konnte nicht gespeichert werden.');
 
     echo json_encode(['success' => true, 'warnung' => $warnung], JSON_UNESCAPED_UNICODE);
 } elseif ($method === 'GET' && $action === 'list') {
     $behandlungId = $_GET['behandlung_id'] ?? null;
     if (!$behandlungId) api_fail(400, 'behandlung_id ist erforderlich');
+    ensure_umwidmung_schema($db);
 
     // netto/brutto/betragmwst sind serverseitig berechnete Werte (siehe
     // berechne_position()) - deshalb nicht in behposition_fields() (das
@@ -134,6 +239,10 @@ if ($method === 'GET' && $action === 'all-search') {
     // uebernommen zu werden.
     $cols = array_merge(['behposition_id', 'behandlung_id', 'patient_id'], array_map(fn($n, $d) => field_column($n, $d), array_keys($fields), $fields));
     $displayCols = array_merge($cols, ['netto', 'brutto', 'betragmwst']);
+    $db->query_params("SELECT behposition_id, to_json(u) FROM vs_umwidmung u WHERE behandlung_id=$1", [$behandlungId]);
+    $dokumentation = [];
+    while ($doc = $db->fetch_row()) $dokumentation[$doc[0]] = json_decode($doc[1], true);
+    $db->free_result();
     $db->query_params("SELECT " . implode(',', $displayCols) . " FROM vs_behposition WHERE behandlung_id = $1 ORDER BY behposition_id", [$behandlungId]);
     $result = [];
     while ($row = $db->fetch_row()) {
@@ -142,6 +251,7 @@ if ($method === 'GET' && $action === 'all-search') {
         $item['netto'] = (float)$named['netto'];
         $item['brutto'] = (float)$named['brutto'];
         $item['betragmwst'] = (float)$named['betragmwst'];
+        $item['umwidmung'] = $dokumentation[$named['behposition_id']] ?? null;
         // _version wird aus genau denselben Spalten wie in get()/update()
         // berechnet (ohne die 3 zusaetzlichen Anzeige-Spalten), sonst
         // wuerde der Fingerabdruck nie zum spaeteren Update passen und
@@ -274,6 +384,13 @@ if ($method === 'GET' && $action === 'all-search') {
     $einzelpreis = (float)field_from_request($data['einzelpreis'] ?? null, $fields['einzelpreis']);
     $epreis = (float)field_from_request($data['epreis'] ?? null, $fields['epreis']);
     $typ = field_from_request($data['typ'] ?? null, $fields['typ']);
+    $alterTyp = $current[array_search('typ', $cols)];
+    if ($alterTyp !== $typ && in_array($alterTyp, ['M','A'], true)) {
+        ensure_umwidmung_schema($db);
+        $db->query_params("SELECT 1 FROM vs_umwidmung WHERE behposition_id=$1", [$id]);
+        if ($db->fetch_row()) api_fail(422, 'Der Typ einer dokumentierten Position kann nicht geändert werden.');
+        $db->free_result();
+    }
     // Siehe Kommentar bei behposition/create: faktor haelt bei typ
     // M/A/I die zweckentfremdete medikament_id/impfung_id - beim
     // Bearbeiten NIE vom Client uebernehmen (das Formular zeigt das

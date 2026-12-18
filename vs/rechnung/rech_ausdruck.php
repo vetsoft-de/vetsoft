@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../vs_lib/umwidmung.php';
 /*
  *      rech_ausdruck.php
  *      
@@ -533,8 +534,8 @@ while ($beh = $db->fetch_row())
 		// 2014-05-23 KM: "ORDER BY behposition_id" eingefügt, damit die Reihenfolge in der Rechnung stimmt.
 		// Reihenfolge wird so ausgegeben, wie sie angelegt wurde.
 		//2015-11-19 KM: mwst $row[7] eingefuegt
-		
-		$db2->query_params("Select menge,typ,rechbezeichnung,brutto,netto,bezeichnung,ziffer,mwst from vs_behposition " .
+
+		$db2->query_params("Select menge,typ,rechbezeichnung,brutto,netto,bezeichnung,ziffer,mwst, " . umwidmung_druckspalte($db2, true) . " from vs_behposition " .
 					"where behandlung_id=$1 and typ=$2 ORDER BY behposition_id", [(string)$beh[0], (string)$typ]);
 		
 		while ($row = $db2->fetch_row())
@@ -550,7 +551,7 @@ while ($beh = $db->fetch_row())
 				$zf_pos_index++;
 				$zf_menge = ($row[0] != 0) ? $row[0] : 1;
 				$documentBuilder->addNewPosition((string)$zf_pos_index);
-				$documentBuilder->setDocumentPositionProductDetails($row[2]);
+				$documentBuilder->setDocumentPositionProductDetails($row[2] . ($row[8] !== null && $row[8] !== '' ? "\n" . $row[8] : ''));
 				$documentBuilder->setDocumentPositionNetPrice($row[4] / $zf_menge);
 				$documentBuilder->setDocumentPositionQuantity($row[0], ZugferdUnitCodes::REC20_PIECE);
 				$documentBuilder->addDocumentPositionTax(ZugferdVatCategoryCodes::STAN_RATE, ZugferdVatTypeCodes::VALUE_ADDED_TAX, $row[7]);
@@ -573,6 +574,7 @@ while ($beh = $db->fetch_row())
 				if ($row[1] == "M")
 					$row[2] = "angewandtes Medikament";
 				}
+			if (trim((string)$row[8]) !== '') $row[2] .= "\n" . $row[8];
 			$rech_druck->MultiCell(143, 5, $row[2], "0", "L", "0", "1");
 			$y2 = $rech_druck->GetY();
 		

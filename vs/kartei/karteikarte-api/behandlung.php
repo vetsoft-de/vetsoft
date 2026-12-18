@@ -182,6 +182,16 @@ if ($method === 'GET' && $action === 'list') {
 } elseif ($method === 'POST' && $action === 'copy' && $id) {
     if (!$perm['can_insert']) api_fail(403, 'Keine Berechtigung zum Anlegen');
 
+    ensure_umwidmung_schema($db);
+    $db->query_params("SELECT 1 FROM vs_behposition p
+        LEFT JOIN vs_umwidmung u ON u.behposition_id=p.behposition_id
+        LEFT JOIN vs_medikament m ON m.medikament_id=p.faktor
+        LEFT JOIN vs_med_typ t ON t.med_typ_id=m.med_typ_id
+        WHERE p.behandlung_id=$1 AND p.typ IN ('M','A')
+        AND (u.behposition_id IS NOT NULL OR t.humanarzneimittel='1' OR t.zulassung ILIKE '%Mensch%') LIMIT 1", [$id]);
+    if ($db->fetch_row()) api_fail(422, 'Diese Behandlung enthält Humanarzneimittel. Bitte neu anlegen und die Umwidmung erneut prüfen.');
+    $db->free_result();
+
     $behCols = ['patient_id', 'diagnose', 'text', 'tierarzt', 'wiederbestellt', 'netto', 'brutto',
         'brutto_a', 'offen', 'abgeschlossen', 'brutto_b', 'old_id', 'brutto_abgabemed', 'betragmwst',
         'apotheke', 'user_id', 'pat_gewicht', 'epreis'];

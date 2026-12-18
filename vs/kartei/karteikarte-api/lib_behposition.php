@@ -4,6 +4,32 @@
 // Eingebunden von ../karteikarte-api.php.
 if (!defined('KARTEI26_API')) { http_response_code(404); exit; }
 
+require_once __DIR__ . '/../../vs_lib/umwidmung.php';
+
+function validiere_umwidmung($werte)
+{
+    if (!is_array($werte)) api_fail(422, 'Bitte die Umwidmung für diesen Fall dokumentieren.');
+    $limits = ['indikation'=>500, 'begruendung'=>2000, 'grundlage'=>1000, 'pruefdatum'=>10,
+        'tierart'=>100, 'wartezeit'=>500, 'rechnung_text'=>1000, 'beleg_text'=>1000, 'apothekenliste_text'=>10000];
+    foreach ($limits as $feld => $max) {
+        $text = $werte[$feld] ?? '';
+        if (!is_string($text) || mb_strlen($text) > $max || str_contains($text, chr(0))) {
+            api_fail(422, "Ungültiger Wert für $feld (maximal $max Zeichen).");
+        }
+        if (array_key_exists($feld, $werte)) $werte[$feld] = trim($text);
+    }
+    foreach (['indikation', 'begruendung', 'grundlage', 'pruefdatum'] as $feld) {
+        if (($werte[$feld] ?? '') === '') api_fail(422, 'Indikation, Begründung, Grundlage und Prüfdatum sind erforderlich.');
+    }
+    $datum = $werte['pruefdatum'];
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $m) || !checkdate($m[2], $m[3], $m[1])) {
+        api_fail(422, 'Ungültiges Prüfdatum.');
+    }
+    $kg = $werte['gewicht'] ?? '';
+    if ($kg !== '' && (!is_numeric($kg) || $kg <= 0 || $kg > 99999.999)) api_fail(422, 'Ungültiges Gewicht.');
+    return $werte;
+}
+
 // Sperr-Pruefung fuer einzelne Leistungspositionen - strenger als
 // behandlung_loesch_status(): wie im Original (show_behposition() in
 // position_functions.php) sind Positionen schon dann gesperrt (kein
@@ -34,7 +60,7 @@ function behposition_sperr_status($db, $behandlungId)
 // Ruft je nach (bereits validiertem) typ/tp die passende, unveraenderte
 // insert_*()-Funktion aus behandlung_position_lib.php auf (fuer die Alles-
 // Erfassung, action=behposition/all-confirm).
-function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId, $behandlungId)
+function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId, $behandlungId, &$positionId = null)
 {
     // Die Positions-Funktionen in behandlung_position_lib.php setzen diese Werte in SQL-Text
     // ein - hier auf Ganzzahlen festnageln.
@@ -56,7 +82,7 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
             );
             if (!$db->fetch_row()) api_fail(422, 'Dieses Medikament ist nicht mehr verfügbar.');
             $db->free_result();
-            $warnung = insert_medikament($db, $typ, $menge, $id, $tp, $patientId, $behandlungId);
+            $warnung = insert_medikament($db, $typ, $menge, $id, $tp, $patientId, $behandlungId, $positionId);
             break;
         case 'I':
             $db->query_params("SELECT 1 FROM vs_impfung WHERE impfung_id = $1 AND verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' FOR UPDATE", [$id]);
@@ -78,6 +104,13 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
             insert_waren($db, 'W', $menge, $id, $patientId, $behandlungId);
             break;
         case 'S':
+            $db->query_params("SELECT 1 FROM vs_stapos s
+                JOIN vs_medikament m ON m.medikament_id=s.position_id
+                JOIN vs_med_typ t ON t.med_typ_id=m.med_typ_id
+                WHERE s.standard_id=$1 AND s.typ IN ('M','A')
+                AND (t.humanarzneimittel='1' OR t.zulassung ILIKE '%Mensch%') LIMIT 1", [$id]);
+            if ($db->fetch_row()) api_fail(422, 'Standard enthält Humanarzneimittel. Bitte Positionen einzeln erfassen und Umwidmung prüfen.');
+            $db->free_result();
             $warnung = insert_standard($db, 'S', $menge, $id, $patientId, $behandlungId, $faktor);
             // Impfungen in der Standardbehandlung ebenso pruefen wie Einzelbuchungen
             $hinweise = $warnung ? [$warnung] : [];
@@ -189,7 +222,8 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
     $out = [
         'bezeichnung' => '', 'preis_brutto' => null, 'mwst_pct' => null, 'faktor' => null,
         'faktor_hinweis' => null, 'warnhinweis' => null, 'dosierung' => null, 'memo' => null,
-        'positionen' => null,
+        'positionen' => null, 'humanarzneimittel' => false, 'apothekenliste_text' => '',
+        'medikament' => null, 'wirkstoff' => '',
     ];
 
     switch ($storedTyp) {
@@ -230,11 +264,23 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
         case 'M':
             $col = $tp ? 't_bezeichnung' : 'bezeichnung';
             $preisCol = $tp ? 't_vk' : 'preis';
-            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung, min_menge FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1'", [$id]);
+            $db->query_params(
+                "SELECT m.$col, m.$preisCol, m.warnhinweis, m.dosierung, m.min_menge, COALESCE(t.zulassung, ''), " .
+                "COALESCE(t.humanarzneimittel, '0'), " .
+                "COALESCE(t.apothekenliste_text, ''), COALESCE(t.bezeichnung, ''), " .
+                "COALESCE(t.wirkstoffe, '') " .
+                "FROM vs_medikament m LEFT JOIN vs_med_typ t ON t.med_typ_id = m.med_typ_id " .
+                "WHERE m.medikament_id = $1 AND m.verfuegbar = '1'",
+                [$id]
+            );
             $row = $db->fetch_row();
             $db->free_result();
             if (!$row) return null;
             $out['bezeichnung'] = $row[0];
+            $out['humanarzneimittel'] = ist_humanarzneimittel($row[6], $row[5]);
+            $out['apothekenliste_text'] = (string)$row[7];
+            $out['medikament'] = (string)$row[0];
+            $out['wirkstoff'] = (string)$row[9];
             $m = $menge;
             $minMenge = (float)$row[4];
             if ($tp && $minMenge > 0) {
@@ -250,11 +296,23 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
         case 'A':
             $col = $tp ? 't_bezeichnung' : 'bezeichnung';
             $preisCol = $tp ? 't_vk' : 'preis';
-            $db->query_params("SELECT $col, $preisCol, warnhinweis, dosierung FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1'", [$id]);
+            $db->query_params(
+                "SELECT m.$col, m.$preisCol, m.warnhinweis, m.dosierung, COALESCE(t.zulassung, ''), " .
+                "COALESCE(t.humanarzneimittel, '0'), " .
+                "COALESCE(t.apothekenliste_text, ''), COALESCE(t.bezeichnung, ''), " .
+                "COALESCE(t.wirkstoffe, '') " .
+                "FROM vs_medikament m LEFT JOIN vs_med_typ t ON t.med_typ_id = m.med_typ_id " .
+                "WHERE m.medikament_id = $1 AND m.verfuegbar = '1'",
+                [$id]
+            );
             $row = $db->fetch_row();
             $db->free_result();
             if (!$row) return null;
             $out['bezeichnung'] = $row[0];
+            $out['humanarzneimittel'] = ist_humanarzneimittel($row[5], $row[4]);
+            $out['apothekenliste_text'] = (string)$row[6];
+            $out['medikament'] = (string)$row[0];
+            $out['wirkstoff'] = (string)$row[8];
             $out['mwst_pct'] = $mwstA;
             $out['preis_brutto'] = (float)$row[1] * $menge * (1 + $mwstA / 100);
             if ($row[2] !== '' && $row[2] !== null) $out['warnhinweis'] = $row[2];

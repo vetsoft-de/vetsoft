@@ -1,4 +1,5 @@
- <?php
+<?php
+require_once __DIR__ . '/../vs_lib/umwidmung.php';
 /*
  *      beh_quittung.php
  *      
@@ -188,7 +189,7 @@ if (!isset($vso_besitzer_id)) // bei Aufruf aus bottom menu
 	$row = $db->fetch_row();
 	$db->free_result();
 	$vso_besitzer_id = $row[0];
-	$vso_patient_id  = 3; //$row[1];
+	$vso_patient_id  = $row[1];
 	$vso_nur_anzeige = 1;
 	}
 
@@ -250,7 +251,8 @@ for ($i = 0; $i < 8; $i++)
 	{
 	$VS_RRF = VS_RRF; //Leistung-Medikament-Abgabemedikament-ImpfungFutter_Fremdleistung-Verbrauchsmaterial
 	$typ    = $VS_RRF[$i]; //VS_RRF=Rechnungsreihenfolge in config.inc.php
-	$db->query_params("Select menge,typ,rechbezeichnung,brutto,netto,bezeichnung,ziffer from vs_behposition " .
+
+	$db->query_params("Select menge,typ,rechbezeichnung,brutto,netto,bezeichnung,ziffer, " . umwidmung_druckspalte($db, $beh_offen > 0) . " from vs_behposition " .
 				"where behandlung_id=$1 and typ=$2", array($vso_behandlung_id, $typ));
 	
 	while ($row = $db->fetch_row())
@@ -274,6 +276,7 @@ for ($i = 0; $i < 8; $i++)
 			if ($row[1] == "M")
 				$row[2] = "angewandtes Medikament";
 			}
+		if (trim((string)$row[7]) !== '') $row[2] .= "\n" . $row[7];
 		$quittung->MultiCell(143, 5, $row[2], "0", "L", "0", "1");
 		$y2 = $quittung->GetY();
 		$quittung->sety($y1);

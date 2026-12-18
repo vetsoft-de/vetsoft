@@ -547,3 +547,133 @@ def test_medikament_referenzen_kombiniert_behandlung_und_zugang_chronologisch(
         assert beispiel["datum"] == "29.02.2016"
     finally:
         api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{zugang_id}&typ=medikament")
+
+
+@pytest.mark.parametrize("art,typ,tp", [
+    ({"humanarzneimittel": "1"}, "M", False),
+    ({"zulassung": "Mensch"}, "A", True),
+])
+def test_umwidmung_pro_position_ohne_lagerzugang(
+    api, scratch_stamm, scratch_besitzer, scratch_patient, scratch_behandlung, art, typ, tp
+):
+    mid = scratch_stamm("med_typ", bezeichnung="AUTOTEST_Umwidmung",
+                        apothekenliste_text="Interne Vorlage", **art)
+    med = scratch_stamm("medikament", bezeichnung="AUTOTEST_UmwidmungOP",
+                        t_bezeichnung="AUTOTEST_UmwidmungTeil", med_typ_id=mid,
+                        verfuegbar="1", preis=10, t_vk=2)
+    pat = scratch_patient(scratch_besitzer())
+    beh = scratch_behandlung(pat)
+    base = "karteikarte-api.php?action=behposition/"
+    text = "aAUTOTEST_UmwidmungTeil" if tp else "MAUTOTEST_UmwidmungOP"
+    code, result = api.get("kartei", base + "all-search&text=" + text)
+    assert code == 200, result
+    assert next(r for r in result["items"] if int(r["id"]) == int(med))["humanarzneimittel"]
+    code, preview = api.get("kartei", base + f"all-preview&typ={typ}&id={med}&tp={int(tp)}")
+    assert code == 200 and preview["apothekenliste_text"] == "Interne Vorlage", preview
+    payload = dict(behandlung_id=beh, patient_id=pat, typ=typ, tp=tp, menge=1, item_id=med)
+    doc = dict(indikation="Test", begruendung="Testfall", grundlage="Testgrundlage",
+               pruefdatum="2026-01-01", rechnung_text="Rechnung", beleg_text="Beleg")
+    for invalid in [None, dict(doc, begruendung=" "), dict(doc, pruefdatum="2026-02-31"),
+                    dict(doc, gewicht=-1), dict(doc, beleg_text="x"*1001)]:
+        code, result = api.post_json("kartei", base+"all-confirm", dict(payload, umwidmung=invalid))
+        assert code == 422, result
+    # Zwei Buchungen ohne Zugang, auch bei bereits negativem Bestand.
+    for grund in ["erster Fall", "zweiter Fall"]:
+        code, result = api.post_json("kartei", base+"all-confirm",
+                                     dict(payload, umwidmung=dict(doc, begruendung=grund)))
+        assert code == 200, result
+    code, result = api.get("kartei", base+f"list&behandlung_id={beh}")
+    assert code == 200, result
+    pos = result["items"]
+    assert [p["umwidmung"]["begruendung"] for p in pos] == ["erster Fall", "zweiter Fall"]
+    for p in pos:
+        assert p["umwidmung"]["behposition_id"] == int(p["id"])
+        assert p["umwidmung"]["rechnung_text"] == "Rechnung"
+        assert p["umwidmung"]["beleg_text"] == "Beleg"
+        assert "Rechnung" not in (p.get("rechbezeichnung") or "")
+    code, result = api.post_json("kartei", f"karteikarte-api.php?action=behandlung/copy/{beh}", {})
+    assert code == 422 and "Humanarzneimittel" in result["error"], result
+    code, result = api.delete("kartei", base+f"delete/{pos[0]['id']}")
+    assert code == 200, result
+    _, result = api.get("kartei", base+f"list&behandlung_id={beh}")
+    assert [p["umwidmung"]["begruendung"] for p in result["items"]] == ["zweiter Fall"]
+
+
+def test_umwidmung_ausgaben_und_storno(
+    api, scratch_stamm, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung
+):
+    from conftest import BASE_URL
+    import shutil
+    import subprocess
+
+    mid = scratch_stamm("med_typ", bezeichnung="AUTOTEST_Druck", humanarzneimittel="1")
+    med = scratch_stamm("medikament", bezeichnung="AUTOTEST_Druckmittel", med_typ_id=mid,
+                        verfuegbar="1", preis=10)
+    bes = scratch_besitzer()
+    pat = scratch_patient(bes)
+    beh = scratch_behandlung(pat)
+    base = "karteikarte-api.php?action=behposition/"
+    doc = dict(indikation="internIndikation", begruendung="internGrund", grundlage="Testgrundlage",
+               pruefdatum="2026-01-01", rechnung_text="NurRechnung", beleg_text="NurBeleg <Test>")
+    code, data = api.post_json("kartei", base+"all-confirm",
+                              dict(behandlung_id=beh, patient_id=pat, typ="A", item_id=med, umwidmung=doc))
+    assert code == 200, data
+    _, data = api.get("kartei", base+f"list&behandlung_id={beh}")
+    pid = data["items"][0]["id"]
+    code, html = api.get("kartei", base+f"rezeptzusatz/{pid}")
+    assert code == 200 and "NurBeleg &lt;Test&gt;" in html
+    assert "internGrund" not in html and "NurRechnung" not in html
+    pdf = api.session.get(f"{BASE_URL}/kartei/beh_quittung.php?behandlung_id={beh}&nur_anzeige=1").content
+    assert pdf.startswith(b"%PDF"), pdf[:200]
+    if shutil.which("pdftotext"):
+        text = subprocess.check_output(["pdftotext", "-", "-"], input=pdf).decode()
+        assert "NurRechnung" in text and "NurBeleg" not in text and "internGrund" not in text
+    rid = scratch_rechnung(bes)
+    code, data = api.post_json("rechnung", f"rechnung-api.php?action=position/add/{beh}&rechnung_id={rid}", {})
+    assert code == 200, data
+    assert api.delete("kartei", base+f"delete/{pid}")[0] == 422
+    for script in ["rech_ausdruck.php", "rech_ausdruck_ai.php", "rech_ausdruck_aag.php"]:
+        pdf = api.session.get(f"{BASE_URL}/rechnung/{script}?rechnung_id={rid}").content
+        assert pdf.startswith(b"%PDF"), pdf[:200]
+        if shutil.which("pdftotext"):
+            text = subprocess.check_output(["pdftotext", "-", "-"], input=pdf).decode()
+            assert "NurRechnung" in text and "NurBeleg" not in text and "internGrund" not in text
+    code, data = api.post_json("rechnung", f"rechnung-api.php?action=rechnung/storno/{rid}", {})
+    assert code == 200, data
+    _, data = api.get("kartei", base+f"list&behandlung_id={beh}")
+    assert data["items"][0]["umwidmung"]["begruendung"] == "internGrund"
+    # Ohne offenen Betrag liefert dasselbe Skript eine Quittung.
+    _, item = api.get("kartei", base+f"get/{pid}")
+    item.update(einzelpreis=0, brutto=0)
+    code, data = api.put_json("kartei", base+f"update/{pid}", item)
+    assert code == 200, data
+    pdf = api.session.get(f"{BASE_URL}/kartei/beh_quittung.php?behandlung_id={beh}&nur_anzeige=1").content
+    assert pdf.startswith(b"%PDF"), pdf[:200]
+    if shutil.which("pdftotext"):
+        text = subprocess.check_output(["pdftotext", "-", "-"], input=pdf).decode()
+        assert "NurBeleg" in text and "NurRechnung" not in text and "internGrund" not in text
+
+
+def test_umwidmung_standard_nicht_ohne_pruefung(api, scratch_stamm, scratch_besitzer,
+                                               scratch_patient, scratch_behandlung):
+    mid = scratch_stamm("med_typ", bezeichnung="AUTOTEST_UwStandard", humanarzneimittel="1")
+    med = scratch_stamm("medikament", bezeichnung="AUTOTEST_UwStandard", med_typ_id=mid, verfuegbar="1")
+    pat = scratch_patient(scratch_besitzer())
+    beh = scratch_behandlung(pat)
+    base = "standardbehandlung-api.php?action="
+    code, standard = api.post_json("stamm", base+"standard/create", {"bezeichnung": "AUTOTEST_UwPaket"})
+    assert code == 201, standard
+    sid = standard["id"]
+    try:
+        code, pos = api.post_json("stamm", base+"stapos/create", {
+            "standard_id": sid, "kategorie": "medikament", "item_id": med, "menge": 1})
+        assert code == 201, pos
+        code, result = api.post_json("kartei", "karteikarte-api.php?action=behposition/all-confirm",
+                                     dict(behandlung_id=beh, patient_id=pat, typ="S", item_id=sid))
+        assert code == 422 and "Humanarzneimittel" in result["error"], result
+        _, data = api.get("kartei", f"karteikarte-api.php?action=behposition/list&behandlung_id={beh}")
+        assert not data["items"]
+    finally:
+        if "id" in pos:
+            api.delete("stamm", base+f"stapos/delete/{pos['id']}")
+        api.delete("stamm", base+f"standard/delete/{sid}")

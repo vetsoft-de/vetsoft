@@ -96,12 +96,12 @@ function medikament_berechne_preise($db, $data, $isCreate = false)
     $human = false;
     $nurName = '';
     if (!empty($data['med_typ_id'])) {
-        $db->query_params("SELECT bezeichnung, zulassung FROM vs_med_typ WHERE med_typ_id = $1", [$data['med_typ_id']]);
+        $db->query_params("SELECT bezeichnung, zulassung, humanarzneimittel FROM vs_med_typ WHERE med_typ_id = $1", [$data['med_typ_id']]);
         $row = $db->fetch_row();
         $db->free_result();
         if ($row) {
             $nurName = (string)$row[0];
-            $human = strpos((string)$row[1], 'Mensch') !== false;
+            $human = ist_humanarzneimittel($row[2], $row[1]);
         }
     }
 
@@ -363,6 +363,11 @@ try {
     $table = $cfg['table'];
     $idCol = $cfg['id'];
     $fields = stamm_data_fields($cfg['fields']);
+
+    if (in_array($module, ['med_typ','medikament'], true)) {
+        require_once __DIR__ . '/../vs_lib/umwidmung.php';
+        ensure_umwidmung_schema($db);
+    }
 
     if (($cfg['readonly'] ?? false) && $method !== 'GET') {
         api_fail(403, 'Dieses Modul ist nur lesbar (z.B. Datenbank-Versionshistorie).');

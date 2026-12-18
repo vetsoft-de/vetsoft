@@ -202,7 +202,7 @@ function behandlung_summe($db, $behandlung_id)
 
 
 
-function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung_id)
+function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung_id, &$positionId = null)
 	{
 	global $user_id;
 	$db->query_params("Select bezeichnung,t_bezeichnung,preis,t_vk,warnhinweis,kommentar,t_kommentar, " .
@@ -261,7 +261,8 @@ function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung
 	$db->query_params("Insert into vs_behposition (patient_id,behandlung_id,typ,menge,faktor,ziffer," .
 				" bezeichnung,einzelpreis,mwst,netto,brutto,betragmwst,user_id,rechbezeichnung,epreis) values " .
 				" ($1,$2,$3,$4,$5,$6," .
-				" $7,$8,$9,$10,$11,$12,$13,$14,$15)", [(string)$patient_id, (string)$behandlung_id, (string)$typ, (string)$menge, (string)$faktor, (string)$ziffer, (string)$bezeichnung, (string)$einzelpreis, (string)$mwst, (string)$netto, (string)$brutto, (string)$betragmwst, (string)$user_id, (string)$rechbezeichnung, (string)$epreis]);
+				" $7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING behposition_id", [(string)$patient_id, (string)$behandlung_id, (string)$typ, (string)$menge, (string)$faktor, (string)$ziffer, (string)$bezeichnung, (string)$einzelpreis, (string)$mwst, (string)$netto, (string)$brutto, (string)$betragmwst, (string)$user_id, (string)$rechbezeichnung, (string)$epreis]);
+	$positionId = (int)$db->fetch_row()[0];
 	$db->free_result();
 	if ($row[4] != "")
 		return ($row[4] . " (" . $bezeichnung . ")");

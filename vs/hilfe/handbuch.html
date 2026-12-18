@@ -151,6 +151,7 @@ Baumann, Vogel, Krüger, Neumann, Fischer).</p>
 <li><a href="#karteikarte">Karteikarte</a> (mit <a href="#video-patient-erfassen">Video zur Erfassung</a>)</li>
 <li><a href="#terminkalender">Terminkalender</a></li>
 <li><a href="#stammdaten">Stammdaten</a></li>
+<li><a href="#humanarzneimittel-kaskade">Humanarzneimittel und tierärztliche Umwidmung</a></li>
 <li><a href="#benutzerverwaltung">Benutzerverwaltung</a></li>
 <li><a href="#administration">Administration</a></li>
 <li><a href="#abrechnung">Abrechnung</a></li>
@@ -772,6 +773,12 @@ Abgabeeinheiten, die (meist aus alten Datenbeständen) noch keinem
 Präparat zugeordnet sind — über "Bearbeiten" lässt sich dort
 nachträglich ein bestehendes oder neues Präparat zuweisen, ohne dass
 etwas verloren geht.</p>
+<p>Für Humanarzneimittel gibt es zusätzlich die fallbezogene
+Dokumentation der tierärztlichen Umwidmung nach der Kaskadenregel:
+individuelle Begründung, Tierart, Indikation und gegebenenfalls Wartezeit.
+Die Konfiguration und die Ausgabe auf Behandlung, Rechnung oder Beleg sind
+in <a href="#humanarzneimittel-kaskade">Humanarzneimittel und tierärztliche Umwidmung</a>
+beschrieben.</p>
 <p><img alt="Medikamente: Präparat 'Advantage Hund' mit Abgabeeinheiten-Tabelle" src="img/handbuch/07d_medikamenten_art.png" /></p>
 <p><em>Medikamente: Präparat "Advantage Hund" mit Abgabeeinheiten-Tabelle</em></p>
 <h4 id="impfungen">Impfungen</h4>
@@ -1037,6 +1044,52 @@ zum 14. Januar des Folgejahres. Hund und Katze sind erst wieder für Daten ab
 2029 meldepflichtig. Rind, Schwein, Huhn und Pute werden von dieser Seite
 nicht unterstützt. Gemeldet werden Positionen vom Typ <code>M</code>
 (angewendet) und <code>A</code> (abgegeben).</p>
+<hr />
+<h2 id="humanarzneimittel-kaskade">Humanarzneimittel und tierärztliche Umwidmung</h2>
+<h3 id="humanarzneimittel-kennzeichnung">Präparat kennzeichnen</h3>
+<p>Öffnen Sie unter <strong>Stammdaten → Medikamente</strong> das Präparat und setzen Sie
+<strong>Humanarzneimittel</strong> auf <strong>ja</strong>. Die Kennzeichnung gilt für alle
+Abgabeeinheiten des Präparats. Auch ältere Einträge mit „Mensch“ im Feld
+<strong>Tierarten</strong> lösen die Abfrage aus, selbst wenn der Schalter auf „nein“ steht.
+Diese Erkennung gilt ebenfalls für die automatische Preisberechnung bei fehlendem Preis.</p>
+<p>Im Feld <strong>Standardtext Apothekenliste / Umwidmung</strong> können Sie eine interne Vorlage
+hinterlegen. Änderungen an der Vorlage lassen bereits gespeicherte Fälle unverändert.</p>
+<h3 id="humanarzneimittel-fallbeschreibung">Umwidmung erfassen</h3>
+<ol>
+<li>Wählen Sie in der Karteikarte die Behandlung und den Reiter <strong>Leistungen</strong>.
+Suchen Sie das Präparat mit M oder A für eine Originalpackung, m oder a für eine Teilpackung.</li>
+<li>Wählen Sie den mit <strong>Human</strong> gekennzeichneten Treffer. Überprüfen Sie
+Indikation, Tierart, Gewicht und Prüfdatum. Ergänzen Sie die tierärztliche Begründung
+und die für diesen Fall zutreffende Grundlage. Halten Sie eine gegebenenfalls
+festgelegte Wartezeit fest.</li>
+<li>Tragen Sie die gewünschten Ausgabetexte getrennt ein. Leere Felder erzeugen
+keinen Zusatz. Wählen Sie <strong>Speichern und übernehmen</strong>.</li>
+<li>Öffnen Sie die Dokumentation über das Dokumentensymbol neben der Position.</li>
+</ol>
+<p>Die Pflichtfelder sind Indikation, Begründung, Grundlage und Prüfdatum.
+Vetsoft prüft weder die fachliche Zulässigkeit noch Dosierung oder Wartezeit.
+Hinweise zu den unterschiedlichen Anwendungsfällen finden Sie in der
+<a href="https://eur-lex.europa.eu/eli/reg/2019/6/oj?locale=de" target="_blank" rel="noopener">Verordnung (EU) 2019/6, insbesondere Artikel 112–115</a>
+und im <a href="https://www.gesetze-im-internet.de/tamg/" target="_blank" rel="noopener">Tierarzneimittelgesetz</a>.</p>
+<h3 id="humanarzneimittel-ausgabe">Was erscheint wo?</h3>
+<table>
+<thead><tr><th>Ausgabe</th><th>Inhalt</th></tr></thead>
+<tbody>
+<tr><td>Karteikarte</td><td>Falldaten und interne Vorlage. Diese Texte werden nicht automatisch nach außen übernommen.</td></tr>
+<tr><td>Rechnung</td><td>Der Rechnungshinweis steht bei der jeweiligen Position.</td></tr>
+<tr><td>Quittung und Rezeptzusatz</td><td>Der Text aus „Hinweis auf Rezept / Beleg“.
+Über <strong>Rezeptzusatz drucken</strong> erhalten Sie ein separates Hinweisblatt.
+Es ersetzt keine Verschreibung. Übernehmen Sie benötigte Angaben wie die Wartezeit ausdrücklich in den Hinweis.</td></tr>
+</tbody></table>
+<h3 id="humanarzneimittel-rechtsgrenzen">Kopieren, Löschen und Storno</h3>
+<p>Behandlungen mit Humanarzneimitteln lassen sich nicht pauschal kopieren.
+Erfassen Sie auch bei Standardbehandlungen mit solchen Mitteln die Positionen einzeln.
+So bleibt die Begründung an den jeweiligen Fall gebunden.
+Beim Löschen einer freigegebenen Position wird die zugehörige Dokumentation
+mitgelöscht. Abgerechnete oder gesperrte Positionen lassen sich nicht löschen.
+Ein Rechnungsstorno allein entfernt die Dokumentation nicht.</p>
+<p>Ein fehlender, null oder negativ berechneter Lagerbestand verhindert die Erfassung nicht.
+Die gesonderte Einstellung <strong>verfügbar</strong> der Abgabeeinheit gilt weiterhin.</p>
 <hr />
 <h2 id="benutzerverwaltung">Benutzerverwaltung</h2>
 <p><em>Erscheint in Kürze.</em></p>

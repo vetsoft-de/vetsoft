@@ -1,4 +1,5 @@
- <?php
+<?php
+require_once __DIR__ . '/../vs_lib/umwidmung.php';
 /*
  *      behbez_quittung.php
  *      
@@ -261,7 +262,8 @@ while ($b_row = $db->fetch_row())
 		{
 		$VS_RRF = VS_RRF; //Leistung-Medikament-Abgabemedikament-ImpfungFutter_Fremdleistung-Verbrauchsmaterial
 		$typ    = $VS_RRF[$i]; //VS_RRF=Rechnungsreihenfolge in config.inc.php
-		$db2->query_params("Select menge,typ,rechbezeichnung,brutto,netto,ziffer from vs_behposition where behandlung_id=$1 and typ=$2", [(string)$behandlung_id, (string)$typ]);
+
+		$db2->query_params("Select menge,typ,rechbezeichnung,brutto,netto,ziffer, " . umwidmung_druckspalte($db2, false) . " from vs_behposition where behandlung_id=$1 and typ=$2", [(string)$behandlung_id, (string)$typ]);
 		
 		while ($row = $db2->fetch_row())
 			{
@@ -284,6 +286,7 @@ while ($b_row = $db->fetch_row())
 				if ($row[1] == "M")
 					$row[2] = "angewandtes Medikament";
 				}
+			if (trim((string)$row[6]) !== '') $row[2] .= "\n" . $row[6];
 			$quittung->MultiCell(143, 5, $row[2], "0", "L", "0", "1");
 			$y2 = $quittung->GetY();
 			$quittung->sety($y1);

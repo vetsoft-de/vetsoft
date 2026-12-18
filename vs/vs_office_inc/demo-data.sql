@@ -119,6 +119,7 @@ ALTER TABLE IF EXISTS ONLY public.vs_bezahlt DROP CONSTRAINT IF EXISTS vs_bezahl
 ALTER TABLE IF EXISTS ONLY public.vs_besitzer DROP CONSTRAINT IF EXISTS vs_besitzer_pkey;
 ALTER TABLE IF EXISTS ONLY public.vs_bes_event_typ DROP CONSTRAINT IF EXISTS vs_bes_event_typ_e_typ_key;
 ALTER TABLE IF EXISTS ONLY public.vs_bes_event DROP CONSTRAINT IF EXISTS vs_bes_event_pkey;
+DROP TABLE IF EXISTS public.vs_umwidmung;
 ALTER TABLE IF EXISTS ONLY public.vs_behposition DROP CONSTRAINT IF EXISTS vs_behposition_pkey;
 ALTER TABLE IF EXISTS ONLY public.vs_behlabor DROP CONSTRAINT IF EXISTS vs_behlabor_pkey;
 ALTER TABLE IF EXISTS ONLY public.vs_behdoc DROP CONSTRAINT IF EXISTS vs_behdoc_pkey;
@@ -1586,8 +1587,10 @@ CREATE TABLE public.vs_med_typ (
     art character varying(20),
     barsoiindex character varying(30) DEFAULT 0,
     zulassung character varying(250),
+    humanarzneimittel character(1) DEFAULT '0',
     bild character varying(80),
     waschzettel text,
+    apothekenliste_text text,
     wirkstoffe character varying(200),
     lieferant_id integer,
     old_id smallint,

@@ -387,6 +387,9 @@ $db->close();
                     allPreview: null,
                     allPreviewTimer: null,
                     allPreviewSeq: 0,
+                    humanUmwidmungForm: null,
+                    humanUmwidmungItem: null,
+                    umwidmungExpandedId: null,
                     laborusListe: [],
                     laborusForm: null,
                     scilvipForm: null,
@@ -558,7 +561,7 @@ $db->close();
                 allPreviewKey() {
                     const item = this.allResults[this.allSelectedIndex];
                     if (!item || !this.allMeta) return '';
-                    return `${item.id}:${this.allFaktor}`;
+                    return `${this.allMeta.typ}:${this.allMeta.tp}:${this.allMeta.menge}:${item.id}:${this.allFaktor}`;
                 },
                 // Wie awauswahlchange() in behbez_dialog.js - Summe passend zur
                 // gewaehlten Auswahl (bes/pat/beh) im Sammelzahlungs-Dialog.
@@ -732,12 +735,21 @@ $db->close();
                     if (key === 'leistungen') this.loadBehpositionen();
                     if (key === 'labor') this.loadLaborus();
                 },
+                'selectedBehandlung.id'() {
+                    this.cancelHumanUmwidmung();
+                    this.umwidmungExpandedId = null;
+                    this.allText = '';
+                },
                 allText() {
+                    this.allResults = [];
+                    this.allMeta = null;
+                    this.cancelHumanUmwidmung();
                     clearTimeout(this.allTimer);
                     this.allTimer = setTimeout(() => this.doAllSearch(), 300);
                 },
                 allPreviewKey(key) {
                     clearTimeout(this.allPreviewTimer);
+                    if (this.allConfirming || this.humanUmwidmungForm) return;
                     if (!key) {
                         this.allPreview = null;
                         return;

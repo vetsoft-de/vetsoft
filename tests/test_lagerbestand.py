@@ -115,8 +115,17 @@ def test_medikament_bestand_und_ausbuchung_regression(api, scratch_besitzer, scr
             "menge": 2,
             "item_id": med_id,
         })
-        assert code == 422
-        assert "Nicht genügend Bestand" in data["error"]
+        assert code == 200, data
+
+        code, bilanz = api.get(
+            "tools",
+            f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
+            "&beginn=2026-12-17&ende=2026-12-17",
+        )
+        assert code == 200, bilanz
+        assert bilanz["zugang_summe"] == 2
+        assert bilanz["abgang_summe"] == 3
+        assert bilanz["bestand"] == -1
     finally:
         api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{zugang_id}&typ=medikament")
         api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")

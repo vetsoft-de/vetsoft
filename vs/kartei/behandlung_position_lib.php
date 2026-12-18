@@ -248,10 +248,6 @@ function insert_medikament($db, $typ, $menge, $id, $tp, $patient_id, $behandlung
 		$comment     = $row[5];
 		$tp          = 0; //wenn nicht 1 dann 0 
 		}
-	if (!lagerbestand_reicht($db, 'medikament', (int)$id, (float)$menge, (bool)$tp)) {
-		$db->free_result();
-		return null;
-	}
 	$db->free_result();
 	$faktor      = $id; //Feld Faktor wird zum Abspeichern der medikament_id missbraucht, wegen Bilanzierung
 	$ziffer      = $tp; //Feld Ziffer wird zum Abspeichern der Teilpackung / Nicht Teilpackung  missbraucht, wegen Bilanzierung
@@ -374,10 +370,6 @@ function insert_impfung($db, $typ, $menge, $id, $patient_id, $behandlung_id)
 		return null;
 	}
 	$menge = ctp($menge);
-	if (!lagerbestand_reicht($db, 'impfung', (int)$id, (float)$menge, false)) {
-		$db->free_result();
-		return null;
-	}
 	$bezeichnung     = $row[0];
 	$einzelpreis     = $row[1];
 	//Neu! Rechbezeichnung

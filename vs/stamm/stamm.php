@@ -172,8 +172,8 @@ $categoryLabels = [
                     </div>
 
                     <div v-else class="form-card">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h3>
+                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                            <h3 class="text-break">
                                 <span v-if="selected.__nichtZugeordnet">Nicht zugeordnet</span>
                                 <span v-else-if="selected.id">{{ selected.bezeichnung }}</span>
                                 <span v-else>Neuer Eintrag ({{ kopfLabel }})</span>

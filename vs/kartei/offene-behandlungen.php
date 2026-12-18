@@ -52,15 +52,15 @@ $db->close();
                 <p>Keine offenen Behandlungen vorhanden</p>
             </div>
             <div v-else class="form-card">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                     <h5 class="mb-0">{{ items.length }} Besitzer mit offenen Behandlungen</h5>
-                    <div class="stat-card" style="min-width: 180px;">
-                        <div class="stat-value">{{ gesamtsumme.toFixed(2) }} €</div>
+                    <div class="stat-card text-end">
+                        <div class="stat-value fs-5 fw-semibold text-primary">{{ gesamtsumme.toFixed(2) }} €</div>
                         <div class="stat-label">Gesamt offen</div>
                     </div>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle">
+                    <table class="table table-sm table-hover align-middle offene-liste">
                         <thead>
                             <tr>
                                 <th>Besitzer</th>
@@ -73,16 +73,16 @@ $db->close();
                         </thead>
                         <tbody>
                             <tr v-for="i in items" :key="i.besitzer_id">
-                                <td>{{ i.name }}, {{ i.vorname }}</td>
-                                <td>{{ i.wohnort }}</td>
-                                <td>{{ i.letzterbesuch }}</td>
-                                <td class="text-end">{{ i.anzahl }}</td>
-                                <td class="text-end fw-500">{{ i.offen_summe.toFixed(2) }} €</td>
+                                <td class="fw-semibold">{{ i.name }}, {{ i.vorname }}</td>
+                                <td class="offene-ort">{{ i.wohnort }}</td>
+                                <td><span class="d-sm-none">Letzter Besuch · </span>{{ i.letzterbesuch }}</td>
+                                <td class="text-end"><span class="d-sm-none">Anzahl · </span>{{ i.anzahl }}</td>
+                                <td class="text-end fw-semibold text-nowrap"><span class="d-sm-none">Offen · </span>{{ i.offen_summe.toFixed(2) }} €</td>
                                 <td class="text-end">
                                     <a class="btn btn-sm btn-outline-secondary" :href="`../kartei/karteikarte.php?besitzer_id=${i.besitzer_id}`" target="_blank" title="Karteikarte öffnen">
                                         <i class="bi bi-clipboard2-pulse"></i>
                                     </a>
-                                    <a class="btn btn-sm btn-primary" :href="`../rechnung/rechnung.php?besitzer_id=${i.besitzer_id}`" target="_blank" title="Rechnung erstellen">
+                                    <a class="btn btn-sm btn-outline-primary" :href="`../rechnung/rechnung.php?besitzer_id=${i.besitzer_id}`" target="_blank" title="Rechnung erstellen">
                                         <i class="bi bi-receipt"></i> Abrechnen
                                     </a>
                                 </td>

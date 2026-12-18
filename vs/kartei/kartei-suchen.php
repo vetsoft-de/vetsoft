@@ -46,7 +46,7 @@ $initWert = $_GET['wert'] ?? '';
     <style>
         .such-ergebnis-liste { max-height: 480px; overflow-y: auto; }
         .such-ergebnis-liste .list-group-item { cursor: pointer; }
-        .such-ergebnis-liste .list-group-item.active-keyboard { background-color: #e7f1ff; border-color: #b6d4fe; }
+        .such-ergebnis-liste .list-group-item.active-keyboard { background-color: var(--vs-selected); border-color: #6ea6a1; }
     </style>
 </head>
 <body>

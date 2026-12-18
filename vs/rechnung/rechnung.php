@@ -133,13 +133,13 @@ $fields = rechnung_fields();
                     </div>
 
                     <div v-else class="form-card">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h3>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                            <h3 class="mb-0">
                                 <span v-if="selected.id">{{ selected.rechnungnummer }}</span>
                                 <span v-else>Neue Rechnung</span>
                                 <span v-if="selected.storno_aktiv" class="badge bg-secondary ms-2">Storno</span>
                             </h3>
-                            <div class="btn-group" v-if="selected.id">
+                            <div class="d-flex flex-wrap gap-1" v-if="selected.id">
                                 <!-- Wie "Zur Karteikarte des Patienten wechseln" in
                                      der Klassik (rechnung.php, mehrfach: Angaben/
                                      Positionen/Abrechnung/Storno-Tab) - fehlte hier
@@ -249,7 +249,7 @@ $fields = rechnung_fields();
                             </div>
                         </form>
 
-                        <div v-if="selected.id && tab === 'angaben'" class="d-flex gap-2 mt-3">
+                        <div v-if="selected.id && tab === 'angaben'" class="d-flex flex-wrap gap-2 mt-3">
                             <span class="text-muted small align-self-center">Mahnungen drucken:</span>
                             <a class="btn btn-sm btn-outline-secondary" :href="'m_1_ausdruck.php?rechnung_id=' + selected.id" target="_blank">1. Mahnung</a>
                             <a class="btn btn-sm btn-outline-secondary" :href="'m_2_ausdruck.php?rechnung_id=' + selected.id" target="_blank">2. Mahnung</a>

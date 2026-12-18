@@ -75,8 +75,8 @@ $chat_user_refresh = chat_user_refresh;
             transition: transform 0.15s ease;
         }
         .vs_start26_tile:hover { transform: translateY(-2px); color: var(--vs-ink); }
-        .vs_start26_tile i { font-size: 1.3rem; color: var(--vs-accent-2); }
-        .vs_start26_tile span { font-size: 0.76rem; line-height: 1.25; color: var(--bs-secondary-color); }
+        .vs_start26_tile i { font-size: 1.4rem; color: var(--vs-accent); }
+        .vs_start26_tile span { font-size: 0.875rem; font-weight: 550; line-height: 1.35; color: var(--vs-ink); }
         .vs_start26_tile.is-new { position: relative; border-color: var(--vs-accent-2); }
         .vs_start26_verfall { border-left: 4px solid var(--bs-danger); }
         .vs_start26_verfall .vs_dash_panel_icon { color: var(--bs-danger); }

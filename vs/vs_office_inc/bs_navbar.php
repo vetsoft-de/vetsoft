@@ -81,16 +81,16 @@ echo
 '
 <link rel="stylesheet" type="text/css" href="../vs_office_inc/navbar.css?v=' . $vs_navbar_css_version . '">
 ' . $vs_lernversion_banner . '
-<nav class="row navbar navbar-expand-lg bg-secondary bg-opacity-75">
+<nav class="row navbar navbar-expand-xl vs-main-nav">
 <div class="container-fluid">
-  <!-- a class="navbar-brand" href="#">Navigation</a -->
-  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+  <a class="vs-wordmark" href="../home/start.php">Vetsoft</a>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Navigation umschalten">
     <span class="navbar-toggler-icon"></span>
   </button>
   <div class="collapse navbar-collapse" id="navbarSupportedContent">
-    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+    <ul class="navbar-nav me-auto mb-2 mb-xl-0">
       <li class="nav-item">
-        <a class="nav-link active" aria-current="page" href="../home/start.php">Start</a>
+        <a class="nav-link" href="../home/start.php">Start</a>
       </li>
       <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -343,12 +343,21 @@ echo
         onsubmit="this.krit.value = /^[0-9]+$/.test(this.wert.value.trim()) ? \'patient_name\' : \'besitzer_name\';">
       <input type="hidden" name="krit" value="besitzer_name">
       <input class="form-control me-2" type="search" name="wert" placeholder="Karteikarte suchen" aria-label="Karteikarte suchen">
-      <button class="btn btn-outline-success" type="submit">Suche</button>
+      <button class="btn btn-outline-light" type="submit">Suche</button>
     </form>
   </div>
 </div>
 </nav>
 <script>
+// Den Menüpunkt der geöffneten Seite markieren, auch in Untermenüs.
+(() => {
+    const nav = document.querySelector(".vs-main-nav");
+    const path = location.pathname.replace("/kartei/karteikarte.php", "/kartei/kartei-suchen.php");
+    const current = Array.from(nav.querySelectorAll(".navbar-nav a[href]"))
+        .find(link => !link.hash && link.getAttribute("href") !== "#" && link.pathname === path);
+    current?.closest(".nav-item")?.querySelector(".nav-link")?.classList.add("active");
+})();
+
 // Zaehler offener Notdienst-Tablet-Anmeldungen (kartei/aufnahme-eingang.php)
 // am Menuepunkt "Karteikarte" - damit neue Anmeldungen auch auffallen, wenn
 // die Eingangsseite gerade nicht offen ist.

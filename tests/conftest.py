@@ -102,6 +102,25 @@ def api_umsatz(http_session_umsatz):
     return Api(http_session_umsatz)
 
 
+@pytest.fixture(scope="session")
+def pruefe_tse_id(api_umsatz):
+    """Prüft Signaturen gegen die Konfiguration, unabhängig vom Buchungsergebnis."""
+    code, eintraege = api_umsatz.get("admin", "admin-api.php?action=config/list&menu_class=System:Allgemein")
+    assert code == 200
+    ids = {v["var_name"]: bool(v["var_value"]) for v in eintraege
+           if v["var_name"] in ("tse_id", "client_id")}
+    assert len(ids) == 2, "TSE-Konfiguration unvollständig"
+    assert ids["tse_id"] == ids["client_id"], "TSE nur teilweise eingerichtet"
+
+    def pruefen(transaction_id):
+        if ids["tse_id"]:
+            assert transaction_id, "TSE-Transaktion fehlt"
+        else:
+            assert transaction_id is None, "Unerwartete Transaktion ohne TSE"
+
+    return pruefen
+
+
 @pytest.fixture
 def scratch_besitzer(api):
     """Legt einen Test-Besitzer an (kartei-api.php) und loescht ihn

@@ -577,6 +577,8 @@ def test_umwidmung_pro_position_ohne_lagerzugang(
                     dict(doc, gewicht=-1), dict(doc, beleg_text="x"*1001)]:
         code, result = api.post_json("kartei", base+"all-confirm", dict(payload, umwidmung=invalid))
         assert code == 422, result
+    code, result = api.get("kartei", base + f"list&behandlung_id={beh}")
+    assert code == 200 and result["items"] == [], result
     # Zwei Buchungen ohne Zugang, auch bei bereits negativem Bestand.
     for grund in ["erster Fall", "zweiter Fall"]:
         code, result = api.post_json("kartei", base+"all-confirm",
@@ -593,6 +595,12 @@ def test_umwidmung_pro_position_ohne_lagerzugang(
         assert "Rechnung" not in (p.get("rechbezeichnung") or "")
     code, result = api.post_json("kartei", f"karteikarte-api.php?action=behandlung/copy/{beh}", {})
     assert code == 422 and "Humanarzneimittel" in result["error"], result
+    # Über den Positionseditor darf die Dokumentation nicht umgangen werden.
+    pid = pos[1]["id"]
+    code, item = api.get("kartei", base + f"get/{pid}")
+    assert code == 200, item
+    code, result = api.put_json("kartei", base + f"update/{pid}", dict(item, typ="L"))
+    assert code == 422 and "dokumentierten Position" in result["error"], result
     code, result = api.delete("kartei", base+f"delete/{pos[0]['id']}")
     assert code == 200, result
     _, result = api.get("kartei", base+f"list&behandlung_id={beh}")

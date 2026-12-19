@@ -262,3 +262,19 @@ def pytest_configure(config):
     # anlegen (nicht Teil des normalen Laufs, bewusst nicht per Default-Filter
     # ausgeschlossen - siehe README, wie/wann diese Tests laufen sollen).
     config.addinivalue_line("markers", "scilvip_live_share: schreibt kurzzeitig auf die echte scil-vIP-Netzwerkfreigabe")
+
+
+@pytest.fixture
+def dsfinvk_kasse(api):
+    """Der Anfangsbestand gehört zum Folgetag. Der erste Tag braucht einen eigenen Beleg."""
+    assert DB_NAME == "demo"
+    try:
+        code, data = api.post_json("tools", "kassenbewegung-api.php?action=bewegung/create", {
+            "datum": "2026-01-01", "bewegungsart": "Privateinlage",
+            "betrag": 1, "beschreibung": "AUTOTEST_DSFinVK",
+        })
+        assert code == 201, data
+        yield
+    finally:
+        api.delete("tools", "kasse-api.php?action=kasse/test_cleanup")
+        api.delete("tools", "kassenbewegung-api.php?action=bewegung/test_cleanup")

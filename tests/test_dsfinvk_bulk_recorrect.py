@@ -4,13 +4,6 @@ DSFinV-K-Plans): vs/tools/dsfinvk-api.php, Aktion
 "export/bulk_recorrect". Rufen tatsaechlich die Fiskaly-DSFinV-K-**Sandbox**
 auf (kein Mock).
 """
-import pytest
-
-
-@pytest.fixture
-def kasse_cleanup(api):
-    yield
-    api.delete("tools", "kasse-api.php?action=kasse/test_cleanup")
 
 
 def _tagesabschluss_erzeugen(api, api_umsatz, datum, ist, bemerkung):
@@ -28,7 +21,7 @@ def _tagesabschluss_erzeugen(api, api_umsatz, datum, ist, bemerkung):
     return kasse_id, data["dsfinvk_closing_id"]
 
 
-def test_bulk_recorrect_ersetzt_closing_ids_im_zeitraum(api, api_umsatz, kasse_cleanup):
+def test_bulk_recorrect_ersetzt_closing_ids_im_zeitraum(api, api_umsatz, dsfinvk_kasse):
     kasse_id_1, closing_id_1 = _tagesabschluss_erzeugen(api, api_umsatz, "2026-03-01", 10, "AUTOTEST_Bulk1")
     kasse_id_2, closing_id_2 = _tagesabschluss_erzeugen(api, api_umsatz, "2026-03-02", 12, "AUTOTEST_Bulk2")
 
@@ -47,7 +40,7 @@ def test_bulk_recorrect_ersetzt_closing_ids_im_zeitraum(api, api_umsatz, kasse_c
     assert item2["dsfinvk_closing_id"] != closing_id_2
 
 
-def test_bulk_recorrect_klammert_zeitraum_auf_vorhandene_daten(api, api_umsatz, kasse_cleanup):
+def test_bulk_recorrect_klammert_zeitraum_auf_vorhandene_daten(api, api_umsatz, dsfinvk_kasse):
     _tagesabschluss_erzeugen(api, api_umsatz, "2026-03-10", 5, "AUTOTEST_Bulk3")
 
     # Angefragter Start liegt weit vor jedem vorhandenen Testdatensatz -

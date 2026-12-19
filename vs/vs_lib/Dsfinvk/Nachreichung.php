@@ -151,6 +151,17 @@ final class Nachreichung
     {
         $bericht = ['geloescht' => 0, 'eingereicht' => 0, 'ohne_belege' => 0, 'fehler' => null];
         $abschluesse = $this->abschluesse($abDatum);
+        // Ein bereits gemeldeter Tag darf beim Neuaufbau nicht ersatzlos
+        // verschwinden, z.B. wenn nur Belege eines früheren Clients vorliegen.
+        foreach ($abschluesse as [$kasseId, $datum, $zeit, $closingId]) {
+            if ($closingId === null) continue;
+            [$von, $bis] = $this->builder->fensterFuer($zeit, $datum);
+            [$ersatz, $fehler] = $this->builder->bauen($kasseId, $von, $bis, $datum, $this->client->clientId());
+            if ($ersatz === null) {
+                $bericht['fehler'] = "Kein Ersatz für Kassenabschluss $kasseId ($datum): $fehler Nichts geändert.";
+                return $bericht;
+            }
+        }
         // Loeschen: alle eingereichten ab dem Datum, inkl. stornierter/unvollstaendiger, neuester zuerst
         $loeschen = array_merge(array_filter($abschluesse, fn($a) => $a[3] !== null), $this->zurueckzuziehen($abDatum));
         usort($loeschen, fn($a, $b) => $b[2] <=> $a[2]);

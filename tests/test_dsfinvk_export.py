@@ -9,13 +9,6 @@ einen Export aus, pollt auf COMPLETED und prueft den Download.
 """
 import time
 
-import pytest
-
-
-@pytest.fixture
-def kasse_cleanup(api):
-    yield
-    api.delete("tools", "kasse-api.php?action=kasse/test_cleanup")
 
 
 def _tagesabschluss_erzeugen(api, api_umsatz, datum, ist, bemerkung):
@@ -33,7 +26,7 @@ def _tagesabschluss_erzeugen(api, api_umsatz, datum, ist, bemerkung):
     return kasse_id
 
 
-def test_export_fuer_zeitraum_mit_abschluss_liefert_download(api, api_umsatz, kasse_cleanup):
+def test_export_fuer_zeitraum_mit_abschluss_liefert_download(api, api_umsatz, dsfinvk_kasse):
     _tagesabschluss_erzeugen(api, api_umsatz, "2026-02-01", 10, "AUTOTEST_DsfinvkExport1")
 
     # Fiskaly braucht nach dem Einreichen eines cash_point_closing (state

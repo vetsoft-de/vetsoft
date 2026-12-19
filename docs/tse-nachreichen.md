@@ -33,16 +33,12 @@ etwas in der Übermittlung an Fiskaly.
 > einzeln (Positionen, Kunde, Mitarbeiter, Zahlart Bar/EC-Karte). Sie
 > bleiben deshalb bestehen und werden nie ersetzt.
 
-**Was passiert:** Nachgereicht werden nur Tage, für die es bei Fiskaly noch
-keinen Abschluss gibt, jeder Tag mit seinem ursprünglichen Datum. Abschlüsse
-der früheren Oberfläche werden nie ersetzt: Das Nachreichprogramm prüft das
-vorher und bricht ab, ohne etwas zu ändern.
-
-Dabei wird ein Fehler mit behoben: Der allererste Tagesabschluss der neuen
-Oberfläche hat versehentlich alle Belege seit Beginn enthalten
-statt nur die seines Tages. Er wird bei Fiskaly ersetzt. Fiskaly löscht
-dabei nichts endgültig: Alte Einreichungen bleiben als „gelöscht“ markiert
-nachvollziehbar.
+**Vor dem Start** die Zuordnung zum Kassen-Client prüfen. Eine fehlende
+lokale ID allein belegt keine fehlende Übermittlung. Der Neuaufbau ersetzt
+bereits eingereichte Abschlüsse im gewählten Zeitraum. Bei erkannten
+Altabschlüssen mit Einzelaufzeichnungen, abweichendem Kassen-Client oder
+fehlendem Ersatz für einen gültigen gemeldeten Abschluss stoppt er vor
+dem ersten Löschen. Ältere Zeiträume mit eigenem Client separat prüfen.
 
 **Stornierte Tagesabschlüsse:** Wurde ein Tagesabschluss nach dem
 Einreichen storniert und neu gemacht, stecken seine Belege im nächsten
@@ -214,3 +210,26 @@ wird nur angezeigt, nichts geändert.
    Ohne `--ausfuehren` nur Vorschau; `--jahre=2021-2026` schränkt ein.
 7. Die Ausgaben der Schritte 2 bis 5 aufheben; daraus stammen die Zahlen
    für den Vermerk.
+
+
+## Prüfung eines früheren Kassen-Clients
+
+Im PHP-Container unter `/var/www/html/vs/fisk_cli_v2` zuerst
+`php client_pruefen.php --db=neu` aufrufen. Das Werkzeug ermittelt
+TSS, Client, Zeitraum und Umgebung aus den abgeschlossenen Vorgängen.
+Mit `--client=UUID --details` für die ausgewählte Kennung eine lokale
+Vorschau der Abschlüsse ohne Einreichungs-ID erstellen. Das verändert
+weder den konfigurierten Client noch die Datenbank.
+
+Nur im zugehörigen Fiskaly-Konto mit passendem Schlüssel zusätzlich
+`--online` verwenden. Das Werkzeug prüft nach der Anmeldung per GET
+den Client, den DSFinV-K-Kasseneintrag und die Abschlussliste. Bei
+abweichender Umgebung oder Zuordnung bricht es ab. HTTP 404 kann auch
+auf ein falsches Konto hinweisen. Bei Treffern die Export-IDs, Daten
+und Status mit den Originalunterlagen abgleichen. Eine abweichende
+Export-ID schließt eine vorhandene Meldung nicht aus.
+
+Der normale Neuaufbau verwendet den aktuellen Client. Für frühere
+Clients keine IDs in der laufenden Kasse austauschen und keinen
+Neuaufbau über einen Clientwechsel starten. Ohne bestätigten Abgleich
+bleiben die alten Tage unverändert.

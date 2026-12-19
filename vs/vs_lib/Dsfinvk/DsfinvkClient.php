@@ -97,7 +97,11 @@ final class DsfinvkClient
         if ($code !== 200) {
             return [false, 'DSFinV-K-Abfrage fehlgeschlagen (HTTP ' . $code . '): ' . $raw];
         }
-        return [($data['metadata'] ?? null) === ['a' => 'b'], null];
+        if (($data['client_id'] ?? '') !== $this->clientId || $this->clientId === ''
+            || ($data['closing_id'] ?? '') !== $closingId) {
+            return [false, 'Abschluss oder Kassen-Client stimmt nicht überein. Kein Löschen möglich.'];
+        }
+        return [($data['metadata']['a'] ?? null) === 'b', null];
     }
 
     /**

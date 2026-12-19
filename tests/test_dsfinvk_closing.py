@@ -12,16 +12,9 @@ DSFinV-K-Testeinreichung in der Sandbox mit auf, siehe dortigen Code).
 Kein Parallelisieren dieser Datei mit anderen Kasse-Tests (kasse_soll()
 haengt sequenziell vom jeweils letzten Tagesabschluss ab).
 """
-import pytest
 
 
-@pytest.fixture
-def kasse_cleanup(api):
-    yield
-    api.delete("tools", "kasse-api.php?action=kasse/test_cleanup")
-
-
-def test_tse_abschluss_erzeugt_dsfinvk_closing_id(api, api_umsatz, kasse_cleanup):
+def test_tse_abschluss_erzeugt_dsfinvk_closing_id(api, api_umsatz, dsfinvk_kasse):
     code, data = api.post_json("tools", "kasse-api.php?action=kasse/create", {
         "datum": "2026-01-09", "ist": 25, "bemerkung": "AUTOTEST_Dsfinvk1",
     })
@@ -50,7 +43,7 @@ def test_tse_abschluss_erzeugt_dsfinvk_closing_id(api, api_umsatz, kasse_cleanup
     assert any(e["export_id"] == data["dsfinvk_export_id"] for e in exports)
 
 
-def test_zwei_abschluesse_erzeugen_unterschiedliche_closing_ids(api, api_umsatz, kasse_cleanup):
+def test_zwei_abschluesse_erzeugen_unterschiedliche_closing_ids(api, api_umsatz, dsfinvk_kasse):
     code, data = api.post_json("tools", "kasse-api.php?action=kasse/create", {
         "datum": "2026-01-10", "ist": 30, "bemerkung": "AUTOTEST_Dsfinvk2a",
     })
@@ -79,7 +72,7 @@ def test_zwei_abschluesse_erzeugen_unterschiedliche_closing_ids(api, api_umsatz,
     assert data2["dsfinvk_closing_id"] != data1["dsfinvk_closing_id"]
 
 
-def test_dsfinvk_retry_lehnt_bereits_eingereichten_abschluss_ab(api, api_umsatz, kasse_cleanup):
+def test_dsfinvk_retry_lehnt_bereits_eingereichten_abschluss_ab(api, api_umsatz, dsfinvk_kasse):
     code, data = api.post_json("tools", "kasse-api.php?action=kasse/create", {
         "datum": "2026-01-12", "ist": 15, "bemerkung": "AUTOTEST_Dsfinvk3",
     })
@@ -95,7 +88,7 @@ def test_dsfinvk_retry_lehnt_bereits_eingereichten_abschluss_ab(api, api_umsatz,
     assert code == 422, retry
 
 
-def test_dsfinvk_retry_lehnt_nicht_abgeschlossenen_tagesabschluss_ab(api, api_umsatz, kasse_cleanup):
+def test_dsfinvk_retry_lehnt_nicht_abgeschlossenen_tagesabschluss_ab(api, api_umsatz, dsfinvk_kasse):
     code, data = api.post_json("tools", "kasse-api.php?action=kasse/create", {
         "datum": "2026-01-13", "ist": 5, "bemerkung": "AUTOTEST_Dsfinvk4",
     })
@@ -105,7 +98,7 @@ def test_dsfinvk_retry_lehnt_nicht_abgeschlossenen_tagesabschluss_ab(api, api_um
     assert code == 422, retry
 
 
-def test_dsfinvk_retry_ohne_can_view_umsatz_wird_abgelehnt(api, kasse_cleanup):
+def test_dsfinvk_retry_ohne_can_view_umsatz_wird_abgelehnt(api, dsfinvk_kasse):
     code, data = api.post_json("tools", "kasse-api.php?action=kasse/create", {
         "datum": "2026-01-14", "ist": 5, "bemerkung": "AUTOTEST_Dsfinvk5",
     })

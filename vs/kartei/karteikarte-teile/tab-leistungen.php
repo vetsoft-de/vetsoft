@@ -71,29 +71,36 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                                     <a href="../hilfe/handbuch.html#humanarzneimittel-kaskade"
                                                        target="_blank" class="alert-link">Dokumentation öffnen</a>
                                                 </div>
-                                                <form v-if="humanUmwidmungForm" @submit.prevent="confirmHumanUmwidmung" class="border rounded-3 p-3 mt-2 bg-body">
-                                                    <h5 class="text-primary">Umwidmung dokumentieren</h5>
-                                                    <p class="text-muted">Mit * gekennzeichnete Angaben sind erforderlich.</p>
+                                                <form v-if="humanUmwidmungForm" @submit.prevent="confirmHumanUmwidmung" @keydown.enter.window="onHumanUmwidmungEnter" class="border rounded-3 p-3 mt-2 bg-body">
+                                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                                        <h5 class="text-primary mb-0">Umwidmung dokumentieren</h5>
+                                                        <div class="d-flex gap-2 flex-shrink-0">
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                                    @click="cancelHumanUmwidmung">Abbrechen</button>
+                                                            <button type="submit" class="btn btn-sm btn-primary" :disabled="allConfirming">Okay</button>
+                                                        </div>
+                                                    </div>
+                                                    <p class="text-muted small mb-2">Die Angaben sind vorausgefüllt und können angepasst oder leer gelassen werden.</p>
                                                     <div class="mb-2">
                                                         <label for="umw-indikation" class="form-label mb-1">Indikation *</label>
                                                         <input type="text" class="form-control form-control-sm"
-                                                               id="umw-indikation" v-model="humanUmwidmungForm.indikation" maxlength="500" required>
+                                                               id="umw-indikation" v-model="humanUmwidmungForm.indikation" maxlength="500">
                                                     </div>
                                                     <div class="mb-2">
                                                         <label for="umw-begruendung" class="form-label mb-1">Tierärztliche Begründung *</label>
                                                         <textarea class="form-control form-control-sm" rows="3"
-                                                                  id="umw-begruendung" v-model="humanUmwidmungForm.begruendung" maxlength="2000" required></textarea>
+                                                                  id="umw-begruendung" v-model="humanUmwidmungForm.begruendung" maxlength="2000"></textarea>
                                                     </div>
                                                     <div class="row g-2 mb-2">
                                                         <div class="col-md-6">
                                                             <label for="umw-grundlage" class="form-label mb-1">Grundlage *</label>
-                                                            <input type="text" class="form-control form-control-sm"
-                                                                   id="umw-grundlage" v-model="humanUmwidmungForm.grundlage" maxlength="1000" required>
+                                                            <textarea class="form-control form-control-sm" rows="2"
+                                                                      id="umw-grundlage" v-model="humanUmwidmungForm.grundlage" maxlength="1000"></textarea>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <label for="umw-pruefdatum" class="form-label mb-1">Prüfdatum *</label>
                                                             <input type="date" class="form-control form-control-sm"
-                                                                   id="umw-pruefdatum" v-model="humanUmwidmungForm.pruefdatum" required>
+                                                                   id="umw-pruefdatum" v-model="humanUmwidmungForm.pruefdatum">
                                                         </div>
                                                     </div>
                                                     <div class="row g-2 mb-2">
@@ -131,13 +138,6 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                                         <textarea class="form-control form-control-sm" rows="2"
                                                                   maxlength="1000" id="umw-beleg_text" v-model="humanUmwidmungForm.beleg_text"
                                                                   placeholder="Leer lassen, wenn kein Hinweis auf dem Beleg stehen soll"></textarea>
-                                                    </div>
-                                                    <div class="d-flex gap-2 justify-content-end">
-                                                        <button type="button" class="btn btn-sm btn-outline-secondary"
-                                                                @click="cancelHumanUmwidmung">Abbrechen</button>
-                                                        <button type="submit" class="btn btn-sm btn-primary" :disabled="allConfirming">
-                                                            Speichern und übernehmen
-                                                        </button>
                                                     </div>
                                                 </form>
                                                 <div v-if="allPreview.preis_brutto !== null">

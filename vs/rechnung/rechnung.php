@@ -437,7 +437,7 @@ $fields = rechnung_fields();
             data() {
                 return {
                     von: '', bis: '', suche: '', seite: 1, weitere: false, listenAnfrage: 0, suchTimer: null,
-                    grund: '', vorschau: false, layout: 'rech_ausdruck.php',
+                    grund: '', vorschau: false, layout: 'rech_ausdruck_ai.php',
                     fields: FIELDS,
                     perms: PERMS,
                     lookups: {},

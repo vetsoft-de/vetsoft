@@ -19,15 +19,31 @@ function validiere_umwidmung($werte)
         if (array_key_exists($feld, $werte)) $werte[$feld] = trim($text);
     }
     foreach (['indikation', 'begruendung', 'grundlage', 'pruefdatum'] as $feld) {
-        if (($werte[$feld] ?? '') === '') api_fail(422, 'Indikation, Begründung, Grundlage und Prüfdatum sind erforderlich.');
+        $werte[$feld] = trim((string)($werte[$feld] ?? ''));
     }
+    // Alle Angaben sind optionale Vorschläge; mit Okay darf auch ein leerer
+    // Dokumentationssatz gespeichert werden.
     $datum = $werte['pruefdatum'];
-    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $m) || !checkdate($m[2], $m[3], $m[1])) {
+    if ($datum !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $m) || !checkdate($m[2], $m[3], $m[1]))) {
         api_fail(422, 'Ungültiges Prüfdatum.');
     }
     $kg = $werte['gewicht'] ?? '';
     if ($kg !== '' && (!is_numeric($kg) || $kg <= 0 || $kg > 99999.999)) api_fail(422, 'Ungültiges Gewicht.');
     return $werte;
+}
+
+function umwidmung_signatur($db, $userId)
+{
+    $db->query_params("SELECT anrede, vorname, name FROM vs_user WHERE user_id=$1", [(int)$userId]);
+    $row = $db->fetch_row();
+    $db->free_result();
+    if (!$row) return '';
+    $name = trim(implode(' ', array_filter([
+        trim((string)$row[1]), trim((string)$row[2]),
+    ], static fn($teil) => $teil !== '')));
+    if ($name === '') return '';
+    $beruf = $row[0] === 'Frau' ? 'Tierärztin' : ($row[0] === 'Herr' ? 'Tierarzt' : '');
+    return $beruf === '' ? $name : $name . ' - ' . $beruf;
 }
 
 // Sperr-Pruefung fuer einzelne Leistungspositionen - strenger als
@@ -223,6 +239,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
         'bezeichnung' => '', 'preis_brutto' => null, 'mwst_pct' => null, 'faktor' => null,
         'faktor_hinweis' => null, 'warnhinweis' => null, 'dosierung' => null, 'memo' => null,
         'positionen' => null, 'humanarzneimittel' => false, 'apothekenliste_text' => '',
+        'umwidmung_grundlage' => defined('umwidmung_grundlage') ? umwidmung_grundlage : 'Erklärung: Verschreibung gem. Art. 112 VO (EU) 2019/6 (Umwidmung)',
         'medikament' => null, 'wirkstoff' => '',
     ];
 

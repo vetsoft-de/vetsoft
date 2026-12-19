@@ -135,6 +135,7 @@ HTML;
     ensure_umwidmung_schema($db);
     $preview = build_all_preview($db, $itemTyp, $tp, $itemId, $menge, $faktor);
     if ($preview === null) api_fail(404, 'Eintrag nicht gefunden');
+    $preview['umwidmung_unterschrift'] = umwidmung_signatur($db, $perm['user_id']);
     echo json_encode($preview, JSON_UNESCAPED_UNICODE);
 } elseif ($method === 'POST' && $action === 'all-confirm') {
     if (!$perm['can_insert']) api_fail(403, 'Keine Berechtigung zum Anlegen');
@@ -176,6 +177,10 @@ HTML;
     }
     if ($humanArznei) {
         $umwidmung = validiere_umwidmung($data['umwidmung'] ?? null);
+        $signaturText = umwidmung_signatur($db, $user_id);
+        if ($signaturText !== '' && !str_ends_with($umwidmung['grundlage'], $signaturText)) {
+            $umwidmung['grundlage'] = trim($umwidmung['grundlage']) . "\n\n" . $signaturText;
+        }
         $db->query_params("SELECT p.tierart, COALESCE(NULLIF(b.pat_gewicht,0), p.gewicht)
             FROM vs_behandlung b JOIN vs_patient p ON p.patient_id=b.patient_id
             WHERE b.behandlung_id=$1 AND p.patient_id=$2", [$behandlungId, $patientId]);
@@ -203,8 +208,11 @@ HTML;
             "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
             [
                 $positionId, $patientId, $behandlungId, $itemId,
-                $umwidmung['indikation'], $umwidmung['begruendung'], $umwidmung['tierart'] ?? $tierart,
-                $gewicht, $umwidmung['grundlage'], $umwidmung['pruefdatum'],
+                $umwidmung['indikation'] !== '' ? $umwidmung['indikation'] : null,
+                $umwidmung['begruendung'] !== '' ? $umwidmung['begruendung'] : null,
+                $umwidmung['tierart'] ?? $tierart,
+                $gewicht, $umwidmung['grundlage'] !== '' ? $umwidmung['grundlage'] : null,
+                $umwidmung['pruefdatum'] !== '' ? $umwidmung['pruefdatum'] : null,
                 $umwidmung['apothekenliste_text'] ?? $art[2], $umwidmung['rechnung_text'] ?? '',
                 $umwidmung['beleg_text'] ?? '', $umwidmung['wartezeit'] ?? '', $user_id,
             ]

@@ -213,14 +213,17 @@ const KarteiLeistungenMixin = {
                 this.humanUmwidmungItem = item;
                 this.humanUmwidmungForm = {
                     indikation: this.selectedBehandlung?.diagnose || '',
-                    begruendung: '',
+                    begruendung: this.allPreview?.apothekenliste_text || '',
                     tierart: this.patient?.tierart || '',
                     gewicht: this.selectedBehandlung?.pat_gewicht || this.patient?.gewicht || '',
-                    grundlage: '',
+                    grundlage: [
+                        this.allPreview?.umwidmung_grundlage || 'Erklärung: Verschreibung gem. Art. 112 VO (EU) 2019/6 (Umwidmung)',
+                        this.allPreview?.umwidmung_unterschrift || '',
+                    ].filter(Boolean).join('\n\n'),
                     pruefdatum: new Date().toLocaleDateString('sv-SE'),
                     apothekenliste_text: this.allPreview?.apothekenliste_text || '',
-                    rechnung_text: '',
-                    beleg_text: '',
+                    rechnung_text: this.allPreview?.apothekenliste_text || '',
+                    beleg_text: this.allPreview?.apothekenliste_text || '',
                     wartezeit: '',
                 };
                 return;
@@ -230,6 +233,12 @@ const KarteiLeistungenMixin = {
         cancelHumanUmwidmung() {
             this.humanUmwidmungForm = null;
             this.humanUmwidmungItem = null;
+        },
+        onHumanUmwidmungEnter(event) {
+            // In mehrzeiligen Feldern bleibt Enter ein Zeilenumbruch.
+            if (event.target.tagName === 'TEXTAREA' || event.isComposing) return;
+            event.preventDefault();
+            this.confirmHumanUmwidmung();
         },
         async confirmHumanUmwidmung() {
             if (!this.humanUmwidmungItem || this.allConfirming) return;

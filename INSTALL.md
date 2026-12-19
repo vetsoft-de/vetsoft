@@ -8,9 +8,12 @@ selbst muss außer Docker nichts installiert werden, und nichts am
 System wird verbogen.
 
 Ohne Docker gibt es zwei Setup-Skripte (Linux und Windows, siehe
-[Ohne Docker](#ohne-docker-setup-skripte)). Sie sind gut zum schnellen
-Ausprobieren oder für einen einzelnen Windows-Rechner, decken aber
-Härtung und Betrieb nicht im selben Umfang ab.
+[Ohne Docker](#ohne-docker-setup-skripte)). Sie sind für Lern- und
+Testinstallationen gedacht und decken Härtung und Betrieb nicht im selben
+Umfang ab. Das Windows-Skript richtet ausschließlich die Lernversion mit
+Beispieldaten ein, nicht eine Praxisdatenbank. Für Windows-Betrieb mit
+Praxisdaten ist Docker unter WSL2 beschrieben; für den produktiven Einsatz
+wird ein Linux-Server mit Docker empfohlen.
 
 ## Docker unter Linux (empfohlen)
 
@@ -51,12 +54,16 @@ Danach: [http://localhost:8080/home/login_form.php](http://localhost:8080/home/l
 Login `vetsoft` / `vetsoft` (Lernversion mit Beispieldaten, siehe
 `vs/beispiele.dmp`). Von dort aus richtet man auch die eigene Praxis ein.
 
-**Für den Praxisbetrieb vor dem ersten Start:** in der `.env` eine
+**Für den Praxisbetrieb vor dem ersten Start:** `.env` anlegen und eine
 eingeschränkte Datenbank-Rolle setzen (`VS_DB_USER=vs_app`,
-`VS_DB_PASSWORD=<openssl rand -hex 16>`) und
-`POSTGRES_PRAXIS_PASSWORD` auf ein eigenes Passwort ändern. Am
-einfachsten: `cp .env.example .env`, Werte eintragen, dann erst
-`./install-linux.sh`. Sicherung und HTTPS siehe
+`VS_DB_PASSWORD=<openssl rand -hex 16>`). Außerdem
+`POSTGRES_PRAXIS_PASSWORD` durch ein eigenes Passwort ersetzen. Für eine
+neue Installation werden Rolle und Schema beim ersten Aufbau der leeren
+Datenbank angelegt. Am einfachsten: `cp .env.example .env`, Werte
+eintragen, dann erst `./install-linux.sh`. Bei einer bereits
+initialisierten Datenbank ändert eine Änderung in `.env` das gespeicherte
+PostgreSQL-Passwort nicht; das bestehende Konto muss separat in Postgres
+geändert werden. Sicherung und HTTPS siehe
 [Härtung und Sicherung](#härtung-und-sicherung).
 
 Ohne Git geht es auch: [aktuellen Stand als ZIP herunterladen](https://github.com/vetsoft-de/vetsoft/archive/refs/heads/main.zip),

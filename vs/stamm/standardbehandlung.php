@@ -55,7 +55,7 @@ $katalog = standard_katalog_tabellen();
                         <i class="bi bi-search"></i>
                         <input type="text" class="form-control" placeholder="Suchen (Bezeichnung, Kürzel)..." v-model="searchQuery">
                     </div>
-                    <button v-if="perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
+                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neue Standardbehandlung
                     </button>
 
@@ -176,7 +176,7 @@ $katalog = standard_katalog_tabellen();
                                     </div>
                                 </div>
                                 <div class="col-md-1">
-                                    <button type="button" class="btn btn-success w-100" :disabled="!posGewaehlt || posAdding" @click="addPosition">
+                                    <button type="button" class="btn btn-primary w-100" :disabled="!posGewaehlt || posAdding" @click="addPosition">
                                         <i class="bi bi-plus-lg"></i>
                                     </button>
                                 </div>
@@ -338,7 +338,7 @@ $katalog = standard_katalog_tabellen();
                     this.positionen = [];
                 },
                 async deleteItem() {
-                    if (!confirm(`"${this.selected.bezeichnung}" wirklich löschen?`)) return;
+                    if (!await this.confirmText(`"${this.selected.bezeichnung}" wirklich löschen?`, 'Löschen')) return;
                     try {
                         const res = await this.apiFetch(`./standardbehandlung-api.php?action=standard/delete/${this.selected.id}`, { method: 'DELETE' });
                         const result = await res.json();
@@ -482,7 +482,7 @@ $katalog = standard_katalog_tabellen();
                     }
                 },
                 async deletePosition(id) {
-                    if (!confirm('Diese Position wirklich entfernen?')) return;
+                    if (!await this.confirmText('Diese Position wirklich entfernen?', 'Entfernen')) return;
                     try {
                         const res = await this.apiFetch(`./standardbehandlung-api.php?action=stapos/delete/${id}`, { method: 'DELETE' });
                         const result = await res.json();

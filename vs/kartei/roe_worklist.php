@@ -187,7 +187,7 @@ $db->close();
                     }
                 },
                 async deleteItem() {
-                    if (!confirm('Diesen Auftrag wirklich aus der Worklist löschen?')) return;
+                    if (!await this.confirmText('Diesen Auftrag wirklich aus der Worklist löschen?', 'Löschen')) return;
                     try {
                         const res = await this.apiFetch(`./roe_worklist-api.php?action=roe_worklist/delete/${this.selected.id}`, { method: 'DELETE' });
                         const data = await res.json();

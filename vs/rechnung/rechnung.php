@@ -104,7 +104,7 @@ $fields = rechnung_fields();
                             <button v-if="von || bis" class="btn btn-link btn-sm px-0 pb-0" @click="von = bis = ''">Zeitraum zurücksetzen</button>
                         </fieldset>
                     </div>
-                    <button v-if="besitzerId && perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
+                    <button v-if="besitzerId && perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neue Rechnung
                     </button>
 

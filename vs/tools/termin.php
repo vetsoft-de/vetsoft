@@ -99,7 +99,7 @@ $db->close();
                 <button v-if="perms.can_insert" type="button" class="btn btn-sm btn-outline-secondary ms-auto" @click="newAbwesenheit">
                     <i class="bi bi-airplane"></i> Abwesenheit eintragen
                 </button>
-                <button v-if="perms.can_insert" type="button" class="btn btn-sm btn-success" @click="newItem({ datum: anchorDate, start_zeit: '09:00', ta: '' })">
+                <button v-if="perms.can_insert" type="button" class="btn btn-sm btn-primary" @click="newItem({ datum: anchorDate, start_zeit: '09:00', ta: '' })">
                     <i class="bi bi-plus-circle"></i> Neuer Termin
                 </button>
             </div>
@@ -416,7 +416,7 @@ $db->close();
                 // anlegbar - dieser Schnellweg spart bei der Terminerfassung
                 // den Umweg, analog zu createMedTyp() in stamm.php.
                 async createTerminart() {
-                    const bezeichnung = window.prompt('Bezeichnung der neuen Terminart:');
+                    const bezeichnung = await this.promptText('Neue Terminart');
                     if (!bezeichnung || !bezeichnung.trim()) return;
                     try {
                         const res = await this.apiFetch('../stamm/zentral-api.php?action=terminart/create', {

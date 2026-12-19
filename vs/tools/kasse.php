@@ -51,7 +51,7 @@ $db->close();
 
             <div class="row g-4">
                 <div class="col-lg-4">
-                    <button v-if="perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
+                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neue Kassenabrechnung
                     </button>
 
@@ -269,7 +269,7 @@ $db->close();
                 },
                 async stornoItem() {
                     if (!this.selected || !this.selected.id) return;
-                    if (!confirm('Diese Kassenabrechnung wirklich stornieren?')) return;
+                    if (!await this.confirmText('Diese Kassenabrechnung wirklich stornieren?', 'Stornieren')) return;
                     try {
                         const res = await this.apiFetch(`./kasse-api.php?action=kasse/storno/${this.selected.id}`, { method: 'POST' });
                         const data = await res.json();

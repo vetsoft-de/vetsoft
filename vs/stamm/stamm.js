@@ -398,7 +398,7 @@ createApp({
             this.praeparatTreffer = [];
         },
         async createMedTyp() {
-            const bezeichnung = window.prompt('Bezeichnung des neuen Präparats:');
+            const bezeichnung = await this.promptText('Neues Präparat');
             if (!bezeichnung || !bezeichnung.trim()) return;
             try {
                 const res = await this.apiFetch('./zentral-api.php?action=med_typ/create', {
@@ -553,7 +553,7 @@ createApp({
         async deleteMedikament(m) {
             await this.ladeMedikamentReferenzen([m.id]);
             const warnung = `Abgabeeinheit "${m.bezeichnung || ('ID ' + m.id)}" wirklich löschen?${this.referenzHinweis(m.id)}`;
-            if (!confirm(warnung)) return;
+            if (!await this.confirmText(warnung, 'Löschen')) return;
             try {
                 const res = await this.apiFetch(`./zentral-api.php?action=medikament/delete/${m.id}`, { method: 'DELETE' });
                 const result = await res.json();
@@ -626,7 +626,7 @@ createApp({
                       kinder.map(k => `- ${k.bezeichnung || ('(ohne Bezeichnung, ID ' + k.id + ')')}${this.referenzHinweis(k.id)}`).join('\n') +
                       `\n\nFortfahren?`
                     : `"${this.selected.bezeichnung}" wirklich löschen?`;
-                if (!confirm(warnung)) return;
+                if (!await this.confirmText(warnung, 'Löschen')) return;
 
                 this.saving = true;
                 try {
@@ -643,7 +643,7 @@ createApp({
                 return;
             }
 
-            if (!confirm('Diesen Eintrag wirklich löschen?')) return;
+            if (!await this.confirmText('Diesen Eintrag wirklich löschen?', 'Löschen')) return;
 
             this.saving = true;
             try {
@@ -675,10 +675,10 @@ createApp({
                     const refs = kinder.reduce((s, k) => s + this.referenzSumme(k.id), 0);
                     return `- ${p.bezeichnung} (${kinder.length} Abgabeeinheit(en)${refs ? ', ' + refs + ' Referenz(en) betroffen!' : ''})`;
                 }).join('\n');
-                if (!confirm(
+                if (!await this.confirmText(
                     `${ausgewaehlt.length} Präparat(e) inkl. insgesamt ${gesamtKinder} Abgabeeinheit(en) unwiderruflich löschen` +
                     `${gesamtReferenzen ? ` (insgesamt ${gesamtReferenzen} Referenzen betroffen!)` : ''}:\n` +
-                    `${details}\n\nFortfahren?`
+                    `${details}\n\nFortfahren?`, 'Löschen'
                 )) return;
 
                 this.saving = true;
@@ -705,7 +705,7 @@ createApp({
                 return;
             }
 
-            if (!confirm(`${this.selectedIds.length} Einträge wirklich löschen?`)) return;
+            if (!await this.confirmText(`${this.selectedIds.length} Einträge wirklich löschen?`, 'Löschen')) return;
 
             this.saving = true;
             try {

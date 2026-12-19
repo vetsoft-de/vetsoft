@@ -3,7 +3,7 @@
                             <div v-else-if="activeTab === 'roentgen'">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <span></span>
-                                    <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="newRoentgen">
+                                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="newRoentgen">
                                         <i class="bi bi-plus-circle"></i> Neues Röntgenbild
                                     </button>
                                 </div>

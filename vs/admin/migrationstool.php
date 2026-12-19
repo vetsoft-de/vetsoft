@@ -26,6 +26,15 @@ $db->close();
     <link rel="stylesheet" href="../node_modules/bootstrap-icons/font/bootstrap-icons.css">
     <link rel="stylesheet" href="../vs_office_inc/app.css">
     <style>
+        .migrationen { table-layout: fixed; overflow-wrap: anywhere; }
+        .migrationen .badge { white-space: normal; line-height: 1.4; }
+        .migrationen .btn { margin-block: .2rem; }
+        @media (max-width: 767.98px) {
+            .migrationen thead { display: none; }
+            .migrationen tr, .migrationen td { display: block; }
+            .migrationen td:not(:last-child) { border-bottom: 0; padding-bottom: 0; }
+            .migrationen td.text-end { text-align: left !important; }
+        }
         pre.sql-preview { max-height: 260px; overflow: auto; font-size: 0.8rem; background: #f8f9fa; padding: 0.75rem; border-radius: 4px; }
     </style>
 </head>
@@ -84,7 +93,7 @@ $db->close();
                     </div>
 
                     <app-loading v-if="loading"></app-loading>
-                    <table v-else class="table table-hover align-middle">
+                    <table v-else class="table table-hover align-middle migrationen">
                         <thead>
                             <tr><th>Datei</th><th>Status</th><th></th></tr>
                         </thead>
@@ -217,7 +226,7 @@ $db->close();
                     </p>
 
                     <div class="form-card mb-4">
-                        <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
                             <div class="flex-grow-1">
                                 <label class="form-label">Abgabeeinheit oder Präparat suchen</label>
                                 <input type="search" class="form-control" v-model="verfuegbarkeitQ"
@@ -233,7 +242,7 @@ $db->close();
                             </div>
                         </div>
 
-                        <div v-if="perms.is_sysadmin" class="d-flex justify-content-end gap-2 mb-3">
+                        <div v-if="perms.is_sysadmin" class="d-flex flex-wrap justify-content-end gap-2 mb-3">
                             <a v-if="verfuegbarkeitBetroffene > 0"
                                class="btn btn-outline-secondary btn-sm"
                                href="../tools/medikament-verfuegbarkeit-api.php?action=medikament/export">
@@ -290,7 +299,7 @@ $db->close();
                                 </table>
                             </div>
 
-                            <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
                                 <div class="small text-muted">{{ verfuegbarkeitRangeText }}</div>
                                 <div class="d-flex gap-2 align-items-center">
                                     <button class="btn btn-outline-secondary btn-sm"
@@ -495,7 +504,7 @@ $db->close();
                     }
                 },
                 async applyMigration(m) {
-                    if (!confirm(`Migration "${m.filename}" jetzt gegen die Datenbank "${this.database}" ausführen?`)) return;
+                    if (!await this.confirmText(`Migration "${m.filename}" jetzt gegen die Datenbank "${this.database}" ausführen?`, 'Ausführen')) return;
                     this.applying = m.filename;
                     try {
                         const res = await this.apiFetch(`./migrationstool-api.php?action=migration/apply/${encodeURIComponent(m.filename)}`, { method: 'POST' });
@@ -584,7 +593,7 @@ $db->close();
                     }
                 },
                 async setOhneBezeichnungUnverfuegbar() {
-                    if (!confirm(`Alle Abgabeeinheiten ohne Bezeichnung werden auf "nein" gesetzt.\n\nBetroffen: ${this.verfuegbarkeitOhneBezeichnung} Eintrag/Einträge.`)) return;
+                    if (!await this.confirmText(`Alle Abgabeeinheiten ohne Bezeichnung werden auf "nein" gesetzt.\n\nBetroffen: ${this.verfuegbarkeitOhneBezeichnung} Eintrag/Einträge.`, 'Ausführen')) return;
                     this.verfuegbarkeitSaving = true;
                     try {
                         const res = await this.apiFetch('../tools/medikament-verfuegbarkeit-api.php?action=medikament/set-ohne-bezeichnung', {
@@ -640,11 +649,11 @@ $db->close();
                         ? `\n\nDas zusammengeführte Präparat wird dabei in "${neueBezeichnung}" umbenannt ` +
                           `(nur der Präparat-Name - die Bezeichnungen der einzelnen Abgabeeinheiten bleiben unverändert).`
                         : '';
-                    if (!confirm(
+                    if (!await this.confirmText(
                         `"${ziel.bezeichnung}" wird behalten, folgende Präparate werden darin aufgelöst:\n${hinweis}\n\n` +
                         `${anzahlAbgabeeinheiten} Abgabeeinheit(en) werden auf "${ziel.bezeichnung}" umgehängt, die ` +
                         `Quell-Präparate danach gelöscht. Nicht rückgängig zu machen (außer über eine ` +
-                        `Datenbank-Rücksicherung).${bezeichnungHinweis}\n\nFortfahren?`
+                        `Datenbank-Rücksicherung).${bezeichnungHinweis}\n\nFortfahren?`, 'Zusammenführen'
                     )) return;
 
                     this.praeparatMerging = key;

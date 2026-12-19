@@ -114,6 +114,14 @@ const app26Mixin = {
                 setTimeout(() => { this.message = null; }, 10000);
             }
         },
+        confirmText(text, confirmLabel, danger = true) {
+            return this.confirmDialog(this.escapeHtml(text).replaceAll('\n', '<br>'), {
+                confirmLabel, confirmClass: danger ? 'btn-danger' : 'btn-primary'
+            });
+        },
+        promptText(title) {
+            return this.confirmDialog('', { title, input: true, confirmLabel: 'Anlegen' });
+        },
         // Ersetzt window.confirm() (haesslicher, nicht stylbarer Browser-
         // Standarddialog) durch einen Bootstrap-Modal mit gleicher
         // Promise<boolean>-Semantik (true = bestaetigt, false =
@@ -124,6 +132,7 @@ const app26Mixin = {
         confirmDialog(message, opts = {}) {
             return new Promise((resolve) => {
                 const id = 'app26-confirm-' + Math.random().toString(36).slice(2);
+                const trigger = document.activeElement;
                 const el = document.createElement('div');
                 el.className = 'modal fade';
                 el.id = id;
@@ -131,7 +140,7 @@ const app26Mixin = {
                 el.tabIndex = -1;
                 el.innerHTML = `
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-                        <div class="modal-content">
+                        <form class="modal-content">
                             <div class="modal-header">
                                 <h5 class="modal-title" id="${id}-title">${opts.title ?? 'Bitte bestätigen'}</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
@@ -139,15 +148,38 @@ const app26Mixin = {
                             <div class="modal-body">${message}</div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${opts.cancelLabel ?? 'Abbrechen'}</button>
-                                <button type="button" class="btn ${opts.confirmClass ?? 'btn-primary'}" id="${id}-ok">${opts.confirmLabel ?? 'OK'}</button>
+                                <button type="submit" class="btn ${opts.confirmClass ?? 'btn-primary'}" id="${id}-ok">${opts.confirmLabel ?? 'OK'}</button>
                             </div>
-                        </div>
+                        </form>
                     </div>`;
+                const body = el.querySelector('.modal-body');
+                let input;
+                if (opts.input) {
+                    body.innerHTML = `<label class="form-label" for="${id}-input">Bezeichnung</label>
+                        <input class="form-control" id="${id}-input" required pattern=".*\\S.*"
+                               title="Bitte eine Bezeichnung eingeben">`;
+                    input = body.querySelector('input');
+                } else {
+                    body.id = id + '-message';
+                    el.setAttribute('aria-describedby', body.id);
+                }
                 document.body.appendChild(el);
                 const modal = new bootstrap.Modal(el);
-                let confirmed = false;
-                el.querySelector(`#${id}-ok`).addEventListener('click', () => { confirmed = true; modal.hide(); });
-                el.addEventListener('hidden.bs.modal', () => { el.remove(); resolve(confirmed); });
+                let result = opts.input ? null : false;
+                el.addEventListener('shown.bs.modal', () => {
+                    (input ?? el.querySelector('.modal-footer button')).focus();
+                });
+                el.querySelector('form').addEventListener('submit', event => {
+                    event.preventDefault();
+                    result = input ? input.value.trim() : true;
+                    modal.hide();
+                });
+                el.addEventListener('hidden.bs.modal', () => {
+                    modal.dispose();
+                    el.remove();
+                    trigger?.focus({ preventScroll: true });
+                    resolve(result);
+                });
                 modal.show();
             });
         },

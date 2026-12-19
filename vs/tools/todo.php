@@ -51,7 +51,7 @@ $db->close();
 
             <div class="row g-4">
                 <div class="col-lg-4">
-                    <button v-if="perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
+                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neue Aufgabe
                     </button>
                     <div class="form-check form-switch mb-2">
@@ -261,7 +261,7 @@ $db->close();
                     }
                 },
                 async deleteItem() {
-                    if (!confirm('Diese Aufgabe wirklich löschen?')) return;
+                    if (!await this.confirmText('Diese Aufgabe wirklich löschen?', 'Löschen')) return;
                     try {
                         const res = await this.apiFetch(`./todo-api.php?action=todo/delete/${this.selected.id}`, { method: 'DELETE' });
                         const data = await res.json();

@@ -153,7 +153,7 @@ $categoryLabels = [
                                     <button v-if="batchMode && selectedCount > 0" class="btn btn-sm btn-danger" @click="batchDelete">
                                         <i class="bi bi-trash"></i> {{ selectedCount }} löschen
                                     </button>
-                                    <button v-if="perms.can_insert && !currentModule.readonly" class="btn btn-sm btn-success" @click="newItem">
+                                    <button v-if="perms.can_insert && !currentModule.readonly" class="btn btn-sm btn-primary" @click="newItem">
                                         <i class="bi bi-plus-circle"></i> Neu
                                     </button>
                                 </div>

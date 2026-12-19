@@ -421,7 +421,7 @@ $db->close();
                         ? `${g.anzahl} DentVet-Aufnahme(n) von „${g.ip_name}“ (${g.ip_id}, Besitzer ${g.dv_besitzer || '–'}) `
                           + `dem VetSoft-Patienten „${t.name}“ [${t.patient_id}], Besitzer ${t.besitzer || '–'}, zuordnen?`
                         : `${g.anzahl} DentVet-Aufnahme(n) von „${g.ip_name}“ (${g.ip_id}) nicht nach VetSoft übernehmen?`;
-                    if (!confirm(frage)) return;
+                    if (!await this.confirmText(frage, 'Zuordnen', false)) return;
                     try {
                         await this.holeJson('dentvet-zuordnen', {
                             method: 'POST',

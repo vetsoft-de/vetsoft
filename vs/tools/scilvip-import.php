@@ -250,7 +250,7 @@ $db->close();
                     }
                 },
                 async deleteFile(filename) {
-                    if (!confirm(`Datei "${filename}" wirklich löschen?`)) return;
+                    if (!await this.confirmText(`Datei "${filename}" wirklich löschen?`, 'Löschen')) return;
                     try {
                         const res = await this.apiFetch(`./scilvip-import-api.php?action=xml/delete&filename=${encodeURIComponent(filename)}`, { method: 'DELETE' });
                         const data = await res.json();

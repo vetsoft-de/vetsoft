@@ -49,7 +49,7 @@ $db->close();
 
             <div class="row g-4">
                 <div class="col-lg-4">
-                    <button class="btn btn-sm btn-success w-100 mb-2" @click="newVorlage">
+                    <button class="btn btn-sm btn-primary w-100 mb-2" @click="newVorlage">
                         <i class="bi bi-plus-circle"></i> Neue Vorlage
                     </button>
                     <app-loading v-if="loading"></app-loading>
@@ -244,7 +244,7 @@ $db->close();
                     }
                 },
                 async deleteVorlage() {
-                    if (!confirm(`Vorlage "${this.selected.bezeichnung}" wirklich löschen?`)) return;
+                    if (!await this.confirmText(`Vorlage "${this.selected.bezeichnung}" wirklich löschen?`, 'Löschen')) return;
                     try {
                         const res = await this.apiFetch(`./serienbrief-api.php?action=vorlage/delete/${this.selected.id}`, { method: 'DELETE' });
                         const data = await res.json();

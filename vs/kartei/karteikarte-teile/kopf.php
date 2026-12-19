@@ -83,7 +83,7 @@
                                     <option value="">Tierart –</option>
                                     <option v-for="ta in tierartOptions" :key="ta" :value="ta">{{ ta }}</option>
                                 </select>
-                                <button type="submit" class="btn btn-sm btn-success" :disabled="saving">Anlegen</button>
+                                <button type="submit" class="btn btn-sm btn-primary" :disabled="saving">Anlegen</button>
                             </form>
                         </div>
                     </div>

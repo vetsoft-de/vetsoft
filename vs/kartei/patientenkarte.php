@@ -57,7 +57,7 @@ $groups = patientenkarte_groups();
         }
 
         .field-group legend i {
-            color: #0d6efd;
+            color: var(--bs-primary);
             margin-right: 0.35rem;
         }
 
@@ -71,7 +71,7 @@ $groups = patientenkarte_groups();
         .stat-card .stat-value {
             font-size: 1.4rem;
             font-weight: 600;
-            color: #0d6efd;
+            color: var(--bs-primary);
         }
 
         .stat-card .stat-label {
@@ -114,7 +114,7 @@ $groups = patientenkarte_groups();
                         </div>
                     </div>
                     <div class="col-md-4 text-md-end">
-                        <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="startNew">
+                        <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="startNew">
                             <i class="bi bi-plus-circle"></i> Neu
                         </button>
                     </div>
@@ -251,9 +251,9 @@ $groups = patientenkarte_groups();
                                         <text x="45" y="224" text-anchor="end" class="small">{{ gewichtChart.min.toFixed(1) }} kg</text>
                                         <polyline v-if="gewichtChart.points.length > 1"
                                                   :points="gewichtChart.points.map(p => `${p.x},${p.y}`).join(' ')"
-                                                  fill="none" stroke="#0d6efd" stroke-width="3"></polyline>
+                                                  fill="none" stroke="var(--bs-primary)" stroke-width="3"></polyline>
                                         <g v-for="(p, index) in gewichtChart.points" :key="index">
-                                            <circle :cx="p.x" :cy="p.y" r="5" fill="#0d6efd">
+                                            <circle :cx="p.x" :cy="p.y" r="5" fill="var(--bs-primary)">
                                                 <title>{{ p.datumText }}: {{ p.gewicht.toFixed(2) }} kg</title>
                                             </circle>
                                             <text v-if="index === 0 || index === gewichtChart.points.length - 1"

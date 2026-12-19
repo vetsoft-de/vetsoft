@@ -148,7 +148,7 @@ $db->close();
                     w.print();
                 },
                 async markSent() {
-                    if (!confirm('Diese Impferinnerung als versendet markieren?')) return;
+                    if (!await this.confirmText('Diese Impferinnerung als versendet markieren?', 'Als versendet markieren', false)) return;
                     this.saving = true;
                     try {
                         const res = await this.apiFetch(`./impferinnerung-api.php?action=impferinnerung/mark_sent/${this.selected.id}`, { method: 'POST' });

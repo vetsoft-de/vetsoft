@@ -59,7 +59,7 @@ $db->close();
 
             <div class="row g-4">
                 <div class="col-lg-4">
-                    <button v-if="perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
+                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neuer Besitzer im Wartezimmer
                     </button>
 
@@ -380,7 +380,7 @@ $db->close();
                 },
                 async deleteItem() {
                     if (!this.selected || !this.selected.id) return;
-                    if (!confirm('Diesen Wartezimmereintrag wirklich entfernen?')) return;
+                    if (!await this.confirmText('Diesen Wartezimmereintrag wirklich entfernen?', 'Entfernen')) return;
                     try {
                         const res = await this.apiFetch(`./wartezimmer-api.php?action=wartezimmer/delete/${this.selected.id}`, { method: 'DELETE' });
                         const data = await res.json();

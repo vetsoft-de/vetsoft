@@ -134,7 +134,7 @@ const KarteiLeistungenMixin = {
             }
         },
         async deleteBehposition(p) {
-            if (p.umwidmung && !window.confirm('Position einschließlich der zugehörigen Umwidmungsdokumentation löschen?')) return;
+            if (p.umwidmung && !await this.confirmText('Position einschließlich der zugehörigen Umwidmungsdokumentation löschen?', 'Löschen')) return;
             try {
                 const res = await this.apiFetch(`./karteikarte-api.php?action=behposition/delete/${p.id}`, { method: 'DELETE' });
                 const result = await res.json();

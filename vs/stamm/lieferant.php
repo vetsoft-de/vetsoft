@@ -59,7 +59,7 @@ $fields = lieferant_fields();
                         <i class="bi bi-search"></i>
                         <input type="text" class="form-control" placeholder="Suchen (Name, Ort)..." v-model="searchQuery">
                     </div>
-                    <button v-if="perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
+                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neuer Lieferant
                     </button>
 
@@ -246,7 +246,7 @@ $fields = lieferant_fields();
                     this.verwendet = null;
                 },
                 async deleteItem() {
-                    if (!confirm(`"${this.selected.name}" wirklich löschen?`)) return;
+                    if (!await this.confirmText(`"${this.selected.name}" wirklich löschen?`, 'Löschen')) return;
                     try {
                         const res = await this.apiFetch(`./lieferant-api.php?action=lieferant/delete/${this.selected.id}`, { method: 'DELETE' });
                         const result = await res.json();

@@ -8,7 +8,7 @@
                             <hr v-if="!selected.__nichtZugeordnet">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h5 class="mb-0">Abgabeeinheiten</h5>
-                                <button v-if="!medForm && perms.can_insert" class="btn btn-sm btn-success" @click="newMedikament">
+                                <button v-if="!medForm && perms.can_insert" class="btn btn-sm btn-primary" @click="newMedikament">
                                     <i class="bi bi-plus-circle"></i> Neue Abgabeeinheit
                                 </button>
                             </div>

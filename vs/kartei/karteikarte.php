@@ -147,7 +147,7 @@ $db->close();
                             <option v-for="ta in tierartOptions" :key="ta" :value="ta">{{ ta }}</option>
                         </select>
                         <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-sm btn-success" :disabled="saving">Anlegen</button>
+                            <button type="submit" class="btn btn-sm btn-primary" :disabled="saving">Anlegen</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" @click="toggleNeuerPatient">Abbrechen</button>
                         </div>
                     </form>

@@ -66,7 +66,7 @@ $db->close();
             <div v-if="tab === 'eingang'">
                 <div v-if="uebernommen" class="alert alert-success d-flex align-items-center gap-3 flex-wrap">
                     <span><i class="bi bi-check-circle"></i> <strong>{{ uebernommen.text }}</strong></span>
-                    <a class="btn btn-sm btn-success" :href="`./karteikarte.php?patient_id=${uebernommen.patient_id}`" target="_blank">
+                    <a class="btn btn-sm btn-primary" :href="`./karteikarte.php?patient_id=${uebernommen.patient_id}`" target="_blank">
                         <i class="bi bi-clipboard2-pulse"></i> Karteikarte öffnen
                     </a>
                     <button type="button" class="btn-close ms-auto" @click="uebernommen = null" aria-label="Schließen"></button>

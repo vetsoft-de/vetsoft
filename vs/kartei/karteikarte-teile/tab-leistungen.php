@@ -167,7 +167,7 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
 
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <span></span>
-                                    <button v-if="perms.can_insert && !selectedBehandlung.positionen_gesperrt" class="btn btn-sm btn-success" @click="newBehposition">
+                                    <button v-if="perms.can_insert && !selectedBehandlung.positionen_gesperrt" class="btn btn-sm btn-primary" @click="newBehposition">
                                         <i class="bi bi-plus-circle"></i> Neue Position
                                     </button>
                                 </div>

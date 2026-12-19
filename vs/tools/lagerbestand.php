@@ -40,7 +40,7 @@ $db->close();
         .stat-card .stat-value {
             font-size: 1.4rem;
             font-weight: 600;
-            color: #0d6efd;
+            color: var(--bs-primary);
         }
 
         .stat-card .stat-label {
@@ -146,7 +146,7 @@ $db->close();
                 <div class="form-card mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h5 class="mb-0">{{ zugangForm && zugangForm.id ? 'Lieferung bearbeiten' : 'Neue Lieferung erfassen' }}</h5>
-                        <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="newZugang">
+                        <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="newZugang">
                             <i class="bi bi-plus-circle"></i> Neu
                         </button>
                     </div>

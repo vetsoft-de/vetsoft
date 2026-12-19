@@ -117,6 +117,7 @@ $db->connect();
 //2026-08-02 DW: bislang komplett ungeschuetzt - jede Rechnung war per
 //blosser rechnung_id fuer jeden ohne Login abrufbar.
 office_login($db);
+define('RECHNUNG_VORSCHAU', ($_GET['vorschau'] ?? '') === '1');
 
 //2016-01-05 KM: geaendert -- function ---> public function
 
@@ -145,7 +146,7 @@ class rechnungsdruck_ai extends TCPDF
 		// Set font
 		$this->SetFont('FreeSans', 'I', 7);
 		//Page number
-		$this->Cell(0, 10, 'Seite ' . $this->getAliasNumPage() . '/' . $this->getAliasNbPages(), 0, false, 'C', 0, '', 0, false, 'T', 'M');
+		$this->Cell(0, 10, (RECHNUNG_VORSCHAU ? 'VORSCHAU – ' : '') . 'Seite ' . $this->getAliasNumPage() . '/' . $this->getAliasNbPages(), 0, false, 'C', 0, '', 0, false, 'T', 'M');
 		}
 	}
 
@@ -1090,6 +1091,12 @@ ob_end_flush();
 
 //----------------Ende des Dokumentes-----------------------------------
 $db->free_result();
+
+// Eine Vorschau ist keine Ausgabe und bucht keine Zahlungen.
+if (RECHNUNG_VORSCHAU) {
+    $db->close();
+    return;
+}
 
 //jetzt noch das Ausgabedatum der Rechnung ggf. umaendern
 $heute = today();

@@ -38,3 +38,15 @@ def test_ohne_rechnung_id_meldet_fehler(api, skript):
     code, text = api.get("rechnung", skript)
     assert code == 200, text
     assert "Keine g&uuml;ltige Rechnung" in text
+
+
+@pytest.mark.parametrize("skript", DRUCKE[:2])
+def test_vorschau_aendert_ausgabedatum_nicht(api, skript, leere_rechnung):
+    pfad = f"rechnung-api.php?action=rechnung/get/{leere_rechnung}"
+    code, vorher = api.get("rechnung", pfad)
+    assert code == 200
+    code, pdf = api.get("rechnung", f"{skript}?rechnung_id={leere_rechnung}&vorschau=1")
+    assert code == 200 and pdf.startswith("%PDF"), pdf[:150]
+    code, nachher = api.get("rechnung", pfad)
+    assert code == 200
+    assert nachher["ausgabedatum"] == vorher["ausgabedatum"]

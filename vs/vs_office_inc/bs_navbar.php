@@ -114,24 +114,7 @@ echo
               <ul class="dropdown-menu">
                 <li><a class="dropdown-item" href="../kartei/offene-behandlungen.php" target="_blank">Offene Behandlungen</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <!--Untermenue -->
-                <!-- 2026-08-10: rechnung.php (Klassik) geloescht. "ohne_TSE"
-                     entfaellt ersatzlos - der Klassik-Filter war ohnehin nur
-                     innerhalb eines Besitzers sinnvoll (besitzer_id-Scope in
-                     make_rech_sql()), von hier (ohne besitzer_id) verlinkt
-                     lieferte er keine sinnvollen Ergebnisse. -->
-                <li><a class="dropdown-item">
-                Rechnungen
-                      </a>
-                      <ul class="dropdown-menu dropdown-submenu">
-                        <li><a class="dropdown-item" href="../rechnung/rechnung.php">Alle</a></li>
-                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=bezahlt" target="_blank">Bezahlte</a></li>
-                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=unbezahlt" target="_blank">Unbezahlte</a></li>
-                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=ueberfaellig" target="_blank">&Uuml;berf&auml;llige</a></li>
-                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=storno" target="_blank">Stornierte</a></li>
-                      </ul>
-                  </li>
-                <!--Untermenue Ende-->
+                <li><a class="dropdown-item" href="../rechnung/rechnung.php">Rechnungen</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../tools/zahlung-abgabe.php" target="_blank">Zahlungseing&auml;nge</a></li>
                 <li><a class="dropdown-item" href="../tools/kassenbewegung.php" target="_blank">Kassenbewegungen</a></li>

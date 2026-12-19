@@ -8,16 +8,8 @@
  *      eingegrenzt, wie die Klassik) und/oder ?rechnung_id=X (dann direkt
  *      geoeffnet).
  *
- *      Phase 4 (Druck-/e-Invoice-Links, keine neue Backend-Logik): pro
- *      Rechnungszeile in der Liste sowie im Angaben-Tab ein "Drucken
- *      (klassische Ansicht)"-Link zu rech_ausdruck.php, dazu ein Link zu
- *      rech_art_waehlen.php (Normal/ZUGFeRD/XRechnung) und je Mahnstufe ein
- *      Link zu m_1/2/3_ausdruck.php - Druck/e-Invoicing bleibt dauerhaft
- *      klassisch-only, hier nur verlinkt.
- *
- *      2026-07-28 DW: zusaetzlich ein "PDF (neues Layout)"-Link zu
- *      rech_ausdruck_ai.php (ueberarbeitete Kopie von rech_ausdruck.php,
- *      siehe Kommentar dort) - neben dem klassischen Druck, nicht anstelle.
+ *      Beide Drucklayouts über die Vorschau öffnen. Erst die endgültige
+ *      Ausgabe setzt Ausgabedatum und Buchungsstatus.
  */
 
 include_once "../vs_office_inc/config.inc.php";
@@ -41,8 +33,14 @@ $fields = rechnung_fields();
     <link rel="stylesheet" href="../node_modules/bootstrap-icons/font/bootstrap-icons.css">
     <link rel="stylesheet" href="../vs_office_inc/app.css">
     <style>
+        #app dialog { width: min(94vw, 32rem); color: inherit; border: 0; border-radius: .75rem; padding: 1.25rem; }
+        #app dialog::backdrop { background: #102f3c88; }
+        #app dialog.preview { width: min(96vw, 62rem); }
+        .preview iframe { width: 100%; height: 62dvh; border: 1px solid var(--bs-border-color); }
+        #app .sidebar-list { overflow-wrap: anywhere; }
+        #app .sidebar-list button { text-align: left; }
         .transfer-list {
-            border: 1px solid #e9ecef;
+            border: 1px solid var(--bs-border-color);
             border-radius: 0.375rem;
             min-height: 200px;
             max-height: 420px;
@@ -83,51 +81,59 @@ $fields = rechnung_fields();
 
             <div class="row g-4">
                 <div class="col-lg-3">
-                    <div class="toolbar mb-2">
-                        <select class="form-select form-select-sm" v-model="filter">
+                    <div class="toolbar mb-2 flex-column align-items-stretch">
+                        <input type="search" class="form-control form-control-sm" placeholder="Rechnungsnummer oder Name" aria-label="Rechnungsnummer oder Name" v-model="suche">
+                        <select class="form-select form-select-sm" aria-label="Rechnungsstatus" v-model="filter">
                             <option value="alle">Alle</option>
                             <option value="unbezahlt">Unbezahlt</option>
                             <option value="bezahlt">Bezahlt</option>
                             <option value="ueberfaellig">Überfällig</option>
                             <option value="storno">Storno</option>
                         </select>
+                        <fieldset>
+                            <legend class="small fw-semibold mb-1">Rechnungsdatum</legend>
+                            <div class="d-flex flex-wrap gap-2">
+                                <label class="small flex-fill">Von
+                                    <input type="date" class="form-control form-control-sm" v-model="von" :max="bis">
+                                </label>
+                                <label class="small flex-fill">Bis
+                                    <input type="date" class="form-control form-control-sm" v-model="bis" :min="von">
+                                </label>
+                            </div>
+                            <div v-if="zeitraumFehler" class="small text-danger" role="alert">Das Enddatum liegt vor dem Startdatum.</div>
+                            <button v-if="von || bis" class="btn btn-link btn-sm px-0 pb-0" @click="von = bis = ''">Zeitraum zurücksetzen</button>
+                        </fieldset>
                     </div>
                     <button v-if="besitzerId && perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neue Rechnung
                     </button>
 
                     <app-loading v-if="loading"></app-loading>
-                    <div v-else-if="list.length === 0" class="empty-state">
+                    <div v-else-if="!zeitraumFehler && list.length === 0" class="empty-state">
                         <i class="bi bi-inbox"></i>
                         <p>Keine Rechnungen gefunden</p>
                     </div>
-                    <div v-else class="sidebar-list list-group">
-                        <div v-for="r in list" :key="r.id" class="list-group-item d-flex justify-content-between align-items-start"
-                             :class="{ active: selected && selected.id === r.id }" @click="loadItem(r.id)">
-                            <div>
-                                <div class="fw-500">{{ r.rechnungnummer }}
-                                    <span v-if="r.storno_aktiv" class="badge bg-secondary ms-1">Storno</span>
-                                </div>
+                    <div v-else-if="!zeitraumFehler">
+                        <div class="sidebar-list list-group">
+                            <button v-for="r in list" :key="r.id" type="button" class="list-group-item list-group-item-action"
+                                    :disabled="detailLoading" :class="{ active: selected && selected.id === r.id }" @click="loadItem(r.id)">
+                                <strong>{{ r.rechnungnummer }}</strong>
+                                <span v-if="r.storno_aktiv" class="badge bg-secondary ms-1">Storno</span>
                                 <small class="text-muted d-block">{{ r.besitzer_name }} – {{ r.rechnungdatum }}</small>
-                                <small class="text-muted">Offen: {{ r.offen.toFixed(2) }} € / {{ r.brutto.toFixed(2) }} €</small>
-                            </div>
-                            <a class="btn btn-sm btn-link p-0" :href="'rech_ausdruck.php?rechnung_id=' + r.id" target="_blank"
-                               @click.stop title="Drucken (bisheriges Layout)">
-                                <i class="bi bi-printer"></i>
-                            </a>
-                            <!-- 2026-07-28 DW: rech_ausdruck_ai.php ist eine ueberarbeitete Kopie von
-                                 rech_ausdruck.php zur kritischen Pruefung des Rechnungslayouts (siehe
-                                 Kommentar dort) - neben dem klassischen Druck, ersetzt ihn nicht. -->
-                            <a class="btn btn-sm btn-link p-0" :href="'rech_ausdruck_ai.php?rechnung_id=' + r.id" target="_blank"
-                               @click.stop title="PDF (neues Layout)">
-                                <i class="bi bi-file-earmark-pdf"></i>
-                            </a>
+                                <small>Offen: {{ euro(r.offen) }} / {{ euro(r.brutto) }}</small>
+                            </button>
                         </div>
+                    </div>
+                    <div v-if="seite > 1 || weitere" class="d-flex align-items-center justify-content-between mt-2">
+                        <button class="btn btn-sm btn-outline-primary" :disabled="loading || seite === 1" @click="seite--; loadList()">Zurück</button>
+                        <small>Seite {{ seite }}</small>
+                        <button class="btn btn-sm btn-outline-primary" :disabled="loading || !weitere" @click="seite++; loadList()">Weiter</button>
                     </div>
                 </div>
 
                 <div class="col-lg-9">
-                    <div v-if="!selected" class="empty-state form-card">
+                    <app-loading v-if="detailLoading"></app-loading>
+                    <div v-else-if="!selected" class="empty-state form-card">
                         <i class="bi bi-receipt"></i>
                         <p>Rechnung auswählen, oder für einen Besitzer eine neue anlegen</p>
                     </div>
@@ -153,26 +159,20 @@ $fields = rechnung_fields();
                                    target="_blank">
                                     <i class="bi bi-journal-medical"></i> Zur Karteikarte
                                 </a>
-                                <a class="btn btn-sm btn-outline-secondary" :href="'rech_ausdruck.php?rechnung_id=' + selected.id" target="_blank">
-                                    <i class="bi bi-printer"></i> Drucken (bisheriges Layout)
-                                </a>
-                                <!-- 2026-07-28 DW: rech_ausdruck_ai.php ist eine ueberarbeitete Kopie von
-                                     rech_ausdruck.php zur kritischen Pruefung des Rechnungslayouts (siehe
-                                     Kommentar dort) - neben dem klassischen Druck, ersetzt ihn nicht. -->
-                                <a class="btn btn-sm btn-outline-secondary" :href="'rech_ausdruck_ai.php?rechnung_id=' + selected.id" target="_blank" title="PDF mit überarbeitetem Layout">
-                                    <i class="bi bi-file-earmark-pdf"></i> PDF (neues Layout)
-                                </a>
+                                <button class="btn btn-sm btn-primary" @click="vorschau = true; $refs.druck.showModal()">
+                                    <i class="bi bi-printer"></i> Druckvorschau
+                                </button>
                                 <a class="btn btn-sm btn-outline-secondary" :href="'rech_art_waehlen.php?rechnung_id=' + selected.id" target="_blank" title="Rechnungsart wählen (Normal/ZUGFeRD/XRechnung)">
                                     <i class="bi bi-file-earmark-text"></i> Rechnungsart
                                 </a>
-                                <button v-if="perms.can_edit && selected.kann_stornieren" class="btn btn-sm btn-outline-danger" @click="stornoItem"
+                                <button v-if="perms.can_edit && selected.kann_stornieren" class="btn btn-sm btn-outline-danger" @click="stornoItem" :disabled="saving"
                                         :title="selected.storno_typ === 'einfach' ? 'Rechnung stornieren (noch keine Zahlung erfasst, kein TSE-Beleg nötig)' : 'Rechnung stornieren (Gegenbuchung inkl. TSE)'">
                                     <i class="bi bi-x-octagon"></i> Stornieren
                                 </button>
                                 <small v-else-if="perms.can_edit && !selected.storno_aktiv" class="text-muted align-self-center" :title="selected.storno_hinweis">
                                     <i class="bi bi-lock"></i> Stornieren
                                 </small>
-                                <button v-if="perms.can_edit && selected.kann_ausbuchen" class="btn btn-sm btn-outline-warning" @click="ausbuchenItem"
+                                <button v-if="perms.can_edit && selected.kann_ausbuchen" class="btn btn-sm btn-outline-warning" @click="grund = ''; $refs.rest.showModal()" :disabled="saving"
                                         title="Offenen Rest ausbuchen (uneinbringlich, Kulanz, Nachlass) - bisherige Zahlungen bleiben bestehen">
                                     <i class="bi bi-journal-x"></i> Rest ausbuchen
                                 </button>
@@ -381,6 +381,39 @@ $fields = rechnung_fields();
                 </div>
             </div>
         </div>
+        <dialog ref="druck" class="preview" aria-labelledby="druckTitel" @close="vorschau = false">
+            <template v-if="vorschau && selected">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h2 id="druckTitel" class="h5 mb-0">Druckvorschau · {{ selected.rechnungnummer }}</h2>
+                    <button class="btn-close" aria-label="Schließen" @click="$refs.druck.close()"></button>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <select class="form-select w-auto" aria-label="Drucklayout" v-model="layout">
+                        <option value="rech_ausdruck.php">Bisheriges Layout</option>
+                        <option value="rech_ausdruck_ai.php">Neues Layout</option>
+                    </select>
+                    <a class="btn btn-outline-secondary" :href="druckUrl + '&vorschau=1'" target="_blank">Vorschau in neuem Tab</a>
+                </div>
+                <iframe :src="druckUrl + '&vorschau=1'" title="Rechnungsvorschau"></iframe>
+                <p class="small mb-2">Erst „PDF ausgeben“ setzt das Ausgabedatum und markiert Zahlungen als gebucht.</p>
+                <div class="d-flex justify-content-end gap-2">
+                    <button class="btn btn-outline-secondary" @click="$refs.druck.close()">Schließen</button>
+                    <a class="btn btn-primary" :href="druckUrl" target="_blank" @click="$refs.druck.close()">PDF ausgeben</a>
+                </div>
+            </template>
+        </dialog>
+        <dialog ref="rest" aria-labelledby="restTitel">
+            <form v-if="selected" @submit.prevent="ausbuchenItem">
+                <h2 class="h5" id="restTitel">Rest ausbuchen · {{ selected.rechnungnummer }}</h2>
+                <p>Offenen Rest von <strong>{{ euro(selected.offen) }}</strong> ausbuchen? Bisherige Zahlungen bleiben bestehen. Der Rest gilt ohne Geldeingang als erledigt.</p>
+                <label for="grund">Grund (mindestens 3 Zeichen)</label>
+                <input id="grund" class="form-control mb-3" v-model.trim="grund" required autofocus placeholder="z. B. Kulanz">
+                <div class="d-flex gap-2 justify-content-end">
+                    <button type="button" class="btn btn-outline-secondary" @click="$refs.rest.close()">Abbrechen</button>
+                    <button class="btn btn-danger" :disabled="grund.length < 3 || saving">Rest ausbuchen</button>
+                </div>
+            </form>
+        </dialog>
     </div>
 
     <script src="../node_modules/vue/dist/vue.global.js"></script>
@@ -403,6 +436,8 @@ $fields = rechnung_fields();
             mixins: [app26Mixin],
             data() {
                 return {
+                    von: '', bis: '', suche: '', seite: 1, weitere: false, listenAnfrage: 0, suchTimer: null,
+                    grund: '', vorschau: false, layout: 'rech_ausdruck.php',
                     fields: FIELDS,
                     perms: PERMS,
                     lookups: {},
@@ -418,12 +453,15 @@ $fields = rechnung_fields();
                     tab: 'angaben',
                     besitzerId: INITIAL_BESITZER_ID,
                     filter: INITIAL_FILTER || 'alle',
-                    loading: false,
+                    loading: false, detailLoading: false,
                     saving: false,
                     message: null,
                 };
             },
             computed: {
+                zeitraum() { return [this.von, this.bis]; },
+                zeitraumFehler() { return this.von && this.bis && this.von > this.bis; },
+                druckUrl() { return this.layout + '?rechnung_id=' + this.selected.id; },
                 canSave() {
                     if (!this.selected) return false;
                     return this.selected.id ? this.perms.can_edit : this.perms.can_insert;
@@ -437,7 +475,12 @@ $fields = rechnung_fields();
                 }
             },
             watch: {
-                filter() { this.loadList(); }
+                zeitraum() { this.seite = 1; this.loadList(); },
+                filter() { this.seite = 1; this.loadList(); },
+                suche() {
+                    clearTimeout(this.suchTimer);
+                    this.suchTimer = setTimeout(() => { this.seite = 1; this.loadList(); }, 300);
+                }
             },
             methods: {
                 selectOptions(key) {
@@ -450,20 +493,36 @@ $fields = rechnung_fields();
                     this.lookups = await res.json();
                 },
                 async loadList() {
+                    clearTimeout(this.suchTimer);
+                    const anfrage = ++this.listenAnfrage;
+                    if (this.zeitraumFehler) {
+                        this.loading = this.weitere = false;
+                        this.list = [];
+                        return;
+                    }
                     this.loading = true;
                     try {
-                        const params = new URLSearchParams({ filter: this.filter });
-                        if (this.besitzerId) params.set('besitzer_id', this.besitzerId);
+                        const params = new URLSearchParams({ filter: this.filter, seite: this.seite, suche: this.suche.trim() });
+                        if (this.von) params.set('von', this.von);
+                        if (this.bis) params.set('bis', this.bis);
+                        if (INITIAL_BESITZER_ID) params.set('besitzer_id', INITIAL_BESITZER_ID);
                         const res = await this.apiFetch(`./rechnung-api.php?action=rechnung/list&${params}`);
-                        this.list = await res.json();
+                        const rows = await res.json();
+                        if (anfrage !== this.listenAnfrage) return;
+                        if (!res.ok) throw new Error(rows.error || 'Fehler beim Laden');
+                        this.weitere = rows.length > 50;
+                        this.list = rows.slice(0, 50);
                     } catch (error) {
+                        if (anfrage !== this.listenAnfrage) return;
+                        this.list = [];
+                        this.weitere = false;
                         this.showMessage(error.message, 'danger');
                     } finally {
-                        this.loading = false;
+                        if (anfrage === this.listenAnfrage) this.loading = false;
                     }
                 },
                 async loadItem(id) {
-                    this.loading = true;
+                    this.detailLoading = true;
                     try {
                         const res = await this.apiFetch(`./rechnung-api.php?action=rechnung/get/${id}`);
                         const data = await res.json();
@@ -475,7 +534,7 @@ $fields = rechnung_fields();
                     } catch (error) {
                         this.showMessage(error.message, 'danger');
                     } finally {
-                        this.loading = false;
+                        this.detailLoading = false;
                     }
                 },
                 todayIso() {
@@ -540,7 +599,10 @@ $fields = rechnung_fields();
                             frage += `\nDie offene Restforderung von ${this.euro(this.selected.offen_rest)} entfällt.`;
                         }
                     }
-                    if (!confirm(frage)) return;
+                    if (!await this.confirmDialog(this.escapeHtml(frage).replaceAll('\n', '<br>'), {
+                        title: 'Rechnung ' + this.escapeHtml(this.selected.rechnungnummer) + ' stornieren',
+                        confirmLabel: 'Stornieren', confirmClass: 'btn-danger'
+                    })) return;
                     this.saving = true;
                     try {
                         const res = await this.apiFetch(`./rechnung-api.php?action=rechnung/storno/${this.selected.id}`, {
@@ -571,15 +633,9 @@ $fields = rechnung_fields();
                 },
                 async ausbuchenItem() {
                     if (!this.selected || !this.selected.id) return;
-                    const grund = prompt(
-                        `Offenen Rest von ${this.euro(this.selected.offen)} ausbuchen?\n` +
-                        'Die bisherigen Zahlungen bleiben bestehen, der Rest gilt als erledigt (kein Geldeingang).\n\n' +
-                        'Grund (Pflicht, z. B. uneinbringlich, Kulanz):');
-                    if (grund === null) return;
-                    if (grund.trim().length < 3) {
-                        this.showMessage('Bitte einen Grund angeben.', 'warning');
-                        return;
-                    }
+                    const grund = this.grund.trim();
+                    if (grund.length < 3 || this.saving) return;
+                    this.$refs.rest.close();
                     this.saving = true;
                     try {
                         const res = await this.apiFetch(`./rechnung-api.php?action=rechnung/ausbuchen/${this.selected.id}`, {
@@ -684,7 +740,10 @@ $fields = rechnung_fields();
                 },
                 async switchZahlungTyp(z) {
                     const ziel = z.typ === 'B' ? 'Karte' : 'Bar';
-                    if (!confirm(`Zahlweise dieser Zahlung (${z.betrag.toFixed(2)} €, ${z.datum}) auf "${ziel}" umschalten?`)) return;
+                    const frage = `Zahlung vom ${z.datum} über ${this.euro(z.betrag)} auf „${ziel}“ umstellen?`;
+                    if (!await this.confirmDialog(this.escapeHtml(frage), {
+                        title: 'Zahlweise ändern', confirmLabel: 'Auf ' + ziel + ' umstellen'
+                    })) return;
                     this.zahlungSwitchingId = z.id;
                     try {
                         const res = await this.apiFetch(`./rechnung-api.php?action=bezahlung/switch_typ/${z.id}`, { method: 'POST' });

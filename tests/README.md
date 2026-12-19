@@ -41,9 +41,8 @@ Optional ueber Umgebungsvariablen konfigurierbar (Defaults siehe
 - **Kein Raw-SQL.** Tests legen Daten ausschliesslich ueber die App-eigenen
   Endpunkte an und loeschen sie ueber die App-eigenen delete-Endpunkte
   wieder (siehe `scratch_besitzer`/`scratch_patient`/`scratch_behandlung` in
-  `conftest.py`). Wo ein Modul keinen delete-Endpunkt in seiner API hat (z.B.
-  Roentgen-Worklist), wird ein anderer App-eigener Weg genutzt (z.B.
-  `roe_worklist.php?action=a_del_roe_wl`) - niemals `DELETE FROM ...` direkt.
+  `conftest.py`). Die Röntgen-Worklist verwendet dafür
+  `roe_worklist-api.php?action=roe_worklist/delete/{id}`.
 - **Praefix `AUTOTEST_`** fuer alle selbst angelegten Besitzer/Patienten, für
   den Fall, dass ein Testlauf abbricht. `cleanup_leftover_autotest_data.py`
   raeumt das nach so einem Abbruch nachtraeglich auf (ebenfalls nur ueber
@@ -64,3 +63,18 @@ Nicht abgedeckt: Abrechnung/Rechnung (noch nicht auf 26 umgestellt, siehe
 Projekt-Roadmap), GDT-Geraeteanbindung (nur pruefbar mit aktivierter
 "digital"-Konfiguration und existierendem GDT-Verzeichnis, in dieser
 Umgebung nicht gegeben).
+
+## Geräte ohne angeschlossene Hardware prüfen
+
+Im Projektordner bei laufendem Docker-Compose-System `bash ci/geraete.sh`
+starten. Der Test verwendet die Demo-Datenbank und einen temporären
+PHP-Container mit eigenem Webserver auf der internen Loopback-Adresse.
+Die Dateien unter `vsdata` liegen nur für diesen Lauf im Arbeitsspeicher.
+Damit erreichen XML-Aufträge und Röntgen-Trigger keine Gerätefreigabe.
+Die Rechte und Modulschalter in der Demo gelten weiter. Während des Tests
+keine anderen Tests mit denselben Demo-Daten ausführen.
+
+Die Tests prüfen den Dateiaustausch, die API-Rechte, die Worklist und
+DICOM-Pfade. Für die Abnahme der Host-Dienste sind die beiden
+systemd-Tests in `test_roentgen_import_26.py` auf einem entsprechend
+eingerichteten Testrechner vorgesehen.

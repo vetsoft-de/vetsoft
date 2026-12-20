@@ -15,11 +15,20 @@ function ensure_umwidmung_schema($db)
     $complete = $db->fetch_row()[0] === 't';
     $db->free_result();
     if (!$complete) {
-        foreach (['2026-12-17_vs_umwidmung.sql', '2026-12-20_umwidmung_historie.sql'] as $datei) {
-            $db->query(file_get_contents(__DIR__ . '/../tools/sql/' . $datei));
-            if ($db->last_error()) api_fail(500, 'Migration für Umwidmungen fehlgeschlagen.');
-            $db->free_result();
-        }
+        // Beide versionierten Dateien enthalten mehrere SQL-Anweisungen.
+        $db->query(
+            file_get_contents(__DIR__ . '/../tools/sql/2026-12-17_vs_umwidmung.sql')
+                ?: api_fail(500, 'Migration für Umwidmungen konnte nicht gelesen werden.')
+        );
+        if ($db->result === false) api_fail(500, 'Migration für Umwidmungen fehlgeschlagen.');
+        $db->free_result();
+
+        $db->query(
+            file_get_contents(__DIR__ . '/../tools/sql/2026-12-20_umwidmung_historie.sql')
+                ?: api_fail(500, 'Migration für die Umwidmungshistorie konnte nicht gelesen werden.')
+        );
+        if ($db->result === false) api_fail(500, 'Migration für die Umwidmungshistorie fehlgeschlagen.');
+        $db->free_result();
     }
     $ready = true;
 }

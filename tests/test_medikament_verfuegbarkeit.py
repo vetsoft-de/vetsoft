@@ -166,3 +166,41 @@ def test_verfuegbarkeit_setzt_medikamente_ohne_bezeichnung_automatisch_unverfueg
     )
     assert code == 200, liste
     assert liste["ohne_bezeichnung_verfuegbar"] == 0
+
+
+def test_deaktivierung_schuetzt_kopie_und_standard_und_erhaelt_historie(
+        api, scratch_stamm, scratch_besitzer, scratch_patient, scratch_behandlung):
+    typ = scratch_stamm("med_typ", bezeichnung="AUTOTEST_Historie")
+    med = scratch_stamm("medikament", bezeichnung="AUTOTEST_Historie", med_typ_id=typ,
+                        verfuegbar="1", preis=1)
+    patient = scratch_patient(scratch_besitzer())
+    fall = scratch_behandlung(patient)
+    url = "karteikarte-api.php?action="
+    eintrag = dict(patient_id=patient, behandlung_id=fall, typ="M", item_id=med, menge=1)
+    assert api.post_json("kartei", url + "behposition/all-confirm", eintrag)[0] == 200
+    standard = "standardbehandlung-api.php?action="
+    code, paket = api.post_json("stamm", standard + "standard/create", dict(bezeichnung="AUTOTEST_Paket"))
+    assert code == 201
+    code, pos = api.post_json("stamm", standard + "stapos/create",
+                              dict(standard_id=paket["id"], kategorie="medikament", item_id=med, menge=1))
+    try:
+        assert code == 201, pos
+        code, result = api.post_json("tools", "medikament-verfuegbarkeit-api.php?action=medikament/save",
+                                     {"items": [{"id": med, "verfuegbar": "0"}]})
+        assert code == 200, result
+        assert api.call("kartei", url + f"behandlung/copy/{fall}", "POST")[0] == 422
+        eintrag.update(typ="S", item_id=paket["id"])
+        assert api.post_json("kartei", url + "behposition/all-confirm", eintrag)[0] == 422
+        code, liste = api.get("kartei", url + f"behposition/list&behandlung_id={fall}")
+        assert [p["bezeichnung"] for p in liste["items"]] == ["AUTOTEST_Historie"]
+        code, result = api.post_json("tools", "medikament-verfuegbarkeit-api.php?action=medikament/save",
+                                     {"items": [{"id": med, "verfuegbar": "1"}]})
+        assert code == 200, result
+        code, result = api.post_json("kartei", url + "behposition/all-confirm", eintrag)
+        assert code == 200, result
+        code, liste = api.get("kartei", url + f"behposition/list&behandlung_id={fall}")
+        assert code == 200 and len(liste["items"]) == 2, liste
+    finally:
+        if "id" in pos:
+            api.delete("stamm", standard + f"stapos/delete/{pos['id']}")
+        api.delete("stamm", standard + f"standard/delete/{paket['id']}")

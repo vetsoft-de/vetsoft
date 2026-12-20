@@ -202,8 +202,8 @@ $groups = patientenkarte_groups();
                             <div v-else class="d-flex align-items-center justify-content-center text-muted bg-light" style="width:96px;height:96px;border-radius:0.375rem;">
                                 <i class="bi bi-camera fs-3"></i>
                             </div>
-                            <div v-if="perms.can_edit" class="d-flex align-items-center gap-2">
-                                <input type="file" class="form-control form-control-sm" accept="image/*" @change="onFotoChange" style="width:auto">
+                            <div v-if="perms.can_edit" class="d-flex align-items-center gap-2 flex-wrap mw-100">
+                                <input type="file" class="form-control form-control-sm" accept="image/*" @change="onFotoChange" style="width:auto;max-width:100%">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!fotoFile" @click="uploadFoto">Foto hochladen</button>
                                 <button v-if="selected.has_foto" type="button" class="btn btn-sm btn-outline-danger" @click="deleteFoto">
                                     <i class="bi bi-trash2"></i>
@@ -237,7 +237,7 @@ $groups = patientenkarte_groups();
                             </div>
                         </div>
 
-                        <section v-if="selected.id" class="mb-4">
+                        <section v-if="selected.id" id="gewichtskurve" class="mb-4">
                             <h5><i class="bi bi-activity"></i> Gewichtshistorie</h5>
                             <p v-if="gewichtshistorie.length === 0" class="text-muted small">
                                 Noch keine Gewichte bei Behandlungen erfasst.
@@ -664,7 +664,11 @@ $groups = patientenkarte_groups();
             async mounted() {
                 await this.loadLookups();
                 if (INITIAL_ID) {
-                    this.loadItem(INITIAL_ID);
+                    await this.loadItem(INITIAL_ID);
+                    if (window.location.hash === '#gewichtskurve') {
+                        await this.$nextTick();
+                        document.getElementById('gewichtskurve')?.scrollIntoView();
+                    }
                 } else if (NEW_FOR_BESITZER) {
                     this.loading = true;
                     try {

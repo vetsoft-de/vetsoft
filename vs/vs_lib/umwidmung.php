@@ -5,18 +5,21 @@ function ensure_umwidmung_schema($db)
 {
     static $ready = false;
     if ($ready) return;
-    $db->query("SELECT count(*) = 4 AND EXISTS (
+    $db->query("SELECT count(*) = 11 AND EXISTS (
         SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('vs_umwidmung')
-        AND conname='vs_umwidmung_behposition_id_fkey'
+        AND conname='vs_umwidmung_behposition_id_fkey' AND confdeltype='n'
     ) FROM pg_attribute WHERE NOT attisdropped AND (
         (attrelid = to_regclass('vs_med_typ') AND attname IN ('humanarzneimittel','apothekenliste_text'))
-        OR (attrelid = to_regclass('vs_umwidmung') AND attname IN ('rechnung_text','beleg_text')))");
+        OR (attrelid = to_regclass('vs_umwidmung') AND attname IN ('rechnung_text','beleg_text',
+            'medikament','wirkstoff','tierarzt','gewicht_datum','entfernte_position_id','entfernt_am','entfernt_von')))");
     $complete = $db->fetch_row()[0] === 't';
     $db->free_result();
     if (!$complete) {
-        $db->query(file_get_contents(__DIR__ . '/../tools/sql/2026-12-17_vs_umwidmung.sql'));
-        if ($db->last_error()) api_fail(500, 'Migration für Umwidmungen fehlgeschlagen.');
-        $db->free_result();
+        foreach (['2026-12-17_vs_umwidmung.sql', '2026-12-20_umwidmung_historie.sql'] as $datei) {
+            $db->query(file_get_contents(__DIR__ . '/../tools/sql/' . $datei));
+            if ($db->last_error()) api_fail(500, 'Migration für Umwidmungen fehlgeschlagen.');
+            $db->free_result();
+        }
     }
     $ready = true;
 }

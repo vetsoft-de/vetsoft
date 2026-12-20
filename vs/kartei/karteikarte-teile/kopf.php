@@ -59,8 +59,15 @@
                                     <span v-if="patient?.vorsicht" class="badge text-bg-danger ms-1"><i class="bi bi-exclamation-triangle"></i> Vorsicht, Cave Canem</span>
                                     <span v-if="patient?.auslauf" class="badge text-bg-warning ms-1">Freigänger</span>
                                     <div class="text-muted small">
-                                        {{ patient?.tierart }}<span v-if="patient?.rasse">, {{ patient.rasse }}</span><span v-if="patient?.geschlecht"> · {{ geschlechtSymbol(patient.geschlecht) }} {{ patient.geschlecht }}</span><span v-if="patient?.farbe"> · {{ patient.farbe }}</span><span v-if="patient?.geburtstag"> · geb. {{ patient.geburtstag }}</span><strong v-if="patient?.gewicht" class="text-body text-nowrap"> · {{ Number(patient.gewicht).toFixed(1) }} kg</strong><span v-if="patient?.chip"> · Chip/Transponder {{ patient.chip }}</span>
+                                        {{ patient?.tierart }}<span v-if="patient?.rasse">, {{ patient.rasse }}</span><span v-if="patient?.geschlecht"> · {{ geschlechtSymbol(patient.geschlecht) }} {{ patient.geschlecht }}</span><span v-if="patient?.farbe"> · {{ patient.farbe }}</span><span v-if="patient?.geburtstag"> · geb. {{ patient.geburtstag }}</span><span v-if="patient?.chip"> · Chip/Transponder {{ patient.chip }}</span>
                                     </div>
+                                    <a v-if="Number(patient?.gewicht) > 0" class="small d-block"
+                                       :href="'patientenkarte.php?id=' + patient.id + '#gewichtskurve'"
+                                       target="_blank" rel="noopener">
+                                        <i class="bi bi-graph-up" aria-hidden="true"></i>
+                                        <strong>{{ Number(patient.gewicht).toLocaleString('de-DE') }} kg</strong>
+                                        · {{ gewichtsverlauf }}
+                                    </a>
                                     <div v-if="patient?.anzeigetext" class="small text-bg-warning px-1 rounded d-inline-block mt-1">{{ patient.anzeigetext }}</div>
                                 </div>
                                 <div class="d-flex flex-column gap-1">

@@ -320,11 +320,14 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                         <tr v-if="p.umwidmung && umwidmungExpandedId === p.id">
                                             <td colspan="6" class="bg-body-tertiary text-break">
                                                 <div class="row g-2 py-1 small">
-                                                    <div class="col-md-6"><strong>Medikament:</strong> {{ p.bezeichnung }}</div>
+                                                    <div class="col-md-6"><strong>Medikament:</strong> {{ p.umwidmung.medikament || p.bezeichnung }}</div>
+                                                    <div v-if="p.umwidmung.wirkstoff" class="col-md-6"><strong>Wirkstoff:</strong> {{ p.umwidmung.wirkstoff }}</div>
+                                                    <div v-if="p.umwidmung.tierarzt" class="col-md-6"><strong>Tierarzt:</strong> {{ p.umwidmung.tierarzt }}</div>
                                                     <div class="col-md-6"><strong>Indikation:</strong> {{ p.umwidmung.indikation }}</div>
                                                     <div class="col-md-12"><strong>Tierärztliche Begründung:</strong> {{ p.umwidmung.begruendung }}</div>
                                                     <div class="col-md-3"><strong>Tierart:</strong> {{ p.umwidmung.tierart || '-' }}</div>
-                                                    <div class="col-md-3"><strong>Gewicht:</strong> {{ p.umwidmung.gewicht ? Number(p.umwidmung.gewicht).toLocaleString('de-DE') + ' kg' : '-' }}</div>
+                                                    <div class="col-md-3"><strong>Gewicht:</strong> {{ p.umwidmung.gewicht ? Number(p.umwidmung.gewicht).toLocaleString('de-DE') + ' kg' : '-' }}
+                                                        <span v-if="p.umwidmung.gewicht_datum">(Messung vom {{ displayDate(p.umwidmung.gewicht_datum) }})</span></div>
                                                     <div class="col-md-3"><strong>Prüfdatum:</strong> {{ p.umwidmung.pruefdatum }}</div>
                                                     <div class="col-md-3"><strong>Wartezeit:</strong> {{ p.umwidmung.wartezeit || '-' }}</div>
                                                     <div class="col-md-12"><strong>Grundlage:</strong> {{ p.umwidmung.grundlage }}</div>

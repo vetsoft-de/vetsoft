@@ -694,3 +694,58 @@ def test_umwidmung_standard_nicht_ohne_pruefung(api, scratch_stamm, scratch_besi
         if "id" in pos:
             api.delete("stamm", base+f"stapos/delete/{pos['id']}")
         api.delete("stamm", base+f"standard/delete/{sid}")
+
+
+def test_umwidmung_stammdaten_messdatum_und_entfernung(
+    api, api_umsatz, scratch_stamm, scratch_besitzer, scratch_patient, scratch_behandlung
+):
+    from datetime import date
+    from test_impferinnerung import PG_HOST, PG_PORT, PG_DB, PG_USER, PG_PASSWORD
+    from conftest import SYSADMIN_USER
+    import psycopg2
+
+    typ = scratch_stamm("med_typ", bezeichnung="AUTOTEST_SnapshotTyp", humanarzneimittel="1",
+                        wirkstoffe="Originalwirkstoff")
+    med = scratch_stamm("medikament", bezeichnung="AUTOTEST_Original", med_typ_id=typ,
+                        verfuegbar="1", preis=1)
+    patient = scratch_patient(scratch_besitzer())
+    messung = scratch_behandlung(patient, datum="2026-01-03", pat_gewicht=7, tierarzt="vs")
+    ohne_messung = scratch_behandlung(patient, datum="2026-01-05", pat_gewicht=0)
+    kopie = scratch_behandlung(patient, datum="2026-01-06", pat_gewicht=7, text="Fall --Kopie!")
+    base = "karteikarte-api.php?action=behposition/"
+    positionen = []
+    for fall, eingabe, erwartet in [(ohne_messung, 7, None), (kopie, 7, None),
+                                    (messung, 8, None), (messung, 7, "2026-01-03")]:
+        code, result = api.post_json("kartei", base + "all-confirm", dict(
+            behandlung_id=fall, patient_id=patient, typ="M", item_id=med, menge=1, umwidmung={"gewicht": eingabe}))
+        assert code == 200, result
+        _, result = api.get("kartei", base + f"list&behandlung_id={fall}")
+        position = result["items"][-1]
+        assert position["umwidmung"]["gewicht_datum"] == erwartet
+        positionen.append(position["id"])
+
+    conn = psycopg2.connect(host=PG_HOST, port=PG_PORT, dbname=PG_DB, user=PG_USER, password=PG_PASSWORD)
+    conn.autocommit = True
+    try:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE vs_medikament SET bezeichnung='Geändert' WHERE medikament_id=%s", (med,))
+            cur.execute("UPDATE vs_med_typ SET wirkstoffe='Geändert' WHERE med_typ_id=%s", (typ,))
+            _, result = api.get("kartei", base + f"list&behandlung_id={messung}")
+            doc = result["items"][-1]["umwidmung"]
+            assert (doc["medikament"], doc["wirkstoff"], doc["tierarzt"]) == ("AUTOTEST_Original", "Originalwirkstoff", "vs")
+            cur.execute("SELECT clock_timestamp()")
+            beginn, = cur.fetchone()
+            pid = positionen[-1]
+            code, result = api_umsatz.delete("kartei", base + f"delete/{pid}")
+            assert code == 200, result
+            _, result = api.get("kartei", base + f"list&behandlung_id={messung}")
+            assert all(p["id"] != pid for p in result["items"])
+            cur.execute("""SELECT behposition_id, medikament, wirkstoff, gewicht_datum, u.db_user,
+                                  entfernt_am BETWEEN %s AND clock_timestamp()
+                           FROM vs_umwidmung d JOIN vs_user u ON u.user_id=d.entfernt_von
+                           WHERE entfernte_position_id=%s""", (beginn, pid))
+            assert cur.fetchone() == (None, "AUTOTEST_Original", "Originalwirkstoff", date(2026, 1, 3), SYSADMIN_USER, True)
+    finally:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM vs_umwidmung WHERE patient_id=%s AND medikament_id=%s", (patient, med))
+        conn.close()

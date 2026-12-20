@@ -185,6 +185,17 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
                 AND (t.humanarzneimittel='1' OR t.zulassung ILIKE '%Mensch%') LIMIT 1", [$id]);
             if ($db->fetch_row()) api_fail(422, 'Standard enthält Humanarzneimittel. Bitte Positionen einzeln erfassen und Umwidmung prüfen.');
             $db->free_result();
+            // Eine inzwischen gesperrte Position darf nicht still aus einem Paket entfallen.
+            $db->query_params("SELECT 1 FROM vs_stapos p
+                LEFT JOIN vs_medikament m ON m.medikament_id=p.position_id
+                LEFT JOIN vs_impfung i ON i.impfung_id=p.position_id
+                WHERE p.standard_id=$1 AND (
+                    (p.typ IN ('M','A') AND (m.verfuegbar IS DISTINCT FROM '1'
+                        OR btrim(coalesce(CASE WHEN p.tp='1' THEN m.t_bezeichnung ELSE m.bezeichnung END,''))=''))
+                    OR (p.typ='I' AND (i.verfuegbar IS DISTINCT FROM '1' OR btrim(coalesce(i.bezeichnung,''))=''))
+                ) LIMIT 1", [$id]);
+            if ($db->fetch_row()) api_fail(422, 'Standardbehandlung enthält nicht verfügbare Positionen. Bitte Stammdaten prüfen.');
+            $db->free_result();
             if (behposition_lager_sperre_aktiv()) {
                 $db->query_params("SELECT typ, position_id, menge, tp FROM vs_stapos WHERE standard_id=$1 AND typ IN ('M','A','I')", [$id]);
                 $stdItems = [];

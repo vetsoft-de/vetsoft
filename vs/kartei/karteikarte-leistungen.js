@@ -188,7 +188,8 @@ const KarteiLeistungenMixin = {
                 this.showMessage(error.message, 'danger');
             }
         },
-        async doAllSearch() {
+        async doAllSearch(seq) {
+            if (seq !== this.allSearchSeq) return;
             const text = this.allText.trim();
             this.allSelectedIndex = 0;
             if (text.length < 2) {
@@ -203,7 +204,7 @@ const KarteiLeistungenMixin = {
             try {
                 const res = await this.apiFetch(`./karteikarte-api.php?action=behposition/all-search&text=${encodeURIComponent(text)}`);
                 const result = await res.json();
-                if (text !== this.allText.trim()) return;
+                if (seq !== this.allSearchSeq) return;
                 if (!res.ok) {
                     this.allResults = [];
                     this.allMeta = null;
@@ -216,9 +217,9 @@ const KarteiLeistungenMixin = {
                 this.allResults = result.items;
                 this.allMeta = { typ: result.typ, tp: result.tp, menge: result.menge };
             } catch (error) {
-                this.allError = error.message;
+                if (seq === this.allSearchSeq) this.allError = error.message;
             } finally {
-                this.allSearching = false;
+                if (seq === this.allSearchSeq) this.allSearching = false;
             }
         },
         onAllKeydown(e) {

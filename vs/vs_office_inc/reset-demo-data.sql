@@ -13,6 +13,15 @@
 
 BEGIN;
 
+-- Die Positionsnummern beginnen nach dem expliziten Demo-Reset erneut bei 1.
+-- Verknüpfungen zu vorherigen Übungsfällen dürfen nicht wieder erscheinen.
+DO $$
+BEGIN
+    IF to_regclass('vs_umwidmung') IS NOT NULL THEN
+        TRUNCATE TABLE vs_umwidmung RESTART IDENTITY;
+    END IF;
+END $$;
+
 TRUNCATE TABLE
     vs_besitzer, vs_patient, vs_behandlung, vs_rechnung,
     vs_bes_event, vs_behdoc, vs_behposition, vs_laborus,

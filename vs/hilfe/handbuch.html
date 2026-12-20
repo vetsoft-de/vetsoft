@@ -470,8 +470,7 @@ in der Zwischenablage, sobald man ihn markiert.</p>
 <p>Das aktuelle Gewicht in der Patientenkarte entspricht dem zuletzt bei einer
 Behandlung erfassten Gewicht. Wird bei einer Behandlung kein Gewicht
 eingetragen, bleibt der bisherige Wert bestehen. Auf der Patientenkarte ist
-die Gewichtshistorie mit Behandlungsdatum als Tabelle und Kurve einsehbar. Wird ein
-Behandlungsgewicht korrigiert oder die Behandlung gelöscht, aktualisiert sich der Verlauf.</p>
+die Gewichtshistorie mit Behandlungsdatum als Tabelle und Kurve einsehbar. Im Kopf der Karteikarte stehen das letzte Messdatum und die Änderung gegenüber der vorherigen Messung. Ein Klick auf das Gewicht öffnet die Kurve. Ohne Messung ist ein vorhandenes Gewicht als Stammwert gekennzeichnet. Beim Kopieren einer Behandlung entsteht keine neue Gewichtsmessung. Wird ein Behandlungsgewicht korrigiert oder die Behandlung gelöscht, aktualisiert sich der Verlauf.</p>
 <h3 id="behandlungen">4.6 Behandlungen</h3>
 <p>Auf der obersten Zeile jedes Reiters werden Behandlungsdatum, Diagnose
 sowie Brutto/Offen der Behandlung angezeigt, dazu — sobald relevant —
@@ -489,18 +488,20 @@ dem Reiter <em>Leistungen</em>).</p>
 <strong>Labor-/Diagnosebericht</strong>. Als Zeitraum ist der Tag der
 ausgewählten Behandlung vorbelegt. Beide Datumsgrenzen zählen mit.
 Laborbefunde werden nach ihrem Befunddatum ausgewählt.</p>
-<p>Vetsoft übernimmt die vorhandenen Praxis- und Patientenangaben, Diagnosen
-und Behandlungsdaten sowie je nach Vorlage Leistungen, Medikamente, Impfungen
-oder Laborbefunde. Über das Kontrollkästchen lassen sich auch Freitextnotizen
-übernehmen. Beim Versicherungsbericht ist es zunächst ausgeschaltet.
-Empfänger, Fragestellung und Versicherungsangaben können im Entwurf ergänzt
-werden. Prüfen und bearbeiten Sie den Text vor der Weitergabe.</p>
+<p>Wählen Sie für jeden Bericht, ob Besitzerdaten, Diagnosen, Gewicht,
+Leistungen, Medikamente und Impfungen, Laborbefunde und Freitextnotizen
+übernommen werden. Die Auswahl ist je Vorlage vorbelegt und lässt sich vor
+dem Erstellen ändern. Prüfen und bearbeiten Sie den Entwurf vor der Weitergabe.
+Das Berichtsdatum kann unabhängig vom Behandlungstag gewählt werden.</p>
 <ol>
-<li><strong>Druckvorschau</strong> zeigt den aktuellen Entwurf im A4-Layout.</li>
-<li>Mit <strong>PDF herunterladen</strong> speichern Sie die Druckfassung.
-Mit <strong>Zurück zum Entwurf</strong> können Sie weitere Änderungen vornehmen.</li>
-<li><strong>Text herunterladen</strong> speichert den Entwurf als bearbeitbare
-Textdatei. Beim Schließen des Fensters wird der Entwurf in Vetsoft verworfen.</li>
+<li><strong>Druckvorschau</strong> zeigt den bearbeiteten Bericht als PDF.
+Mit <strong>PDF herunterladen</strong> und <strong>Text herunterladen</strong>
+speichern Sie die jeweilige Fassung.</li>
+<li><strong>Als Behandlungsdokument speichern</strong> legt den Bericht bei der
+ausgewählten Behandlung im Reiter <strong>Dokumente</strong> ab. Dort lässt er
+sich später bearbeiten und drucken. Der spätere Druck verwendet das gewählte
+Berichtsdatum und den im Bericht freigegebenen Adressblock.</li>
+<li>Beim Schließen eines ungespeicherten Entwurfs wird dieser verworfen.</li>
 </ol>
 <h3 id="kartei-leistungen">4.7 Leistungen</h3>
 <p>Auf diesem Reiter werden die einzelnen abrechenbaren Positionen der
@@ -848,7 +849,7 @@ Einkaufspreis angegeben werden.</p>
 im Stammdaten-Bereich eingetragen, sondern unter <strong>Extras → Bilanzierung →
 Lagerbestand</strong>. Oben Typ (Medikament/Impfung), das gewünschte Präparat über
 das Suchfeld sowie einen Zeitraum wählen und auf <strong>"Berechnen"</strong> klicken —
-erst danach erscheinen die Kennzahlen (Zugang/Abgang/Bestand im Zeitraum)
+erst danach erscheinen die Kennzahlen (Zugang/Abgang/Bestand am Ende des Zeitraums)
 sowie der Bereich <strong>"Neue Lieferung erfassen"</strong> mit dem Button
 <strong>"Neu"</strong>. Im Formular werden Datum, Menge, Lieferant, Memo und
 Einkaufspreis erfasst. Charge und Verfalldatum können bei Medikamenten und
@@ -919,8 +920,7 @@ entfernende Menge ein. Erst <strong>Ausbuchen</strong> bucht den Abgang.</p>
 <p>Für eine manuelle Korrektur wählen Sie im Lagerbestand den Artikel und
 klicken Sie auf <strong>Berechnen</strong> und <strong>Ausbuchen</strong>.
 Menge und Grund sind Pflicht. Das Datum ist vorbelegt. Charge, Verfalldatum
-und Memo sind optional. Die Menge darf den berechneten Bestand nicht
-überschreiten. Die manuell gepflegte Verfügbarkeit bleibt bestehen.</p>
+und Memo sind optional. Die Menge darf weder den heutigen Gesamtbestand noch den Bestand am Buchungstag überschreiten. Zukünftige Ausbuchungsdaten werden abgewiesen. Deaktivierte Artikel bleiben im Journal mit dem Zusatz „nicht verfügbar“ auffindbar. Die manuell gepflegte Verfügbarkeit bleibt bestehen.</p>
 <p>Mit <strong>Rückgängig</strong> kann eine Person mit Löschrecht eine
 Fehlbuchung korrigieren. Die Gegenbuchung stellt den Bestand wieder her.
 Ursprung und Korrektur bleiben mit Benutzer und Zeitpunkt im Protokoll.</p>
@@ -1131,7 +1131,7 @@ und die für diesen Fall zutreffende Grundlage. Halten Sie eine gegebenenfalls
 festgelegte Wartezeit fest.</li>
 <li>Tragen Sie die gewünschten Ausgabetexte getrennt ein. Leere Felder erzeugen
 keinen Zusatz. Wählen Sie <strong>Speichern und übernehmen</strong>.</li>
-<li>Öffnen Sie die Dokumentation über das Dokumentensymbol neben der Position.</li>
+<li>Öffnen Sie die Dokumentation über das Dokumentensymbol neben der Position. Präparat, Wirkstoff, Tierarzt und ein eindeutig belegtes Gewichtsmessdatum werden zum Zeitpunkt der Umwidmung gespeichert. Wird die Position später entfernt, bleiben die Dokumentation sowie Zeitpunkt und Benutzer der Entfernung in der Datenbank erhalten.</li>
 </ol>
 <p>Indikation, Begründung, Grundlage und Prüfdatum können in Vetsoft
 ergänzt werden. Vetsoft prüft weder die fachliche Zulässigkeit noch

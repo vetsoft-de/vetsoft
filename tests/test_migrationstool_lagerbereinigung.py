@@ -17,6 +17,7 @@ def scratch_medikamente(api):
         )
         assert code == 201, med_typ
         med_typ_id = med_typ["id"]
+        created.append(("med_typ", med_typ_id))
         code, med = api.post_json(
             "stamm",
             "zentral-api.php?action=medikament/create",
@@ -28,7 +29,6 @@ def scratch_medikamente(api):
         )
         assert code == 201, med
         created.append(("medikament", med["id"]))
-        created.append(("med_typ", med_typ_id))
         return med["id"]
 
     yield _create

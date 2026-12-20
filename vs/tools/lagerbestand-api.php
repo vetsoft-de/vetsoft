@@ -247,14 +247,14 @@ try {
         // durchgereicht wuerde das 'label' => null ergeben, worauf die
         // clientseitige Typeahead-Filterung (Aufruf von .toLowerCase())
         // mit einem Fatal Error abbricht. Auf leeren String abbilden.
-        $db->query("SELECT medikament_id, bezeichnung FROM vs_medikament WHERE bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
+        $db->query("SELECT medikament_id, bezeichnung, verfuegbar FROM vs_medikament WHERE bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
         $medikament = [];
-        while ($row = $db->fetch_row()) $medikament[] = ['value' => (int)$row[0], 'label' => $row[1] ?? ''];
+        while ($row = $db->fetch_row()) $medikament[] = ['value' => (int)$row[0], 'label' => $row[1], 'verfuegbar' => $row[2] === '1'];
         $db->free_result();
 
-        $db->query("SELECT impfung_id, bezeichnung FROM vs_impfung WHERE bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
+        $db->query("SELECT impfung_id, bezeichnung, verfuegbar FROM vs_impfung WHERE bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
         $impfung = [];
-        while ($row = $db->fetch_row()) $impfung[] = ['value' => (int)$row[0], 'label' => $row[1] ?? ''];
+        while ($row = $db->fetch_row()) $impfung[] = ['value' => (int)$row[0], 'label' => $row[1], 'verfuegbar' => $row[2] === '1'];
         $db->free_result();
 
         $db->query("SELECT name FROM vs_lieferant ORDER BY name");
@@ -492,6 +492,7 @@ try {
             if (!$t) api_fail(400, 'Unbekannter Typ');
             if ($itemId <= 0) api_fail(422, 'Bitte einen Lagerartikel wählen.');
             if (!lagerbestand_gueltiges_datum($datum)) api_fail(422, 'Ungültiges Buchungsdatum');
+            if ($datum > date('Y-m-d')) api_fail(422, 'Ausbuchungen in der Zukunft sind nicht möglich.');
             if ($verfalldatum !== '' && !lagerbestand_gueltiges_datum($verfalldatum)) {
                 api_fail(422, 'Ungültiges Verfalldatum');
             }
@@ -528,6 +529,12 @@ try {
                     api_fail(422, "Der berechnete Bestand beträgt $bestandAnzeige. Ausbuchen ist nur bei positivem Bestand möglich.");
                 }
                 api_fail(422, 'Die Ausbuchungsmenge darf den Bestand nicht überschreiten');
+            }
+
+            $amBuchungstag = lagerbestand_berechne($db, $typ, $itemId, $datum, 6);
+            if ($menge > $amBuchungstag['bestand'] + 0.000001) {
+                $db->query("ROLLBACK");
+                api_fail(422, 'Am Buchungstag reicht der Bestand für diese Menge nicht aus.');
             }
 
             $db->query_params(

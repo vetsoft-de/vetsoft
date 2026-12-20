@@ -182,23 +182,24 @@ HTML;
     $tierart = '';
     $gewicht = null;
     if ($isMed) {
-        $db->query_params("SELECT med_typ_id FROM vs_medikament WHERE medikament_id=$1 FOR UPDATE", [$itemId]);
+        $db->query_params("SELECT med_typ_id, bezeichnung, t_bezeichnung FROM vs_medikament WHERE medikament_id=$1 FOR UPDATE", [$itemId]);
         $med = $db->fetch_row();
         $db->free_result();
         if ($med && $med[0]) {
-            $db->query_params("SELECT humanarzneimittel, zulassung, apothekenliste_text
+            $db->query_params("SELECT humanarzneimittel, zulassung, apothekenliste_text, wirkstoffe
                 FROM vs_med_typ WHERE med_typ_id=$1 FOR SHARE", [$med[0]]);
             $art = $db->fetch_row();
             $db->free_result();
             $humanArznei = $art && ist_humanarzneimittel($art[0], $art[1]);
         }
-        $db->query_params("SELECT p.tierart, COALESCE(NULLIF(b.pat_gewicht,0), p.gewicht), b.datum
+        $db->query_params("SELECT p.tierart, COALESCE(NULLIF(b.pat_gewicht,0), p.gewicht), b.datum, b.tierarzt,
+            CASE WHEN coalesce(b.text,'') NOT LIKE '%--Kopie!%' THEN b.pat_gewicht END
             FROM vs_behandlung b JOIN vs_patient p ON p.patient_id=b.patient_id
             WHERE b.behandlung_id=$1 AND p.patient_id=$2", [$behandlungId, $patientId]);
         $patient = $db->fetch_row();
         $db->free_result();
         if (!$patient) api_fail(422, 'Patient nicht gefunden.');
-        [$tierart, $gewicht, $pruefdatum] = $patient;
+        [$tierart, $gewicht, $pruefdatum, $tierarzt, $messgewicht] = $patient;
         $tamPruefung = tam_tierart_pruefung($db, $itemId, $tierart, $pruefdatum);
         $needsUmwidmung = $humanArznei || $tamPruefung['abweichung'];
         if (!$needsUmwidmung && isset($data['umwidmung'])) api_fail(409, 'Präparat geändert. Bitte neu auswählen.');
@@ -230,8 +231,9 @@ HTML;
         $db->query_params(
             "INSERT INTO vs_umwidmung (" .
             "behposition_id, patient_id, behandlung_id, medikament_id, indikation, begruendung, " .
-            "tierart, gewicht, grundlage, pruefdatum, apothekenliste_text, rechnung_text, beleg_text, wartezeit, user_id) " .
-            "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+            "tierart, gewicht, grundlage, pruefdatum, apothekenliste_text, rechnung_text, beleg_text, wartezeit, user_id, " .
+            "medikament, wirkstoff, tierarzt, gewicht_datum) " .
+            "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)",
             [
                 $positionId, $patientId, $behandlungId, $itemId,
                 $umwidmung['indikation'] !== '' ? $umwidmung['indikation'] : null,
@@ -241,6 +243,8 @@ HTML;
                 $umwidmung['pruefdatum'] !== '' ? $umwidmung['pruefdatum'] : null,
                 $umwidmung['apothekenliste_text'] ?? ($art[2] ?? ''), $umwidmung['rechnung_text'] ?? '',
                 $umwidmung['beleg_text'] ?? '', $umwidmung['wartezeit'] ?? '', $user_id,
+                $med[$tp ? 2 : 1], $art[3] ?? null, $tierarzt,
+                (float)$messgewicht > 0 && (float)$gewicht === (float)$messgewicht ? $pruefdatum : null,
             ]
         );
         if ($db->last_error()) {
@@ -273,7 +277,7 @@ HTML;
     // uebernommen zu werden.
     $cols = array_merge(['behposition_id', 'behandlung_id', 'patient_id'], array_map(fn($n, $d) => field_column($n, $d), array_keys($fields), $fields));
     $displayCols = array_merge($cols, ['netto', 'brutto', 'betragmwst']);
-    $db->query_params("SELECT behposition_id, to_json(u) FROM vs_umwidmung u WHERE behandlung_id=$1", [$behandlungId]);
+    $db->query_params("SELECT behposition_id, to_json(u) FROM vs_umwidmung u WHERE behandlung_id=$1 AND behposition_id IS NOT NULL", [$behandlungId]);
     $dokumentation = [];
     while ($doc = $db->fetch_row()) $dokumentation[$doc[0]] = json_decode($doc[1], true);
     $db->free_result();
@@ -486,7 +490,10 @@ HTML;
     echo json_encode(['success' => true, 'id' => (int)$id]);
 } elseif ($method === 'DELETE' && $action === 'delete' && $id) {
     if (!$perm['can_delete']) api_fail(403, 'Keine Berechtigung zum Löschen');
-    $db->query_params("SELECT behandlung_id FROM vs_behposition WHERE behposition_id = $1", [$id]);
+    ensure_umwidmung_schema($db);
+    $db->query("BEGIN");
+    $db->query_params("SELECT set_config('vetsoft.benutzer_id', $1, true)", [$user_id]);
+    $db->query_params("SELECT behandlung_id FROM vs_behposition WHERE behposition_id = $1 FOR UPDATE", [$id]);
     $row = $db->fetch_row();
     $db->free_result();
     if (!$row) api_fail(404, 'Position nicht gefunden');
@@ -524,6 +531,12 @@ HTML;
 
     behandlung_summe($db, $behandlungId);
 
+    if (pg_transaction_status($db->link) !== PGSQL_TRANSACTION_INTRANS) {
+        $db->query("ROLLBACK");
+        api_fail(500, 'Löschen fehlgeschlagen.');
+    }
+    $db->query("COMMIT");
+    if (!$db->result) api_fail(500, 'Löschen konnte nicht bestätigt werden.');
     echo json_encode(['success' => true, 'id' => (int)$id]);
 } else {
     api_fail(400, 'Ungültige Anfrage');

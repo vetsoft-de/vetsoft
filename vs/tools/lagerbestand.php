@@ -86,7 +86,7 @@ $db->close();
                     <div class="col-md-4 position-relative">
                         <label class="form-label">{{ typ === 'medikament' ? 'Medikament' : 'Impfung' }}</label>
                         <input type="text" class="form-control" v-model="itemSuche"
-                               @input="itemSucheGeaendert" @focus="itemSucheGeaendert"
+                               @input="resetArtikel(); itemSucheGeaendert()" @focus="itemSucheGeaendert"
                                @keydown="itemSucheKeydown"
                                placeholder="suchen...">
                         <div v-if="itemTreffer.length" class="list-group position-absolute w-100 shadow-sm"
@@ -95,7 +95,7 @@ $db->close();
                                     class="list-group-item list-group-item-action py-1 small"
                                     :class="{ active: i === itemSelectedIndex }"
                                     @click="itemWaehlen(opt)">
-                                {{ opt.label }}
+                                {{ artikelLabel(opt) }}
                             </button>
                         </div>
                     </div>
@@ -141,7 +141,7 @@ $db->close();
                     <div class="col-md-4">
                         <div class="stat-card">
                             <div class="stat-value" :class="bilanz.bestand >= 0 ? 'text-success' : 'text-danger'">{{ bilanz.bestand }}</div>
-                            <div class="stat-label">Bestand (Saldo im Zeitraum)</div>
+                            <div class="stat-label">Bestand am Ende des Zeitraums</div>
                         </div>
                     </div>
                 </div>
@@ -395,6 +395,7 @@ $db->close();
                     ausbuchungen: [],
                     ausbuchungForm: null,
                     letzteAusbuchung: null,
+                    artikelVersion: 0,
                     loading: false,
                     saving: false,
                     savingAusbuchung: false,
@@ -410,6 +411,15 @@ $db->close();
                     this.itemId = '';
                     this.itemSuche = '';
                     this.itemTreffer = [];
+                    this.resetArtikel();
+                },
+                artikelLabel(opt) {
+                    return opt.verfuegbar === false ? opt.label + ' (nicht verfügbar)' : opt.label;
+                },
+                resetArtikel() {
+                    this.artikelVersion++;
+                    this.itemId = '';
+                    this.loading = false;
                     this.bilanz = null;
                     this.zugaenge = [];
                     this.zugangForm = null;
@@ -447,45 +457,37 @@ $db->close();
                 },
                 itemWaehlen(opt) {
                     if (String(opt.value) !== String(this.itemId)) {
-                        this.bilanz = null;
-                        this.ausbuchungen = [];
-                        this.ausbuchungForm = null;
-                        this.letzteAusbuchung = null;
+                        this.resetArtikel();
                     }
                     this.itemId = opt.value;
-                    this.itemSuche = opt.label;
+                    this.itemSuche = this.artikelLabel(opt);
                     this.itemTreffer = [];
                 },
                 async loadBilanz() {
                     if (!this.itemId) return;
+                    const version = this.artikelVersion;
                     this.loading = true;
                     try {
-                        const params = new URLSearchParams({ typ: this.typ, item_id: this.itemId, beginn: this.beginn, ende: this.ende });
-                        const res = await this.apiFetch(`./lagerbestand-api.php?action=bilanz&${params}`);
-                        const data = await res.json();
-                        if (!res.ok) throw new Error(data.error || 'Fehler beim Berechnen');
-                        this.bilanz = data;
-                        await this.loadZugaenge();
-                        await this.loadAusbuchungen();
+                        const artikel = new URLSearchParams({ typ: this.typ, item_id: this.itemId });
+                        const zeitraum = new URLSearchParams({ beginn: this.beginn, ende: this.ende });
+                        const laden = async (aktion) => {
+                            const res = await this.apiFetch(`./lagerbestand-api.php?action=${aktion}&${artikel}&${zeitraum}`);
+                            const data = await res.json();
+                            if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Lagerdaten');
+                            return data;
+                        };
+                        const [bilanz, zugaenge, ausbuchungen] = await Promise.all([
+                            laden('bilanz'), laden('zugang/list'), laden('ausbuchung/list'),
+                        ]);
+                        if (this.artikelVersion !== version) return;
+                        this.bilanz = bilanz;
+                        this.zugaenge = zugaenge;
+                        this.ausbuchungen = ausbuchungen;
                     } catch (error) {
-                        this.showMessage(error.message, 'danger');
+                        if (this.artikelVersion === version) this.showMessage(error.message, 'danger');
                     } finally {
-                        this.loading = false;
+                        if (this.artikelVersion === version) this.loading = false;
                     }
-                },
-                async loadZugaenge() {
-                    const params = new URLSearchParams({ typ: this.typ, item_id: this.itemId });
-                    const res = await this.apiFetch(`./lagerbestand-api.php?action=zugang/list&${params}`);
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Zugänge');
-                    this.zugaenge = data;
-                },
-                async loadAusbuchungen() {
-                    const params = new URLSearchParams({ typ: this.typ, item_id: this.itemId });
-                    const res = await this.apiFetch(`./lagerbestand-api.php?action=ausbuchung/list&${params}`);
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Ausbuchungen');
-                    this.ausbuchungen = data;
                 },
                 newAusbuchung(verfall = null) {
                     this.ausbuchungForm = {
@@ -502,6 +504,7 @@ $db->close();
                     });
                 },
                 async saveAusbuchung() {
+                    const version = this.artikelVersion;
                     this.savingAusbuchung = true;
                     try {
                         const payload = { ...this.ausbuchungForm, typ: this.typ, item_id: this.itemId };
@@ -511,6 +514,7 @@ $db->close();
                             body: JSON.stringify(payload),
                         });
                         const data = await res.json();
+                        if (version !== this.artikelVersion) return;
                         if (!res.ok) throw new Error(data.error || 'Fehler beim Ausbuchen');
                         this.letzteAusbuchung = data;
                         this.showMessage(
@@ -521,24 +525,26 @@ $db->close();
                         this.ausbuchungForm = null;
                         await this.loadBilanz();
                     } catch (error) {
-                        this.showMessage(error.message, 'danger');
+                        if (version === this.artikelVersion) this.showMessage(error.message, 'danger');
                     } finally {
                         this.savingAusbuchung = false;
                     }
                 },
                 async undoAusbuchung(a) {
+                    const version = this.artikelVersion;
                     this.savingAusbuchung = true;
                     try {
                         const res = await this.apiFetch(`./lagerbestand-api.php?action=ausbuchung/rueckgaengig/${a.id}`, {
                             method: 'POST',
                         });
                         const data = await res.json();
+                        if (version !== this.artikelVersion) return;
                         if (!res.ok) throw new Error(data.error || 'Fehler bei der Gegenbuchung');
                         this.letzteAusbuchung = null;
                         this.showMessage(`Gegenbuchung #${data.id} erstellt`, 'success');
                         await this.loadBilanz();
                     } catch (error) {
-                        this.showMessage(error.message, 'danger');
+                        if (version === this.artikelVersion) this.showMessage(error.message, 'danger');
                     } finally {
                         this.savingAusbuchung = false;
                     }
@@ -557,6 +563,7 @@ $db->close();
                     };
                 },
                 async saveZugang() {
+                    const version = this.artikelVersion;
                     this.saving = true;
                     try {
                         const isEdit = !!this.zugangForm.id;
@@ -570,6 +577,7 @@ $db->close();
                             body: JSON.stringify(payload),
                         });
                         const data = await res.json();
+                        if (version !== this.artikelVersion) return;
                         if (!res.ok) throw new Error(data.error || 'Fehler beim Speichern');
                         const hinweise = [isEdit ? 'Lieferung geändert' : 'Lieferung erfasst', data.kaskade_hinweis];
                         if (data.bestandskorrektur_id) {
@@ -580,21 +588,23 @@ $db->close();
                         this.zugangForm = null;
                         await this.loadBilanz();
                     } catch (error) {
-                        this.showMessage(error.message, 'danger');
+                        if (version === this.artikelVersion) this.showMessage(error.message, 'danger');
                     } finally {
                         this.saving = false;
                     }
                 },
                 async deleteZugang(z) {
+                    const version = this.artikelVersion;
                     try {
                         const params = new URLSearchParams({ typ: this.typ });
                         const res = await this.apiFetch(`./lagerbestand-api.php?action=zugang/delete/${z.id}&${params}`, { method: 'DELETE' });
                         const data = await res.json();
+                        if (version !== this.artikelVersion) return;
                         if (!res.ok) throw new Error(data.error || 'Fehler beim Löschen');
                         this.showMessage('Lieferung gelöscht', 'success');
                         await this.loadBilanz();
                     } catch (error) {
-                        this.showMessage(error.message, 'danger');
+                        if (version === this.artikelVersion) this.showMessage(error.message, 'danger');
                     }
                 },
             },
@@ -610,7 +620,7 @@ $db->close();
                     if (!opt) return;
                     this.itemWaehlen(opt);
                     await this.loadBilanz();
-                    if (params.get('ausbuchung') === 'verfall' && this.bilanz && this.perms.can_insert) {
+                    if (this.typ === typ && String(this.itemId) === itemId && params.get('ausbuchung') === 'verfall' && this.bilanz && this.perms.can_insert) {
                         this.newAusbuchung({
                             charge: params.get('charge'),
                             verfalldatum: params.get('verfalldatum'),

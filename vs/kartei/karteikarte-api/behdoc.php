@@ -65,11 +65,33 @@ if ($method === 'GET' && $action === 'list') {
     $db->free_result();
     if (!$ok) api_fail(422, 'Behandlung gehört nicht zu diesem Patienten');
 
+    $berichtDatum = $data['bericht_datum'] ?? null;
+    $datumSpalte = '';
+    $datumParameter = '';
+    if ($berichtDatum !== null) {
+        if (!is_string($berichtDatum) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $berichtDatum, $teile)
+                || !checkdate((int)$teile[2], (int)$teile[3], (int)$teile[1])) {
+            api_fail(422, 'Ungültiges Berichtsdatum.');
+        }
+        $db->query("SELECT 1 FROM pg_attribute WHERE attrelid='vs_behdoc'::regclass
+                    AND attname='bericht_datum' AND NOT attisdropped");
+        $vorhanden = $db->fetch_row();
+        $db->free_result();
+        if (!$vorhanden) {
+            $db->query(file_get_contents(__DIR__ . '/../../tools/sql/2026-12-18_vs_bericht.sql'));
+            if (!$db->result) api_fail(500, 'Bitte die SQL-Migration für das Berichtsdatum ausführen.');
+        }
+        $datumSpalte = ', bericht_datum';
+        $datumParameter = ', $6';
+    }
+
     $stored = handle_file_upload('file', behdoc_allowed_extensions(), 'behdoc');
 
+    $werte = [$behandlungId, $patientId, $data['bezeichnung'], $data['memo'] ?? '', $stored];
+    if ($berichtDatum !== null) $werte[] = $berichtDatum;
     $db->query_params(
-        "INSERT INTO vs_behdoc (behandlung_id, patient_id, bezeichnung, memo, filename) VALUES ($1,$2,$3,$4,$5) RETURNING behdoc_id",
-        [$behandlungId, $patientId, $data['bezeichnung'], $data['memo'] ?? '', $stored]
+        "INSERT INTO vs_behdoc (behandlung_id, patient_id, bezeichnung, memo, filename$datumSpalte) VALUES ($1,$2,$3,$4,$5$datumParameter) RETURNING behdoc_id",
+        $werte
     );
     $row = $db->fetch_row();
     $db->free_result();

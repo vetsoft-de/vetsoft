@@ -14,10 +14,45 @@ const KarteiBerichteMixin = {
             const datum = this.selectedBehandlung?.datum || this.todayIso();
             const tag = datum.includes('.') ? datum.split('.').reverse().join('-') : datum;
             this.bericht = {
-                patientId: this.patientId, vorlage: 'klinik', von: tag, bis: tag,
-                notizen: true, text: null, laedt: false, fehler: '', pdfUrl: '',
+                patientId: this.patientId, vorlage: 'klinik', datum: this.todayIso(), von: tag, bis: tag,
+                behandlungId: this.selectedBehandlung?.id, felder: this.berichtFelder('klinik'),
+                text: null, laedt: false, fehler: '', pdfUrl: '',
             };
             this.$refs.berichtDialog.showModal();
+        },
+        berichtFelder(vorlage) {
+            return {
+                besitzer: true, diagnosen: true, gewicht: true, leistungen: vorlage !== 'labor',
+                medikamente: vorlage !== 'labor', labor: vorlage !== 'versicherung', notizen: vorlage !== 'versicherung',
+            };
+        },
+        async berichtSpeichern() {
+            const bericht = this.bericht;
+            if (!bericht?.text?.trim() || bericht.laedt || !bericht.behandlungId) return;
+            bericht.laedt = true;
+            bericht.fehler = '';
+            try {
+                const formular = new FormData();
+                formular.set('patient_id', bericht.patientId);
+                formular.set('behandlung_id', bericht.behandlungId);
+                formular.set('bezeichnung', bericht.titel);
+                formular.set('bericht_datum', bericht.datum);
+                const absatz = document.createElement('p');
+                absatz.textContent = bericht.text;
+                formular.set('memo', '<p>' + absatz.innerHTML.replace(/\r?\n/g, '<br>') + '</p>');
+                const res = await this.apiFetch('./karteikarte-api.php?action=behdoc/create', {
+                    method: 'POST', body: formular,
+                });
+                if (!res.ok) throw new Error((await res.json()).error || 'Speichern fehlgeschlagen.');
+                if (this.bericht !== bericht) return;
+                this.$refs.berichtDialog.close();
+                this.showMessage('Bericht als Behandlungsdokument gespeichert.', 'success');
+                if (this.selectedBehandlung?.id === bericht.behandlungId) await this.loadBehdocs();
+            } catch (error) {
+                bericht.fehler = error.message;
+            } finally {
+                bericht.laedt = false;
+            }
         },
         closeBericht() {
             // Ein verspätetes close-Ereignis soll einen neuen Entwurf nicht verwerfen.
@@ -37,12 +72,14 @@ const KarteiBerichteMixin = {
             try {
                 const params = new URLSearchParams({
                     patient_id: bericht.patientId, vorlage: bericht.vorlage, von: bericht.von,
-                    bis: bericht.bis, notizen: bericht.notizen ? '1' : '0',
+                    bis: bericht.bis, bericht_datum: bericht.datum,
                 });
+                for (const [feld, aktiv] of Object.entries(bericht.felder)) params.set(feld, aktiv ? '1' : '0');
                 const res = await this.apiFetch(`./karteikarte-api.php?action=bericht/entwurf&${params}`);
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Der Bericht konnte nicht erstellt werden.');
                 if (this.bericht !== bericht || this.patientId !== bericht.patientId) return;
+                bericht.titel = data.text.split('\n', 1)[0];
                 bericht.text = data.text;
                 this.$nextTick(() => this.$refs.berichtText?.focus());
             } catch (error) {

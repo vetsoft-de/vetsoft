@@ -205,7 +205,10 @@ def test_medikament_bestand_und_ausbuchung_regression(api, scratch_besitzer, scr
         api.delete("stamm", f"zentral-api.php?action=med_typ/delete/{med_typ['id']}")
 
 
-def test_manuelle_ausbuchung_und_verfuegbarkeit(api):
+def test_manuelle_ausbuchung_und_verfuegbarkeit(api, api_umsatz):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
     code, med_typ = api.post_json("stamm", "zentral-api.php?action=med_typ/create", {
         "bezeichnung": "AUTOTEST_AusbuchungTyp",
     })
@@ -220,11 +223,12 @@ def test_manuelle_ausbuchung_und_verfuegbarkeit(api):
     med_id = med["id"]
     med_id = int(med_id)
 
+    buchungstag = (date.today() - timedelta(days=2)).isoformat()
     verfall = (date.today() - timedelta(days=1)).isoformat()
     code, zugang = api.post_json("tools", "lagerbestand-api.php?action=zugang/create", {
         "typ": "medikament",
         "item_id": med_id,
-        "datum": "2026-12-17",
+        "datum": buchungstag,
         "charge": "AUTOTEST_VERFALL",
         "verfalldatum": verfall,
         "menge": 2,
@@ -249,7 +253,7 @@ def test_manuelle_ausbuchung_und_verfuegbarkeit(api):
         code, teil = api.post_json("tools", "lagerbestand-api.php?action=ausbuchung/create", {
             "typ": "medikament",
             "item_id": med_id,
-            "datum": "2026-12-17",
+            "datum": buchungstag,
             "menge": 1,
             "grund": "verfallen",
             "charge": verfallhinweis["charge"],
@@ -264,22 +268,31 @@ def test_manuelle_ausbuchung_und_verfuegbarkeit(api):
         code, bilanz = api.get(
             "tools",
             f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
-            "&beginn=2026-12-17&ende=2026-12-17",
+            f"&beginn={buchungstag}&ende={buchungstag}",
         )
         assert code == 200, bilanz
         assert bilanz["bestand"] == 1
         assert any("Ausbuchung" in b["bemerkung"] for b in bilanz["bewegungen"])
 
-        code, voll = api.post_json("tools", "lagerbestand-api.php?action=ausbuchung/create", {
-            "typ": "medikament",
-            "item_id": med_id,
-            "datum": "2026-12-17",
-            "menge": 1,
-            "grund": "verfallen",
-            "charge": verfallhinweis["charge"],
-            "verfalldatum": verfallhinweis["verfalldatum"],
-            "memo": "AUTOTEST_Voll",
-        })
+        payload = dict(typ="medikament", item_id=med_id, datum=buchungstag, menge=1, grund="verfallen",
+                       charge=verfallhinweis["charge"], verfalldatum=verfall, memo="AUTOTEST_Voll")
+        url = "lagerbestand-api.php?action=ausbuchung/create"
+        for tage, meldung in [(-3, "Buchungstag"), (1, "Zukunft")]:
+            datum = (date.today() + timedelta(days=tage)).isoformat()
+            code, fehler = api.post_json("tools", url, {**payload, "datum": datum})
+            assert code == 422 and meldung in fehler["error"]
+
+        start = Barrier(2, timeout=5)
+
+        def letzte_packung_buchen(client):
+            start.wait()
+            return client.post_json("tools", url, payload, timeout=10)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            antworten = list(pool.map(letzte_packung_buchen, [api, api_umsatz]))
+        ausbuchungs_ids.update(daten["id"] for status, daten in antworten if status == 201)
+        assert sorted(status for status, _ in antworten) == [201, 422], antworten
+        code, voll = next(antwort for antwort in antworten if antwort[0] == 201)
         assert code == 201, voll
         ausbuchungs_ids.add(voll["id"])
         assert voll["bestand_nachher"] == 0
@@ -288,6 +301,16 @@ def test_manuelle_ausbuchung_und_verfuegbarkeit(api):
         code, hinweise = api.get("tools", "lagerbestand-api.php?action=verfall/alle")
         assert code == 200, hinweise
         assert verfallhinweis not in hinweise
+
+        code, _ = api.post_json("tools", "medikament-verfuegbarkeit-api.php?action=medikament/save",
+                                {"items": [{"id": med_id, "verfuegbar": "0"}]})
+        assert code == 200
+        code, lookups = api.get("tools", "lagerbestand-api.php?action=lookups")
+        assert code == 200
+        assert next(opt for opt in lookups["medikament"] if opt["value"] == med_id)["verfuegbar"] is False
+        code, _ = api.post_json("tools", "medikament-verfuegbarkeit-api.php?action=medikament/save",
+                                {"items": [{"id": med_id, "verfuegbar": "1"}]})
+        assert code == 200
 
         code, korrektur = api.post_json(
             "tools", f"lagerbestand-api.php?action=ausbuchung/rueckgaengig/{voll['id']}", {},
@@ -309,7 +332,7 @@ def test_manuelle_ausbuchung_und_verfuegbarkeit(api):
         code, bilanz = api.get(
             "tools",
             f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
-            f"&beginn=2026-12-17&ende={max(heute, '2026-12-17')}",
+            f"&beginn={buchungstag}&ende={heute}",
         )
         assert code == 200, bilanz
         assert bilanz["bestand"] == 1

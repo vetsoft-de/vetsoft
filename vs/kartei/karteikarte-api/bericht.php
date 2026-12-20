@@ -54,13 +54,21 @@ if ($patientId === false) api_fail(422, 'Bitte einen Patienten auswählen.');
 
 $von = $_GET['von'] ?? '';
 $bis = $_GET['bis'] ?? '';
-foreach ([$von, $bis] as $datum) {
+$berichtDatum = $_GET['bericht_datum'] ?? date('Y-m-d');
+foreach ([$von, $bis, $berichtDatum] as $datum) {
     if (!is_string($datum) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $datum, $teile)
             || !checkdate((int)$teile[2], (int)$teile[3], (int)$teile[1])) {
-        api_fail(422, 'Bitte einen gültigen Zeitraum eingeben.');
+        api_fail(422, 'Bitte gültige Datumsangaben eingeben.');
     }
 }
 if ($von > $bis) api_fail(422, 'Das Enddatum muss am oder nach dem Startdatum liegen.');
+$auswahl = static fn(string $feld, bool $standard = true): bool =>
+    isset($_GET[$feld]) ? $_GET[$feld] === '1' : $standard;
+$besitzerdaten = $auswahl('besitzer');
+$diagnosen = $auswahl('diagnosen');
+$gewicht = $auswahl('gewicht');
+$leistungen = $auswahl('leistungen', $vorlage !== 'labor');
+$medikamente = $auswahl('medikamente', $vorlage !== 'labor');
 $notizen = ($_GET['notizen'] ?? '') === '1';
 
 $db->query_params(
@@ -93,7 +101,7 @@ for ($nummer = 1; $nummer <= 5; $nummer++) {
     if (defined($key) && trim((string)constant($key)) !== '') $zeilen[] = trim((string)constant($key));
 }
 $zeilen[] = '';
-$zeilen[] = 'Berichtsdatum: ' . date('d.m.Y');
+$zeilen[] = 'Berichtsdatum: ' . $anzeigedatum($berichtDatum);
 $zeilen[] = 'Zeitraum: ' . $anzeigedatum($von) . ' bis ' . $anzeigedatum($bis);
 $zeilen[] = '';
 $feld('Patient', $patient['tiername']);
@@ -102,19 +110,21 @@ foreach (['tierart' => 'Tierart', 'rasse' => 'Rasse', 'geschlecht' => 'Geschlech
           'kennzeichnung' => 'Chip-/Tätowierungsnummer'] as $spalte => $label) {
     $feld($label, $patient[$spalte]);
 }
-$feld('Tierhalter/in', $verbinden([$patient['titel'], $patient['vorname'], $patient['name']]));
-if ($vorlage !== 'labor') {
-    $feld('Anschrift', $verbinden([$patient['strasse'], $verbinden([$patient['plz'], $patient['wohnort']])], ', '));
-}
-if ($vorlage === 'klinik') {
-    $feld('Telefon', $verbinden([$patient['telefon_1'], $patient['telefon_mobil']], ' / '));
+if ($besitzerdaten) {
+    $feld('Tierhalter/in', $verbinden([$patient['titel'], $patient['vorname'], $patient['name']]));
+    if ($vorlage !== 'labor') {
+        $feld('Anschrift', $verbinden([$patient['strasse'], $verbinden([$patient['plz'], $patient['wohnort']])], ', '));
+    }
+    if ($vorlage === 'klinik') {
+        $feld('Telefon', $verbinden([$patient['telefon_1'], $patient['telefon_mobil']], ' / '));
+    }
 }
 $zeilen[] = '';
 $zeilen[] = $eingabefelder;
 $zeitraum = [$patientId, $von, $bis];
 
 $positionen = [];
-if ($vorlage !== 'labor') {
+if ($leistungen || $medikamente) {
     $db->query_params(
         "SELECT b.behandlung_id, p.typ, p.bezeichnung, p.menge
          FROM vs_behandlung b JOIN vs_behposition p ON p.behandlung_id = b.behandlung_id
@@ -125,6 +135,7 @@ if ($vorlage !== 'labor') {
         $zeitraum
     );
     while ($row = $db->fetch_row()) {
+        if (in_array($row[1], ['L', 'R'], true) ? !$leistungen : !$medikamente) continue;
         $positionen[$row[0]][] = array_slice($row, 1);
     }
     $db->free_result();
@@ -146,9 +157,9 @@ while ($fall = $db->fetch_array()) {
     $behandlungen++;
     $zeilen[] = '';
     $zeilen[] = $fall['datum'] . ' · Behandlung #' . $fall['behandlung_id'];
-    $feld('Diagnose', $fall['diagnose']);
+    if ($diagnosen) $feld('Diagnose', $fall['diagnose']);
     $feld('Tierarztkürzel', $fall['tierarzt']);
-    if ((float)$fall['pat_gewicht'] > 0) $feld('Gewicht', $dezimaleZahl($fall['pat_gewicht']) . ' kg');
+    if ($gewicht && (float)$fall['pat_gewicht'] > 0) $feld('Gewicht', $dezimaleZahl($fall['pat_gewicht']) . ' kg');
     foreach ($positionen[$fall['behandlung_id']] ?? [] as [$typ, $bezeichnung, $menge]) {
         $feld($positionstypen[$typ], $bezeichnung . ($menge === null ? '' : ' (gebuchte Menge: ' . $dezimaleZahl($menge) . ')'));
     }
@@ -161,7 +172,7 @@ $db->free_result();
 if ($behandlungen === 0) $zeilen[] = 'Keine Behandlungen im gewählten Zeitraum dokumentiert.';
 
 $laborwerte = 0;
-if ($vorlage !== 'versicherung') {
+if ($auswahl('labor', $vorlage !== 'versicherung')) {
     $zeilen[] = '';
     $zeilen[] = 'Dokumentierte Laborbefunde';
     // Der Zeitraum bezieht sich hier auf das Befunddatum, auch wenn der

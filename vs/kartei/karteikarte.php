@@ -366,6 +366,7 @@ $db->close();
                     besitzerRechnungsstatus: null,
                     defaultPatientId: null,
                     patient: null,
+                    gewichtshistorie: [],
                     patients: [],
                     patientArrows: { prev: false, next: false },
                     lookups: {},
@@ -396,6 +397,7 @@ $db->close();
                     allSelectedIndex: 0,
                     allMeta: null,
                     allSearching: false,
+                    allSearchSeq: 0,
                     allError: '',
                     allConfirming: false,
                     allTimer: null,
@@ -466,6 +468,22 @@ $db->close();
                 };
             },
             computed: {
+                gewichtsverlauf() {
+                    const letzte = this.gewichtshistorie.at(-1);
+                    if (!letzte) return 'Stammwert ohne Messdatum';
+                    const datum = this.displayDate(letzte.datum);
+                    const vorherige = this.gewichtshistorie.at(-2);
+                    if (!vorherige) return 'Messung vom ' + datum;
+
+                    const differenz = letzte.gewicht - vorherige.gewicht;
+                    const format = (wert, stellen) => wert.toLocaleString('de-DE', {
+                        maximumFractionDigits: stellen,
+                        signDisplay: 'exceptZero',
+                    });
+                    return datum + ' · ' + format(differenz, 3) + ' kg (' +
+                        format(100 * differenz / vorherige.gewicht, 1) + ' %) seit ' +
+                        this.displayDate(vorherige.datum);
+                },
                 // Anhang-Anzahlen der gewaehlten Behandlung je Tab-Key - aus
                 // dem Sidebar-Eintrag (behandlung/list liefert *_anzahl),
                 // damit die Tab-Badges ohne Extra-Request erscheinen.
@@ -640,6 +658,7 @@ $db->close();
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Fehler beim Laden des Patienten');
                     this.patient = data.item;
+                    this.gewichtshistorie = data.gewichtshistorie || [];
                     this.impfungen = data.impfungen || [];
                     this.patientStats = data.stats || null;
                     if (!this.besitzerId) this.besitzerId = data.besitzer.id;
@@ -772,11 +791,14 @@ $db->close();
                     this.humanrezeptOpen = false;
                 },
                 allText() {
+                    const seq = ++this.allSearchSeq;
+                    this.allSearching = false;
+                    this.allError = '';
                     this.allResults = [];
                     this.allMeta = null;
                     this.cancelHumanUmwidmung();
                     clearTimeout(this.allTimer);
-                    this.allTimer = setTimeout(() => this.doAllSearch(), 300);
+                    this.allTimer = setTimeout(() => this.doAllSearch(seq), 300);
                 },
                 allPreviewKey(key) {
                     clearTimeout(this.allPreviewTimer);

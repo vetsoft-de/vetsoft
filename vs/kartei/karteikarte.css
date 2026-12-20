@@ -151,3 +151,20 @@
     border-left: 1px solid #dee2e6;
     white-space: nowrap;
 }
+
+.karteibericht-dialog {
+    width: min(45rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    padding: 0;
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    color: var(--bs-body-color);
+    background: var(--bs-body-bg);
+}
+
+.karteibericht-dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+
+.karteibericht-pdf {
+    height: min(65vh, 48rem);
+}

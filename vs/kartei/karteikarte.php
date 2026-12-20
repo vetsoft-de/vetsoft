@@ -194,6 +194,10 @@ $db->close();
                                 <i class="bi bi-plus-lg"></i>
                             </button>
                         </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mb-2"
+                                :disabled="loading || !patient" @click="openBericht">
+                            <i class="bi bi-file-earmark-text"></i> Bericht aus Historie erzeugen
+                        </button>
                         <div v-if="behandlungen.length === 0" class="empty-state">
                             <i class="bi bi-inbox"></i>
                             <p>Keine Behandlungen</p>
@@ -306,6 +310,7 @@ $db->close();
                         </div>
                     </div>
                 </div>
+<?php include __DIR__ . '/karteikarte-teile/bericht.php'; ?>
             </template>
         </div>
     </div>
@@ -317,6 +322,7 @@ $db->close();
     <!-- Tab-Methoden ausgelagert (vorher ueber 1000 Zeilen methods-Block in
          einer Datei) - je eine Mixin-Datei pro Tab, gleiches Prinzip wie
          app26Mixin. -->
+    <script src="karteikarte-berichte.js?v=<?php echo filemtime(__DIR__ . '/karteikarte-berichte.js'); ?>"></script>
     <script src="karteikarte-behandlungen.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-behandlungen.js') ?: time(); ?>"></script>
     <script src="karteikarte-dokumente.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-dokumente.js') ?: time(); ?>"></script>
     <script src="karteikarte-roentgen.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-roentgen.js') ?: time(); ?>"></script>
@@ -345,7 +351,7 @@ $db->close();
         createApp({
             mixins: [
                 app26Mixin,
-                KarteiBehandlungenMixin, KarteiDokumenteMixin, KarteiRoentgenMixin,
+                KarteiBehandlungenMixin, KarteiBerichteMixin, KarteiDokumenteMixin, KarteiRoentgenMixin,
                 KarteiLeistungenMixin, KarteiLaborMixin, KarteiZahlungMixin, KarteiPatientMixin,
             ],
             data() {

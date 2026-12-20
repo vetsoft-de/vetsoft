@@ -128,6 +128,19 @@ def test_medikament_bestand_und_ausbuchung_regression(api, scratch_besitzer, scr
         assert bilanz["zugang_summe"] == 2
         assert bilanz["abgang_summe"] == 3
         assert bilanz["bestand"] == -1
+
+        code, fehler = api.post_json("tools", "lagerbestand-api.php?action=ausbuchung/create", {
+            "typ": "medikament", "item_id": med_id, "datum": "2026-12-17",
+            "menge": 1, "grund": "entsorgt",
+        })
+        assert code == 422, fehler
+        assert "Bestand beträgt -1." in fehler["error"]
+        code, nachher = api.get(
+            "tools",
+            f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
+            "&beginn=2026-12-17&ende=2026-12-17",
+        )
+        assert code == 200 and nachher == bilanz, nachher
     finally:
         api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{zugang_id}&typ=medikament")
         api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")

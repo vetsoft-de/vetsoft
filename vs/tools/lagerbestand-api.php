@@ -499,8 +499,11 @@ try {
             $bestandVorherWert = $bestandVorher ? (float)$bestandVorher['bestand'] : 0.0;
             if ($menge > $bestandVorherWert + 0.000001) {
                 $db->query("ROLLBACK");
-                api_fail(422, $bestandVorherWert <= 0 ? 'Der Bestand ist bereits 0' :
-                    'Die Ausbuchungsmenge darf den Bestand nicht überschreiten');
+                if ($bestandVorherWert <= 0) {
+                    $bestandAnzeige = rtrim(rtrim(number_format($bestandVorherWert, 6, ',', '.'), '0'), ',');
+                    api_fail(422, "Der berechnete Bestand beträgt $bestandAnzeige. Ausbuchen ist nur bei positivem Bestand möglich.");
+                }
+                api_fail(422, 'Die Ausbuchungsmenge darf den Bestand nicht überschreiten');
             }
 
             $db->query_params(

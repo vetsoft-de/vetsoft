@@ -62,8 +62,12 @@ else echo "[WARN] pytest nicht installiert - übersprungen"; fi
 
 schritt "Abhängigkeiten (composer audit)"
 if command -v composer >/dev/null 2>&1; then
-    out=$(cd vs && composer audit --locked --no-interaction --abandoned=report 2>&1) && gut "keine bekannten Sicherheitslücken in den PHP-Paketen" \
-        || { echo "$out" | grep -E 'Package:|Severity:|Title:' | head -n 12; schlecht "composer audit meldet Lücken (composer update <Paket> --with-dependencies)"; }
+    if out=$(cd vs && composer audit --locked --no-interaction --abandoned=report 2>&1); then
+        gut "composer audit bestanden"
+    else
+        printf '%s\n' "$out"
+        schlecht "composer audit fehlgeschlagen"
+    fi
 else echo "[WARN] composer nicht installiert - übersprungen"; fi
 
 if [ "$VOLL" = 1 ]; then

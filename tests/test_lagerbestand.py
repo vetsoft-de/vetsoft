@@ -84,6 +84,9 @@ def test_medikament_bestand_und_ausbuchung_regression(api, scratch_besitzer, scr
     assert code == 201, zugang
     zugang_id = zugang["id"]
 
+    weitere_zugaenge = []
+    korrektur_id = None
+
     besitzer_id = scratch_besitzer()
     patient_id = scratch_patient(besitzer_id)
     behandlung_id = scratch_behandlung(patient_id, datum="2026-12-17")
@@ -141,7 +144,62 @@ def test_medikament_bestand_und_ausbuchung_regression(api, scratch_besitzer, scr
             "&beginn=2026-12-17&ende=2026-12-17",
         )
         assert code == 200 and nachher == bilanz, nachher
+
+        lieferung = {
+            "typ": "medikament", "item_id": med_id, "datum": "2026-12-17", "menge": 10,
+            "preis_aendern": "0",
+        }
+        code, fehler = api.post_json("tools", "lagerbestand-api.php?action=zugang/create",
+                                     dict(lieferung, minusbestand_nullsetzen=True, menge=0))
+        assert code == 422, fehler
+        code, normale_lieferung = api.post_json("tools", "lagerbestand-api.php?action=zugang/create",
+                                                 dict(lieferung, menge=0.25))
+        assert code == 201, normale_lieferung
+        weitere_zugaenge.append(normale_lieferung["id"])
+        assert normale_lieferung["bestandskorrektur_id"] is None
+
+        code, korrigierte_lieferung = api.post_json("tools", "lagerbestand-api.php?action=zugang/create",
+                                                     dict(lieferung, minusbestand_nullsetzen=True))
+        assert code == 201, korrigierte_lieferung
+        weitere_zugaenge.append(korrigierte_lieferung["id"])
+        korrektur_id = korrigierte_lieferung["bestandskorrektur_id"]
+        assert korrektur_id and korrigierte_lieferung["bestandskorrektur_menge"] == 0.75
+        code, nachher = api.get(
+            "tools",
+            f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
+            "&beginn=2026-12-17&ende=2026-12-17",
+        )
+        assert code == 200, nachher
+        assert nachher["bestand"] == 10
+        assert nachher["zugang_summe"] == 12.25
+        assert nachher["bestandskorrektur_summe"] == 0.75
+        korrektur, zugang = nachher["bewegungen"][-2:]
+        assert korrektur["ausbuchung_id"] == korrektur_id and korrektur["bestand"] == 0
+        assert korrektur["menge"] == 0.75 and "Bestandskorrektur" in korrektur["bemerkung"]
+        assert zugang["zugang_id"] == korrigierte_lieferung["id"] and zugang["menge"] == 10
+
+        code, weiterer_zugang = api.post_json("tools", "lagerbestand-api.php?action=zugang/create",
+                                              dict(lieferung, minusbestand_nullsetzen=True))
+        assert code == 201, weiterer_zugang
+        weitere_zugaenge.append(weiterer_zugang["id"])
+        assert weiterer_zugang["bestandskorrektur_id"] is None
+
+        code, gegenbuchung = api.post_json("tools", f"lagerbestand-api.php?action=ausbuchung/rueckgaengig/{korrektur_id}", {})
+        assert code == 201, gegenbuchung
+        korrektur_id = None
+        code, nachher = api.get(
+            "tools",
+            f"lagerbestand-api.php?action=bilanz&typ=medikament&item_id={med_id}"
+            f"&beginn=2026-12-17&ende={max(date.today().isoformat(), '2026-12-17')}",
+        )
+        assert code == 200 and nachher["bestand"] == 19.25, nachher
+        assert nachher["bestandskorrektur_summe"] == 0
     finally:
+        if korrektur_id:
+            code, gegenbuchung = api.post_json("tools", f"lagerbestand-api.php?action=ausbuchung/rueckgaengig/{korrektur_id}", {})
+            assert code == 201, gegenbuchung
+        for weitere_id in weitere_zugaenge:
+            api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{weitere_id}&typ=medikament")
         api.delete("tools", f"lagerbestand-api.php?action=zugang/delete/{zugang_id}&typ=medikament")
         api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")
         api.delete("stamm", f"zentral-api.php?action=med_typ/delete/{med_typ['id']}")

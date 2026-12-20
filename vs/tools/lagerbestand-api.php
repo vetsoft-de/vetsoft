@@ -294,13 +294,14 @@ try {
 
         // Zugaenge (manuell erfasste Lieferungen)
         $db->query_params(
-            "SELECT datum, menge, lieferant FROM {$t['zugangTable']} WHERE {$t['zugangFk']} = $1 AND datum >= $2 AND datum <= $3",
+            "SELECT datum, menge, lieferant, {$t['zugangId']} FROM {$t['zugangTable']} WHERE {$t['zugangFk']} = $1 AND datum >= $2 AND datum <= $3",
             [$itemId, $beginn, $ende]
         );
         while ($row = $db->fetch_row()) {
             $bewegungen[] = [
                 'datum' => $row[0], 'menge' => (float)$row[1],
                 'bemerkung' => 'Zugang' . (($row[2] ?? '') !== '' ? " ({$row[2]})" : ''),
+                'zugang_id' => (int)$row[3],
             ];
         }
         $db->free_result();
@@ -361,49 +362,72 @@ try {
         }
         $db->free_result();
 
-        // Ausbuchungen und ihre Gegenbuchungen als eigene Bewegungen.
+        // Ausbuchungen, Gegenbuchungen und Bestandskorrekturen bleiben im Journal getrennt.
+        $korrigierteZugaenge = [];
         $db->query("SELECT to_regclass('vs_lager_ausbuchung') IS NOT NULL");
         $ausbuchungRow = $db->fetch_row();
         $ausbuchungTableVorhanden = $ausbuchungRow && ($ausbuchungRow[0] === true || $ausbuchungRow[0] === 't');
         $db->free_result();
         if ($ausbuchungTableVorhanden) {
+            // Ältere Datenbanken können die Bilanz auch vor der neuen Migration weiterhin lesen.
             $db->query_params(
-                "SELECT datum, menge, grund, memo, lager_ausbuchung_id " .
-                "FROM vs_lager_ausbuchung " .
-                "WHERE typ = $1 AND item_id = $2 AND datum >= $3 AND datum <= $4 " .
-                "ORDER BY datum, lager_ausbuchung_id",
+                "SELECT a.datum, a.menge, a.grund, a.memo, a.lager_ausbuchung_id,
+                        COALESCE(to_jsonb(a)->>'korrektur_zugang_id', to_jsonb(ursprung)->>'korrektur_zugang_id'), a.gegenbuchung_fuer
+                 FROM vs_lager_ausbuchung a
+                 LEFT JOIN vs_lager_ausbuchung ursprung ON ursprung.lager_ausbuchung_id = a.gegenbuchung_fuer
+                 WHERE a.typ = $1 AND a.item_id = $2 AND a.datum >= $3 AND a.datum <= $4
+                 ORDER BY a.datum, a.lager_ausbuchung_id",
                 [$typ, $itemId, $beginn, $ende]
             );
             while ($row = $db->fetch_row()) {
-                [$datum, $menge, $grund, $memo, $ausbuchungId] = $row;
-                $bemerkung = (float)$menge < 0 ? $grund : "Ausbuchung – {$grund}";
+                [$datum, $menge, $grund, $memo, $ausbuchungId, $zugangId, $gegenbuchungFuer] = $row;
+                $istBestandskorrektur = $zugangId !== null;
+                if ($istBestandskorrektur && $gegenbuchungFuer === null) {
+                    $korrigierteZugaenge[(int)$zugangId] = true;
+                }
+                $bemerkung = $istBestandskorrektur || $gegenbuchungFuer !== null ? $grund : "Ausbuchung – {$grund}";
                 if (trim((string)$memo) !== '') $bemerkung .= " – " . trim((string)$memo);
                 $bewegungen[] = [
                     'datum' => $datum,
                     'menge' => -(float)$menge,
                     'bemerkung' => $bemerkung,
                     'ausbuchung_id' => (int)$ausbuchungId,
+                    'bestandskorrektur' => $istBestandskorrektur,
+                    'zugang_id' => $istBestandskorrektur && $gegenbuchungFuer === null ? (int)$zugangId : null,
                 ];
             }
             $db->free_result();
         }
 
-        usort($bewegungen, fn($a, $b) => $a['datum'] <=> $b['datum']);
+        // Bei gleichem Datum die Korrektur direkt vor dem zugehörigen Zugang ausweisen.
+        $sortierschluessel = static function (array $bewegung) use ($korrigierteZugaenge): array {
+            $zugang = $bewegung['zugang_id'] ?? 0;
+            $paar = isset($korrigierteZugaenge[$zugang]);
+            return [strtotime($bewegung['datum']), $paar, $paar ? $zugang : 0, !isset($bewegung['ausbuchung_id']) && $paar];
+        };
+        usort($bewegungen, fn($a, $b) => $sortierschluessel($a) <=> $sortierschluessel($b));
         $bestand = (float)$bestandVorZeitraum;
+        $zugangSumme = $abgangSumme = $korrekturSumme = 0.0;
         foreach ($bewegungen as &$m) {
-            $bestand += $m['menge'];
+            $menge = $m['menge'];
+            $bestand += $menge;
             $m['bestand'] = round($bestand, 2);
-            $m['menge'] = round($m['menge'], 2);
+            if (!empty($m['bestandskorrektur'])) {
+                $korrekturSumme += $menge;
+                $m['menge'] = round($menge, 6);
+            } else {
+                $m['menge'] = round($menge, 2);
+                $zugangSumme += max(0, $m['menge']);
+                $abgangSumme += max(0, -$m['menge']);
+            }
         }
         unset($m);
-
-        $zugangSumme = array_sum(array_map(fn($m) => $m['menge'] > 0 ? $m['menge'] : 0, $bewegungen));
-        $abgangSumme = array_sum(array_map(fn($m) => $m['menge'] < 0 ? -$m['menge'] : 0, $bewegungen));
 
         echo json_encode([
             'bewegungen' => $bewegungen,
             'zugang_summe' => round($zugangSumme, 2),
             'abgang_summe' => round($abgangSumme, 2),
+            'bestandskorrektur_summe' => round($korrekturSumme, 6),
             'bestand' => round($bestand, 2),
             'bestand_vor_zeitraum' => round($bestandVorZeitraum, 2),
         ], JSON_UNESCAPED_UNICODE);
@@ -548,8 +572,9 @@ try {
                     (typ, item_id, datum, menge, grund, u_kurz, user_id, charge, verfalldatum, gegenbuchung_fuer)
                  SELECT typ, item_id, GREATEST(CURRENT_DATE, datum), -menge, 'Gegenbuchung zu #' || lager_ausbuchung_id,
                         $2, $3, charge, verfalldatum, lager_ausbuchung_id
-                 FROM vs_lager_ausbuchung
-                 WHERE lager_ausbuchung_id = $1 AND gegenbuchung_fuer IS NULL AND menge > 0
+                 FROM vs_lager_ausbuchung a
+                 WHERE lager_ausbuchung_id = $1 AND gegenbuchung_fuer IS NULL
+                   AND (menge > 0 OR to_jsonb(a)->>'korrektur_zugang_id' IS NOT NULL)
                  ON CONFLICT (gegenbuchung_fuer) DO NOTHING
                  RETURNING lager_ausbuchung_id",
                 [(int)$id, $perm['kurz'], $perm['user_id']]
@@ -616,6 +641,33 @@ try {
             $charge = trim($charge);
             $verfalldatum = $verfalldatum !== '' ? $verfalldatum : null;
             $db->query("BEGIN");
+            // Derselbe Artikel-Lock wie bei Ausbuchung und Behandlungsabgabe.
+            $db->query_params(
+                "SELECT 1 FROM {$t['katalogTable']} WHERE {$t['katalogId']} = $1 FOR UPDATE",
+                [$itemId]
+            );
+            $artikel = $db->fetch_row();
+            $db->free_result();
+            if (!$artikel) {
+                $db->query("ROLLBACK");
+                api_fail(404, 'Ausgewählter Lagerartikel wurde nicht gefunden');
+            }
+            $korrekturMenge = 0.0;
+            if (($data['minusbestand_nullsetzen'] ?? false) === true) {
+                $vorLieferung = lagerbestand_berechne($db, $typ, $itemId, $datum, 6);
+                $korrekturMenge = max(0.0, -$vorLieferung['bestand']);
+                if ($korrekturMenge > 0) {
+                    $db->query("SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('vs_lager_ausbuchung')
+                                AND attname = 'korrektur_zugang_id' AND NOT attisdropped");
+                    $spalte = $db->fetch_row();
+                    $db->free_result();
+                    if (!$spalte) {
+                        $db->query("ROLLBACK");
+                        api_fail(409, 'Bitte zuerst die Migration 2026-12-20_lager_minusbestand_korrektur.sql anwenden.');
+                    }
+                }
+            }
+
             $db->query_params(
                 "INSERT INTO {$t['zugangTable']} ({$t['zugangFk']}, datum, menge, lieferant, memo, charge, verfalldatum, preis, user_id)
                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING {$t['zugangId']}",
@@ -623,8 +675,29 @@ try {
             );
             $row = $db->fetch_row();
             $db->free_result();
-            if (!$row) api_fail(500, 'Anlegen fehlgeschlagen');
+            if (!$row) {
+                $db->query("ROLLBACK");
+                api_fail(500, 'Lieferung konnte nicht angelegt werden.');
+            }
             $newId = (int)$row[0];
+            $korrekturId = null;
+            if ($korrekturMenge > 0) {
+                // In der bestehenden Bewegungstabelle entspricht ein negativer Abgang einem Zugang.
+                $db->query_params(
+                    "INSERT INTO vs_lager_ausbuchung
+                        (typ, item_id, datum, menge, grund, memo, u_kurz, user_id, korrektur_zugang_id)
+                     VALUES ($1,$2,$3,$4,'Bestandskorrektur auf 0',$5,$6,$7,$8)
+                     RETURNING lager_ausbuchung_id",
+                    [$typ, $itemId, $datum, -$korrekturMenge, "Vor Lieferung #$newId", $perm['kurz'], $perm['user_id'], $newId]
+                );
+                $korrektur = $db->fetch_row();
+                $db->free_result();
+                if (!$korrektur) {
+                    $db->query("ROLLBACK");
+                    api_fail(500, 'Die Bestandskorrektur konnte nicht gebucht werden. Die Lieferung wurde verworfen.');
+                }
+                $korrekturId = (int)$korrektur[0];
+            }
 
             // Optionale Preis-/Chargenpflege des Katalogeintrags - siehe
             // lagerbestand_apply_medikament_kaskade()/
@@ -640,9 +713,17 @@ try {
                 }
             }
             $db->query("COMMIT");
+            if (!$db->result || pg_result_status($db->result, PGSQL_STATUS_STRING) !== 'COMMIT') {
+                api_fail(500, 'Die Lieferung konnte nicht gespeichert werden.');
+            }
+            $db->free_result();
 
             http_response_code(201);
-            echo json_encode(['id' => $newId, 'success' => true, 'kaskade_hinweis' => $kaskadeHinweis]);
+            echo json_encode([
+                'id' => $newId, 'success' => true, 'kaskade_hinweis' => $kaskadeHinweis,
+                'bestandskorrektur_id' => $korrekturId,
+                'bestandskorrektur_menge' => $korrekturMenge,
+            ]);
         } elseif ($method === 'PUT' && $action === 'update' && $id) {
             // 1:1 aus tools/med_zugang.php/impfung_zugang.php (a_post_edit):
             // bestehenden Zugang aendern statt loeschen+neu anlegen (erhaelt

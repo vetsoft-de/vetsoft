@@ -127,6 +127,9 @@ $db->close();
                         <div class="stat-card">
                             <div class="stat-value">{{ bilanz.zugang_summe }}</div>
                             <div class="stat-label">Zugang (Zeitraum)</div>
+                            <small v-if="bilanz.bestandskorrektur_summe" class="text-muted">
+                                Bestandskorrekturen: {{ bilanz.bestandskorrektur_summe > 0 ? '+' : '' }}{{ bilanz.bestandskorrektur_summe }}
+                            </small>
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -208,6 +211,17 @@ $db->close();
                                 <div class="form-check form-check-inline">
                                     <input type="radio" class="form-check-input" id="ca0" value="0" v-model="zugangForm.charge_aendern">
                                     <label class="form-check-label" for="ca0">nicht aktualisieren</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-if="!zugangForm.id" class="col-12">
+                            <div class="form-check">
+                                <input id="zugang-minusbestand" type="checkbox" class="form-check-input"
+                                       v-model="zugangForm.minusbestand_nullsetzen" aria-describedby="zugang-minusbestand-hilfe">
+                                <label for="zugang-minusbestand" class="form-check-label">Minusbestand vor der Lieferung auf 0 setzen</label>
+                                <div id="zugang-minusbestand-hilfe" class="form-text">
+                                    Ankreuzen, wenn vor der Lieferung tatsächlich kein Bestand mehr da war.
+                                    Vetsoft gleicht einen Minusbestand am Lieferdatum separat aus.
                                 </div>
                             </div>
                         </div>
@@ -302,7 +316,7 @@ $db->close();
                             <tbody>
                                 <tr v-for="a in ausbuchungen" :key="a.id">
                                     <td>{{ a.datum }}</td>
-                                    <td>{{ a.gegenbuchung_fuer ? '+' : '−' }}{{ Math.abs(a.menge) }}</td>
+                                    <td>{{ a.menge < 0 ? '+' : '−' }}{{ Math.abs(a.menge) }}</td>
                                     <td>
                                         {{ a.grund }}
                                         <small class="d-block text-muted">#{{ a.id }}</small>
@@ -532,7 +546,7 @@ $db->close();
                 newZugang() {
                     this.zugangForm = {
                         datum: this.ende, menge: 1, lieferant: '', memo: '', preis: 0,
-                        preis_aendern: '2', charge: '', verfalldatum: '', charge_aendern: '1',
+                        preis_aendern: '2', charge: '', verfalldatum: '', charge_aendern: '1', minusbestand_nullsetzen: false,
                     };
                 },
                 editZugang(z) {
@@ -557,7 +571,12 @@ $db->close();
                         });
                         const data = await res.json();
                         if (!res.ok) throw new Error(data.error || 'Fehler beim Speichern');
-                        this.showMessage((isEdit ? 'Lieferung geändert' : 'Lieferung erfasst') + (data.kaskade_hinweis ? ' – ' + data.kaskade_hinweis : ''), 'success');
+                        const hinweise = [isEdit ? 'Lieferung geändert' : 'Lieferung erfasst', data.kaskade_hinweis];
+                        if (data.bestandskorrektur_id) {
+                            const menge = data.bestandskorrektur_menge.toLocaleString('de-DE', { maximumFractionDigits: 6 });
+                            hinweise.push(`Bestandskorrektur #${data.bestandskorrektur_id}: +${menge}`);
+                        }
+                        this.showMessage(hinweise.filter(Boolean).join(' – '), 'success');
                         this.zugangForm = null;
                         await this.loadBilanz();
                     } catch (error) {

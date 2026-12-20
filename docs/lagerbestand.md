@@ -48,3 +48,19 @@ Für diese Funktionen werden die normalen Datenbankmigrationen
 [`2026-12-19_lager_ausbuchung_gegenbuchung.sql`](../vs/tools/sql/2026-12-19_lager_ausbuchung_gegenbuchung.sql)
 und [`2026-12-19_med_zugang_verfall.sql`](../vs/tools/sql/2026-12-19_med_zugang_verfall.sql)
 benötigt.
+
+## Minusbestand beim Wareneingang ausgleichen
+
+Wenn der Artikel vor der neuen Lieferung tatsächlich aufgebraucht war, kann
+beim Erfassen der Lieferung **Minusbestand vor der Lieferung auf 0 setzen**
+gewählt werden. Die Option ist standardmäßig ausgeschaltet. Vetsoft berechnet
+den Bestand bis einschließlich des Lieferdatums vor dem neuen Zugang und
+gleicht nur eine negative Differenz aus. Bei einem Bestand von −3 und einer
+Lieferung von 10 erscheinen beispielsweise eine Bestandskorrektur von +3
+und ein Zugang von +10 im Journal. Beide Bewegungen werden gemeinsam
+gespeichert.
+
+Die Bestandskorrektur bleibt bei Änderungen der Lieferung als eigene
+Bewegung erhalten. Sie lässt sich mit dem bestehenden Löschrecht über
+**Rückgängig** gegenbuchen. Voraussetzung ist die Migration
+[`2026-12-20_lager_minusbestand_korrektur.sql`](../vs/tools/sql/2026-12-20_lager_minusbestand_korrektur.sql).

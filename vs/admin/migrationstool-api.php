@@ -231,15 +231,17 @@ function lager_verfuegbarkeit_bereinigung_vorschau($db)
 
     $ausbuchungJoin = '';
     $ausbuchungSpalte = '0';
+    $params = ['M', 'A'];
     if ($ausbuchungVorhanden) {
         $ausbuchungJoin =
             "LEFT JOIN (SELECT item_id, SUM(menge) AS menge " .
-            "FROM vs_lager_ausbuchung WHERE typ = 'medikament' GROUP BY item_id) x " .
+            "FROM vs_lager_ausbuchung WHERE typ = $3 GROUP BY item_id) x " .
             "ON x.item_id = m.medikament_id ";
         $ausbuchungSpalte = 'COALESCE(x.menge, 0)';
+        $params[] = 'medikament';
     }
 
-    $db->query(
+    $db->query_params(
         "SELECT m.medikament_id, m.bezeichnung, m.verfuegbar, mt.bezeichnung AS praeparat, " .
         "(COALESCE(z.menge, 0) - COALESCE(a.menge, 0) - " . $ausbuchungSpalte . ") AS bestand " .
         "FROM vs_medikament m " .
@@ -252,10 +254,11 @@ function lager_verfuegbarkeit_bereinigung_vorschau($db)
         "FROM vs_behposition p " .
         "JOIN vs_behandlung b ON b.behandlung_id = p.behandlung_id " .
         "JOIN vs_medikament m2 ON m2.medikament_id = p.faktor " .
-        "WHERE p.typ IN ('M','A') GROUP BY p.faktor" .
+        "WHERE p.typ IN ($1, $2) GROUP BY p.faktor" .
         ") a ON a.medikament_id = m.medikament_id " .
         $ausbuchungJoin .
-        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id"
+        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id",
+        $params
     );
     if ($db->result === false) {
         throw new Exception('Lager-Vorschau SQL fehlgeschlagen: ' . $db->last_error());

@@ -1,5 +1,77 @@
 # Projektfortschritt
 
+## 19.12.2026 – Wunschliste Punkt 4: Heimtier-Rezepte (erledigt)
+
+Die Praxis hat den Storno eines archivierten Rezepts und das anschließende
+Löschen der verknüpften Medikamentenposition bestätigt. Punkt 4 ist im
+vereinbarten Heimtierumfang abgeschlossen.
+
+Amtliche Vorgaben und den bisherigen Funktionsumfang abgeglichen. Der erste
+Schritt beschränkt sich auf Heimtiere, die nicht der Gewinnung von
+Lebensmitteln dienen. In der Karteikarte entsteht eine fall- und
+positionsgebundene Rezeptakte mit automatisch vergebener Nummer,
+Besitzer-/Praxisexemplar, Ausdruck mit Unterschriftsfeld, Rezepturangaben,
+optionaler Praxisvorlage sowie archiviertem HTML-Snapshot mit SHA-256-Prüfung.
+Der Ausdruck ist keine elektronisch signierte Verschreibung. Als BtM
+gekennzeichnete Präparate werden abgewiesen; dafür ist das amtliche
+dreiteilige Formular vorgeschrieben.
+
+Die Migration liegt in
+`vs/tools/sql/2026-12-19_humanarzneimittel_rezept.sql`; die Fachquellen und
+Abgrenzung stehen in [docs/humanarzneimittel-rezept.md](docs/humanarzneimittel-rezept.md).
+JavaScript-Syntax und `git diff --check` bestanden. PHP-Lint und Laufzeitprüfung
+konnten nicht ausgeführt werden: PHP ist auf dem Host nicht installiert und
+der Zugriff auf den Docker-Socket wurde verweigert. Eine Praxisfreigabe bleibt
+vor produktiver Nutzung erforderlich. Offen ist, ob BtM-Formularnummern und
+Praxisexemplare zusätzlich in Vetsoft referenziert werden sollen.
+
+## 19.12.2026 – Wunschliste Punkt 1: Bestandswarnung und optionale Blockade
+
+Bestandswarnungen für Medikamente, Impfstoffe und Teilabgaben sind immer
+aktiv und benötigen keine Bestätigung. Sie beruhen auf Zugängen,
+Behandlungspositionen, manuellen Ausbuchungen und Teilpackungsanteilen.
+Die Eingabe ist standardmäßig nicht blockiert. Die neue Praxiseinstellung
+`lagerbestand_eingabe_sperren` kann unter Einstellungen → System → Lager
+aktiviert werden; sie wird durch
+`vs/tools/sql/2026-12-19_lagerbestand_eingabe_sperre.sql` angelegt.
+
+`verfuegbar` steuert die Eingabe nicht. Nullbestand und Lagerbewegungen ändern
+den Wert nicht mehr automatisch. Suchpfade und Standardbehandlungskataloge
+filtern Medikamente und Impfstoffe nicht mehr anhand dieses Feldes.
+
+Dokumentation: [Lagerbestand und Eingabewarnung](docs/lagerbestand.md).
+18 gezielte Regressionstests für Karteikarte und Lagerbestand bestanden.
+Alle sechs geänderten PHP-Dateien bestanden `php -l` im PHP-Container.
+
+## 19.12.2026 – Wunschliste Schritt 2: Gewichtsverlauf
+
+Bestand und Regressionstest geprüft. Die Karteikarten-API liefert positive
+Behandlungsgewichte nach Datum und Behandlungs-ID; die Patientenkarte stellt
+dieselben Einträge als Kurve und Tabelle mit Tagesdatum dar. Nach Änderung
+oder Löschung einer Behandlung wird das Stammgewicht anhand des letzten
+positiven Behandlungsgewichts neu berechnet. Einträge ohne Gewicht verändern
+es nicht. `tests/test_kartei_gewicht.py` deckt Anlage, Änderung, Datumswechsel,
+Löschung und Schutz des Stammwerts ab.
+
+Keine fehlende technische Funktion festgestellt. Warnungen bei deutlichem
+Gewichtsverlust oder Übergewicht sind bewusst nicht umgesetzt, weil
+Grenzwerte und Anwendungsfälle noch nicht mit der Praxis fachlich vereinbart
+sind. Die Entscheidung ist in [PLAN_WUNSCHLISTE.md](PLAN_WUNSCHLISTE.md)
+dokumentiert. Eine erneute fachliche Abstimmung bleibt offen.
+
+## 19.12.2026 – Wunschliste Punkt 3: Umwidmung
+
+Bestandsabgleich abgeschlossen: Die fallbezogene Umwidmung wird je
+Behandlungsposition erfasst. Medikament und Standardtext der Apothekenliste
+werden übernommen; Indikation, tierärztliche Begründung, Tierart, Gewicht,
+Grundlage und Prüfdatum können dokumentiert werden. Interne Dokumentation,
+Rechnungstext und Belegtext sind getrennt. Die Ausgabezuordnung, erneutes
+Öffnen und Erhalt der Dokumentation nach Storno sind durch
+`test_umwidmung_pro_position_ohne_lagerzugang` und
+`test_umwidmung_ausgaben_und_storno` in `tests/test_stamm_module.py` abgedeckt.
+Der optionale Belegtext wird auf dem vorhandenen Beleg ausgegeben; ein
+gesonderter Besitzerausdruck oder Praxisarchiv ist nicht Teil dieses Punkts.
+
 ## 19.12.2026 – 3.5 Geräte und Modul-APIs
 
 GitHub main und lokales main bei 7b308e9 abgeglichen. Die fünf Commits
@@ -144,6 +216,35 @@ Durchgang von 3.2 nicht erneut ausgeführt.
 - **3.5** Hardwareprüfung vor Ort: Röntgen mit aktiven systemd-Diensten und scil-vIP auf den echten Freigaben prüfen. Außerdem Weasis-Snap und Browserübergabe vor Ort kontrollieren. Die lokalen Geräteprüfungen sind abgeschlossen.
 - **3.6** Dokumentation und Installation für den produktiven Einsatz aktualisieren.
 
+## 19.12.2026 – TAM-Tierartwarnung bei Arzneimittelübernahme
+
+- Die Karteikarten-Schnelleingabe gleicht bei vorhandener TAM-Packungszuordnung
+  das aktuelle TAM-Katalogkennzeichen und Tierart-Flag gegen die Tierart des
+  Patienten ab.
+- Bei Abweichung wird eine Warnung angezeigt. Die fallbezogene
+  Umwidmungsdokumentation öffnet mit TAM-Zulassungs-/Packungsschlüsseln,
+  gelisteten Tierarten und einem editierbaren Prüftext. Der Server wiederholt
+  den Abgleich beim Speichern und verlangt die Dokumentation.
+- Unzugeordnete Präparate werden nicht als Abweichung bewertet; Vorschläge,
+  eine allgemeine Bestandszuordnung und der zyklische TAM-Import bleiben offen.
+- Die TAM-Liste bleibt ein Prüfhinweis; sie löst keine automatische
+  Zulassungs- oder Umwidmungsentscheidung aus.
+
+## 19.12.2026 – Rezept manuell starten und Medikamentenauswahl
+
+- Ein Button in der Behandlungsleiste startet das Heimtier-Rezept unabhängig
+  von Bestand oder Medikamentenposition.
+- Medikamentenpositionen der Behandlung sind per Checkbox auswählbar;
+  zusätzliche Arzneimittel lassen sich als Freitext ergänzen. Für jeden
+  Eintrag wird wegen der individuellen Stärke, Menge und Dosierung ein
+  separates Rezept archiviert.
+- Freitextrezepte hängen direkt an der Behandlung; Rezeptdaten bleiben als
+  unveränderlicher Snapshot gespeichert. `behposition_id` ist dafür optional.
+- Die Migrationen `2026-12-19_humanarzneimittel_rezept.sql` und
+  `2026-12-19_humanrezept_unabhaengig.sql` sind in `vetsoft` und `vetsoft_neu`
+  angewendet und protokolliert. PHP-Syntax, JavaScript-Syntax und
+  `git diff --check` sind erfolgreich.
+
 ## 19.12.2026 – 3.6 Dokumentation und Windows-Installation
 
 - `INSTALL.md` präzisiert den empfohlenen Produktionsweg und weist darauf
@@ -157,3 +258,37 @@ Durchgang von 3.2 nicht erneut ausgeführt.
   QEMU vorhanden, aber kein `/dev/kvm`, kein Installations-ISO, kein
   PowerShell (`pwsh`) und kein Wine. Deshalb wurde `setup-windows.ps1` hier
   nicht ausgeführt. Die Home-/Pro-Abnahme bleibt der offene Integrationsschritt.
+
+## 19.12.2026 · Wunschliste 5 und 6
+
+Punkt 5 wurde um den direkten Einstieg aus dem Verfallhinweis und
+nachvollziehbare Gegenbuchungen ergänzt. Der Link auf der Startseite öffnet
+das vorausgefüllte Formular für Impfstoffe und Medikamente. Bei Medikamenten
+stammt das Verfalldatum aus den optionalen Angaben beim Wareneingang.
+Abgänge werden je Artikel geführt, deshalb wird die tatsächlich vorhandene
+Menge vor Ort geprüft. Im manuellen Formular sind für einen gewählten
+Artikel nur Menge und Grund Pflicht. Korrekturen bleiben mit der
+Ursprungsbuchung verknüpft.
+
+Punkt 6 ist in der Karteikarte über **Bericht aus Historie erzeugen**
+erreichbar. Kliniküberweisung, Versicherungsbericht und Labor-/Diagnosebericht
+übernehmen vorhandene Angaben aus Stammdaten und Krankengeschichte. Der
+Entwurf lässt sich ändern und als Textdatei herunterladen. Der Zeitraum gilt
+für Behandlungen nach Behandlungstag und für Labor nach Befunddatum.
+Freitextnotizen lassen sich für jede Ausgabe ein- oder ausschalten.
+
+Die beiden SQL-Migrationen wurden in der Docker-Demo-Datenbank angewendet.
+19 gezielte Regressionstests bestanden. In Chromium geprüft wurden der
+Einstieg über einen Medikamenten-Verfallhinweis, Vorbelegung, Abbruch,
+Ausbuchung, Gegenbuchung sowie das Erstellen, Ändern und Herunterladen aller
+drei Berichtsvorlagen.
+
+Die Berichtsentwürfe bieten zusätzlich eine A4-Druckvorschau und einen
+direkten PDF-Download. Beide verwenden den bearbeiteten Entwurf. Die
+Vorschau zeigt die PDF-Datei, die sich auch herunterladen lässt. Im Browser
+mit einem mehrseitigen Bericht und einer nachträglichen Textänderung geprüft.
+
+Bei der erweiterten Prüfung vor dem Push wurde in der Docker-Demo auch
+`2026-12-19_umwidmung_grundlage_optional.sql` nachgezogen. Die manuell
+angelegten Rezeptobjekte wurden der dortigen Anwendungsrolle zugeordnet.
+Der Umwidmungstest deckt die Speicherung mit leeren optionalen Feldern ab.

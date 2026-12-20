@@ -43,6 +43,11 @@ Die Module werden unter *Stammdaten → Verwaltung → Einstellungen*, Gruppe *S
 ein- und ausgeblendet. Was ohne Einrichtung bei einer neuen Installation sichtbar ist, steht in
 [INSTALL.md](INSTALL.md#nach-der-installation-erweiterungsmodule-einschalten).
 
+Die Bestandswarnung bei Medikamenten und Impfstoffen ist stets aktiv. Eine
+optionale Eingabesperre kann unter *Stammdaten → Verwaltung → Einstellungen →
+System → Lager* eingeschaltet werden; standardmäßig bleibt die Eingabe möglich.
+Details: [Lagerbestand und Eingabewarnung](docs/lagerbestand.md).
+
 ![Karteikarte mit Behandlungen](vs/hilfe/img/handbuch/03_karteikarte_kopf.png)
 
 ## Schnellstart

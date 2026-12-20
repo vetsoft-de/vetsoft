@@ -148,16 +148,35 @@ Baumann, Vogel, Krüger, Neumann, Fischer).</p>
 <li><a href="#entstehung-intention">Entstehung &amp; Intention</a></li>
 <li><a href="#erste-schritte-anhand-der-beispieldaten">Erste Schritte anhand der Beispieldaten</a> (mit <a href="#video-rundgang">Video-Rundgang</a>)</li>
 <li><a href="#startbildschirm">Startbildschirm</a></li>
-<li><a href="#karteikarte">Karteikarte</a> (mit <a href="#video-patient-erfassen">Video zur Erfassung</a>)</li>
+<li><a href="#karteikarte">Karteikarte</a> (mit <a href="#video-patient-erfassen">Video zur Erfassung</a>)
+<ul>
+<li><a href="#diagnose">4.5 Diagnose</a>
+<ul><li><a href="#gewichtshistorie">4.5.1 Gewichtsverlauf</a></li></ul></li>
+<li><a href="#behandlungen">4.6 Behandlungen</a>
+<ul><li><a href="#bericht-aus-historie">4.6.1 Berichte aus der Patientenhistorie</a></li></ul></li>
+<li><a href="#kartei-leistungen">4.7 Leistungen</a>
+<ul><li><a href="#bestandswarnung">4.7.1 Bestandswarnung und Bestandskorrektur</a></li></ul></li>
+</ul></li>
 <li><a href="#terminkalender">Terminkalender</a></li>
-<li><a href="#stammdaten">Stammdaten</a></li>
-<li><a href="#humanarzneimittel-kaskade">Humanarzneimittel und tierärztliche Umwidmung</a></li>
+<li><a href="#stammdaten">Stammdaten</a>
+<ul>
+<li><a href="#leistungen">6.1 Leistungen</a>
+<ul><li><a href="#lagerbestand">6.1.4 Lagerbestand und Wareneingang</a>
+<ul><li><a href="#lager-verfall-ausbuchung">6.1.4.1 Verfall und Ausbuchung</a></li></ul>
+</li></ul></li>
+</ul></li>
+<li><a href="#humanarzneimittel-kaskade">Humanarzneimittel und tierärztliche Umwidmung</a>
+<ul>
+<li><a href="#humanarzneimittel-fallbeschreibung">7.2 Umwidmung erfassen und ausgeben</a></li>
+<li><a href="#humanarzneimittel-heimtier-rezept">7.3 Heimtier-Rezept erstellen und stornieren</a></li>
+</ul></li>
 <li><a href="#benutzerverwaltung">Benutzerverwaltung</a></li>
 <li><a href="#administration">Administration</a></li>
 <li><a href="#abrechnung">Abrechnung</a></li>
+<li><a href="#noch-offen-fur-die-nachste-uberarbeitungsrunde">Noch offen (für die nächste Überarbeitungsrunde)</a></li>
 </ol>
 <hr />
-<h2 id="entstehung-intention">Entstehung &amp; Intention</h2>
+<h2 id="entstehung-intention">1 Entstehung &amp; Intention</h2>
 <p>Vetsoft Office wurde bereits in den 90er-Jahren von Dr. Norbert Klumpp
 (Tierarzt in Andernach bei Koblenz) gestartet — ursprünglich mit
 Borlands Delphi. Ab der Jahrtausendwende stellte Norbert das Programm
@@ -175,7 +194,7 @@ kommerziellen Softwareherstellern abhängig zu sein. Nach seinem
 plötzlichen Tod wird das Projekt von einem interdisziplinären
 Opensource-Team weitergeführt.</p>
 <hr />
-<h2 id="erste-schritte-anhand-der-beispieldaten">Erste Schritte anhand der Beispieldaten</h2>
+<h2 id="erste-schritte-anhand-der-beispieldaten">2 Erste Schritte anhand der Beispieldaten</h2>
 <p>Diese Installation enthält eine <strong>Lernversion</strong> mit fünf
 Beispiel-Besitzern und ihren Tieren — erkennbar am gelben Banner oben
 auf jeder Seite. Nichts, was du hier tust, betrifft echte
@@ -240,7 +259,7 @@ Alltagszustand ("Rechnung angelegt, Positionen kommen noch").</p>
 </ol>
 <p><img alt="Karteikarte von Anna Baumann/Bella, Reiter Behandlungen" src="img/handbuch/04_karteikarte_behandlungen.png" /></p>
 <p><em>Karteikarte von Anna Baumann/Bella, Reiter Behandlungen</em></p>
-<h3 id="video-rundgang">Video: Rundgang durch die Basisfunktionen</h3>
+<h3 id="video-rundgang">2.1 Video: Rundgang durch die Basisfunktionen</h3>
 <p>Das Video (knapp zweieinhalb Minuten, ohne Ton, mit Untertiteln) zeigt
 in der Lernversion die wichtigsten Abläufe im Zusammenhang: Startseite,
 Karteikarte suchen und öffnen, Labor und Röntgen an der Behandlung, eine
@@ -256,7 +275,7 @@ Dein Browser kann das Video nicht abspielen:
 <p><em>Ablauf im Video: Start → Suche → Karteikarte → Behandlung → Leistungen → Bezahlen → Wartezimmer → Termine → Aufgaben → Abrechnung → Stammdaten</em></p>
 <hr />
 <span id="start"></span>
-<h2 id="startbildschirm">Startbildschirm</h2>
+<h2 id="startbildschirm">3 Startbildschirm</h2>
 <p>Nach dem Login mit persönlichem Benutzer und Passwort erscheint der
 Startbildschirm. In der oberen Zeile befindet sich das Hauptmenü
 (<em>Start</em>, <em>Karteikarte</em>, <em>Abrechnung</em>, <em>Extras</em>, <em>Stammdaten</em>,
@@ -268,14 +287,14 @@ den am häufigsten genutzten Funktionen: <strong>Karteikarte suchen</strong>,
 Kachel führt direkt zur jeweiligen Seite. Darunter zwei zeitkritische Bereiche mit Live-Status,
 <em>Nächster Termin</em> und <em>Wartezimmer</em> (Anzahl wartender Patienten
 samt Wartezeit, siehe <a href="#das-wartezimmer">Wartezimmer</a>),
-gefolgt von <em>Aufgaben</em> und <em>Bestellungen</em>. Ist die Charge eines
-Impfstoffs abgelaufen oder läuft sie in den nächsten 60 Tagen ab, erscheint
-zusätzlich der rot umrandete Bereich <strong>Impfstoffe: Verfalldatum prüfen</strong>
-(siehe <a href="#lagerbestand">Lagerbestand</a>). Ganz unten, standardmäßig
+gefolgt von <em>Aufgaben</em> und <em>Bestellungen</em>. Bei anstehenden oder
+überschrittenen Verfalldaten erscheint der Bereich <strong>Medikamente und
+Impfstoffe: Verfalldatum prüfen</strong>. Die Einträge führen zur
+<a href="#lager-verfall-ausbuchung">Ausbuchung</a>. Ganz unten, standardmäßig
 eingeklappt, der Team-Chat mit Anzeige, wer aktuell online ist.</p>
 <p><img alt="Startbildschirm mit Kacheln, Termine/Wartezimmer-Bereich, Aufgaben/Bestellungen und eingeklapptem Team-Chat" src="img/handbuch/01_startbildschirm.png" /></p>
 <p><em>Startbildschirm mit Kacheln, Termine/Wartezimmer-Bereich, Aufgaben/Bestellungen und eingeklapptem Team-Chat</em></p>
-<h3 id="das-chatmodul">Das Chatmodul</h3>
+<h3 id="das-chatmodul">3.1 Das Chatmodul</h3>
 <p>Damit können aus den einzelnen Behandlungszimmern kurze Nachrichten
 verschickt werden, z.B. von Behandlungszimmer 1 an die Rezeption oder
 aus dem Röntgenraum an Behandlungszimmer 2. Das mag auf den ersten
@@ -320,14 +339,14 @@ beim Absenden automatisch umgewandelt:</p>
 </table>
 <p>Dazu stehen die üblichen Smileys zur Verfügung (<code>:-)</code>, <code>:-(</code>, <code>;-)</code>,
 <code>:C</code> und einige mehr).</p>
-<h3 id="aufgaben">Aufgaben</h3>
+<h3 id="aufgaben">3.2 Aufgaben</h3>
 <p>Eine schlichte To-do-Liste für die Praxisorganisation, erreichbar über
 <em>Extras → Aufgaben</em>. Links die Liste (per Schalter auf "nur offene"
 eingrenzbar), rechts Titel, Zieldatum und ein Erledigt-Häkchen je
 Eintrag — mehr braucht es dafür nicht.</p>
 <p><img alt="Aufgaben-Liste mit Beispieleintrag" src="img/handbuch/11_aufgaben.png" /></p>
 <p><em>Aufgaben-Liste mit Beispieleintrag</em></p>
-<h3 id="bestellungen">Bestellungen</h3>
+<h3 id="bestellungen">3.3 Bestellungen</h3>
 <p>Ebenfalls unter <em>Extras</em>: eine Bestellliste mit Status
 (Wartend/Bestellt/Erledigt o.ä.), wahlweise einem hinterlegten
 Lieferanten (Suche direkt im Formular, siehe auch
@@ -337,8 +356,8 @@ müssen, sondern Schritt für Schritt abzuarbeiten.</p>
 <p><img alt="Bestellungen-Liste, Filter auf Status &quot;Wartend&quot;" src="img/handbuch/12_bestellungen.png" /></p>
 <p><em>Bestellungen-Liste, Filter auf Status "Wartend"</em></p>
 <hr />
-<h2 id="karteikarte">Karteikarte</h2>
-<h3 id="video-patient-erfassen">Video: Besitzer, Patient und Behandlung erfassen</h3>
+<h2 id="karteikarte">4 Karteikarte</h2>
+<h3 id="video-patient-erfassen">4.1 Video: Besitzer, Patient und Behandlung erfassen</h3>
 <p>Das kurze Video (knapp eine Minute, ohne Ton) zeigt den ganzen Weg in der
 Lernversion: neuen Besitzer über <em>Karteikarte → Neue Karteikarte</em> anlegen,
 dazu den Patienten, dann die Karteikarte über das Suchfeld oben rechts öffnen,
@@ -352,7 +371,7 @@ Dein Browser kann das Video nicht abspielen:
 </video></p>
 <p><em>Ablauf im Video: Besitzer → Patient → Karteikarte suchen → Behandlung → Leistung</em></p>
 <span id="karteikarte_suchen"></span>
-<h3 id="karteikarte-suchen">Karteikarte suchen</h3>
+<h3 id="karteikarte-suchen">4.2 Karteikarte suchen</h3>
 <p>Links stehen drei Auswahlfelder: <strong>Suchkriterium</strong> (Besitzername/
 Adresse/Telefon, Patientenname-ID/Rasse/Chip/EU-Pass oder
 Behandlungsdatum/Diagnose), das <strong>Suchtext</strong>-Feld selbst (bei
@@ -376,7 +395,7 @@ gefundenen Besitzer stattdessen direkt in die Wartezimmerliste ein,
 inklusive Tierarzt-Auswahl — ohne Umweg über die Karteikarte:</p>
 <p><img alt="Karteikarte suchen mit Ziel &quot;Wartezimmer&quot; und Tierarzt-Auswahl" src="img/handbuch/02b_karteikarte_suchen_wartezimmer.png" /></p>
 <p><em>Karteikarte suchen mit Ziel "Wartezimmer" und Tierarzt-Auswahl</em></p>
-<h3 id="das-wartezimmer">Wartezimmer</h3>
+<h3 id="das-wartezimmer">4.3 Wartezimmer</h3>
 <p>Wer lieber die volle Liste im Blick behalten will, statt einzeln über
 die Suche einzutragen, findet unter <em>Extras → Wartezimmer</em> eine
 eigene Seite dafür: links alle aktuell wartenden Besitzer mit
@@ -394,7 +413,7 @@ oder „zur Abrechnung geschickt“ bleibt die Anzeige grau. Dieselbe Wartezeit
 zeigt auch der Wartezimmer-Bereich auf dem Startbildschirm.</p>
 <p><img alt="Wartezimmer-Seite mit einem Beispiel-Eintrag (Anna Baumann)" src="img/handbuch/06_wartezimmer.png" /></p>
 <p><em>Wartezimmer-Seite mit einem Beispiel-Eintrag (Anna Baumann)</em></p>
-<h3 id="der-kopf-der-karteikarte">Der Kopf der Karteikarte</h3>
+<h3 id="der-kopf-der-karteikarte">4.4 Der Kopf der Karteikarte</h3>
 <p>Der Kopf zeigt drei Karten nebeneinander: <strong>Besitzer</strong> (Adresse,
 Telefon, Links zu Besitzerkarte/Rechnungen/Besitzerwechsel, ein
 Warnhinweis bei unbezahlten Rechnungen), <strong>Patient</strong> (Tierart, Rasse,
@@ -428,14 +447,10 @@ zusätzlicher gelber Banner zeigt einen hinterlegten Anzeigetext (z.B.
 Foto, Chip-/Tätowier-Nummer und EU-Pass werden auf der verlinkten
 <em>Patientenkarte</em> gepflegt und angezeigt, nicht mehr direkt im Kopf der
 Karteikarte.</p>
-<h3 id="diagnose">Diagnose</h3>
+<h3 id="diagnose">4.5 Diagnose</h3>
 <p>Die Diagnose wird auf dem Reiter <em>Behandlungen</em> eingetragen, zusammen
 mit weiteren relevanten Infos: Datum (Default = heute), Gewicht, dem
 behandelnden Tierarzt (TA) und optional Textbausteinen.</p>
-<p>Das aktuelle Gewicht in der Patientenkarte entspricht dem zuletzt bei einer
-Behandlung erfassten Gewicht. Wird bei einer Behandlung kein Gewicht
-eingetragen, bleibt der bisherige Wert bestehen. Auf der Patientenkarte ist
-die Gewichtshistorie als Verlauf und Kurve einsehbar.</p>
 <p><strong>Behandlung kopieren:</strong> Seit vetsoft 2019 kann eine Behandlung
 kopiert werden — nützlich vor allem bei Stornierungen, da die einer
 Rechnung zugehörigen Behandlungen dafür neu erfasst werden müssen.
@@ -451,7 +466,13 @@ gehen. Ab 2019 ist es möglich, den Text vorab über die Zwischenablage
 zu sichern (im Popup-Fenster markieren, STRG-C, danach neu eintragen
 und speichern). Mittlerweile befindet sich der Text schon automatisch
 in der Zwischenablage, sobald man ihn markiert.</p>
-<h3 id="behandlungen">Behandlungen</h3>
+<h4 id="gewichtshistorie">4.5.1 Gewichtsverlauf</h4>
+<p>Das aktuelle Gewicht in der Patientenkarte entspricht dem zuletzt bei einer
+Behandlung erfassten Gewicht. Wird bei einer Behandlung kein Gewicht
+eingetragen, bleibt der bisherige Wert bestehen. Auf der Patientenkarte ist
+die Gewichtshistorie mit Behandlungsdatum als Tabelle und Kurve einsehbar. Wird ein
+Behandlungsgewicht korrigiert oder die Behandlung gelöscht, aktualisiert sich der Verlauf.</p>
+<h3 id="behandlungen">4.6 Behandlungen</h3>
 <p>Auf der obersten Zeile jedes Reiters werden Behandlungsdatum, Diagnose
 sowie Brutto/Offen der Behandlung angezeigt, dazu — sobald relevant —
 zwei Badges: <em>Rechnung</em> (springt zur zugeordneten Rechnung) und
@@ -461,7 +482,27 @@ Behandlung noch keiner Rechnung zugeordnet ist, lässt sie sich hier
 bearbeiten, kopieren oder löschen; sobald eine Rechnung dahinter steht,
 sind Diagnose/Positionen gesperrt (ein Hinweisbanner erklärt das auf
 dem Reiter <em>Leistungen</em>).</p>
-<h3 id="kartei-leistungen">Leistungen</h3>
+<h4 id="bericht-aus-historie">4.6.1 Berichte aus der Patientenhistorie</h4>
+<p>In der Karteikarte unter der Überschrift <strong>Behandlungen</strong>
+<strong>Bericht aus Historie erzeugen</strong> wählen. Die drei Vorlagen heißen
+<strong>Kliniküberweisung</strong>, <strong>Versicherungsbericht</strong> und
+<strong>Labor-/Diagnosebericht</strong>. Als Zeitraum ist der Tag der
+ausgewählten Behandlung vorbelegt. Beide Datumsgrenzen zählen mit.
+Laborbefunde werden nach ihrem Befunddatum ausgewählt.</p>
+<p>Vetsoft übernimmt die vorhandenen Praxis- und Patientenangaben, Diagnosen
+und Behandlungsdaten sowie je nach Vorlage Leistungen, Medikamente, Impfungen
+oder Laborbefunde. Über das Kontrollkästchen lassen sich auch Freitextnotizen
+übernehmen. Beim Versicherungsbericht ist es zunächst ausgeschaltet.
+Empfänger, Fragestellung und Versicherungsangaben können im Entwurf ergänzt
+werden. Prüfen und bearbeiten Sie den Text vor der Weitergabe.</p>
+<ol>
+<li><strong>Druckvorschau</strong> zeigt den aktuellen Entwurf im A4-Layout.</li>
+<li>Mit <strong>PDF herunterladen</strong> speichern Sie die Druckfassung.
+Mit <strong>Zurück zum Entwurf</strong> können Sie weitere Änderungen vornehmen.</li>
+<li><strong>Text herunterladen</strong> speichert den Entwurf als bearbeitbare
+Textdatei. Beim Schließen des Fensters wird der Entwurf in Vetsoft verworfen.</li>
+</ol>
+<h3 id="kartei-leistungen">4.7 Leistungen</h3>
 <p>Auf diesem Reiter werden die einzelnen abrechenbaren Positionen der
 Behandlung erfasst — alles, was später auf der Rechnung erscheint:
 Leistungen, in der Praxis angewendete oder an den Besitzer abgegebene
@@ -521,7 +562,22 @@ anders eingegeben werden als die volle Packung.</p>
 <p><em>Leistungen-Reiter: Neue-Position-Formular mit vorbelegtem GOT-Faktor</em></p>
 <p><img alt="Leistungen-Reiter: Schnellerfassung mit vorbelegtem Faktor 1,25" src="img/handbuch/05c_leistungen_schnellerfassung.png" /></p>
 <p><em>Leistungen-Reiter: Schnellerfassung mit vorbelegtem Faktor 1,25</em></p>
-<h3 id="dokumente">Dokumente</h3>
+<h4 id="bestandswarnung">4.7.1 Bestandswarnung und Bestandskorrektur</h4>
+<p>Bei der Erfassung eines Medikaments, Impfstoffs oder einer Teilabgabe zeigt
+die Karteikarte einen Warnhinweis, wenn der berechnete Bestand die eingegebene
+Menge nicht deckt oder null beziehungsweise negativ ist. Die Warnung ist
+immer aktiv und muss nicht bestätigt werden. Über <strong>Bestandskorrektur
+öffnen</strong> gelangt man in einem neuen Tab zum Lagerbestand des betroffenen
+Artikels. Dort lassen sich Zugänge, Ausbuchungen und die Bewegungen prüfen.
+Die Karteikarte bleibt geöffnet.</p>
+<p>Standardmäßig blockiert ein fehlender oder zu kleiner Bestand die Eingabe
+nicht. Eine Praxis kann die optionale Blockade unter
+<strong>Stammdaten → Verwaltung → Einstellungen → System → Lager</strong> mit
+<strong>Lagerbestand-Eingabe sperren</strong> einschalten. Ist die Blockade
+aktiv, verhindert sie das Speichern, wenn der berechnete Bestand die Menge
+nicht deckt. Das Stammdatenfeld <strong>verfügbar</strong> verhindert die
+Eingabe nicht; Lagerbewegungen ändern es nicht automatisch.</p>
+<h3 id="dokumente">4.8 Dokumente</h3>
 <p>"Neues Dokument" öffnet ein Formular mit Bezeichnung, einem Textfeld
 (mit Mustertext-Auswahl — Einfügen an der Cursorposition oder den
 ganzen Text ersetzen) und einem Datei-Upload. Nach dem Speichern
@@ -534,7 +590,7 @@ Fotos, Einverständniserklärungen oder sonstige Dateien an eine
 Behandlung zu hängen und dazu Freitext-Notizen zu erfassen.</p>
 <p><img alt="Dokumente-Reiter mit hochgeladenem Beispiel-Dokument" src="img/handbuch/05_dokumente.png" /></p>
 <p><em>Dokumente-Reiter mit hochgeladenem Beispiel-Dokument</em></p>
-<h3 id="rontgen">Röntgen</h3>
+<h3 id="rontgen">4.9 Röntgen</h3>
 <p>Gleicher Aufbau wie bei Dokumente (Formular oben, Liste darunter), das
 Formular erfasst hier zusätzlich röntgenspezifische technische Daten:
 Nummer, kV, mAs, Format, Rastertyp, Bildqualität und anwesende
@@ -549,7 +605,7 @@ Auftragsdatum, -bezeichnung und ein Freitext-Feld für Auftragsdetails,
 zusammen mit einem Link direkt zurück zur Karteikarte des Patienten.</p>
 <p><img alt="Röntgen-Reiter mit technischen Aufnahmedaten" src="img/handbuch/05d_roentgen.png" /></p>
 <p><em>Röntgen-Reiter mit technischen Aufnahmedaten</em></p>
-<h3 id="labor">Labor</h3>
+<h3 id="labor">4.10 Labor</h3>
 <p>"Neuer Laborwert" öffnet ein Formular mit Datum, dem Laborwert selbst
 (Auswahl aus den Stammdaten), Labor, Wert bzw. Ergebnistext und einer
 Bemerkung. Die Liste darunter zeigt Datum, Bezeichnung, Wert,
@@ -559,7 +615,7 @@ und das durchführende Labor, mit Bearbeiten/Löschen je Zeile.</p>
 Laborwerte an der jeweiligen Behandlung zu erfassen.</p>
 <p><img alt="Labor-Reiter mit erfassten Laborwerten" src="img/handbuch/05e_labor.png" /></p>
 <p><em>Labor-Reiter mit erfassten Laborwerten</em></p>
-<h3 id="offene-behandlungen">Offene Behandlungen</h3>
+<h3 id="offene-behandlungen">4.11 Offene Behandlungen</h3>
 <p>Eine neue, reine Übersichtsseite: eine Tabelle aller Besitzer, die
 noch mindestens eine nicht abgerechnete Behandlung haben, mit Ort,
 Datum des letzten Besuchs, Anzahl offener Behandlungen und der offenen
@@ -569,7 +625,7 @@ geht es mit einem Klick direkt zur Karteikarte des Besitzers oder —
 Besitzer (siehe <a href="#abrechnung">Abrechnung</a>).</p>
 <p><img alt="Übersicht Offene Behandlungen" src="img/handbuch/05f_offene_behandlungen.png" /></p>
 <p><em>Übersicht Offene Behandlungen</em></p>
-<h3 id="tablet-aufnahme">Tablet-Aufnahme (Notdienst)</h3>
+<h3 id="tablet-aufnahme">4.12 Tablet-Aufnahme (Notdienst)</h3>
 <p>Gedacht für den Notdienst mit vielen Neukunden: Die Kundin oder der
 Kunde bekommt ein Tablet und erfasst Kontaktdaten, Tier und
 Besuchsgrund selbst. Auf dem Tablet läuft nur diese eine
@@ -675,7 +731,7 @@ zum Geräteverwalter machen. Dann lässt sich das Tablet auch ohne
 besten kommt das Tablet in ein eigenes WLAN, das per Firewall nur
 diesen Port erreicht.</p>
 <hr />
-<h2 id="terminkalender">Terminkalender</h2>
+<h2 id="terminkalender">5 Terminkalender</h2>
 <p>Erreichbar über <em>Extras &rarr; Terminkalender</em>. Zeigt eine Tages- oder
 eine Wochenansicht (Umschalter oben links), mit den Pfeiltasten bzw.
 "Heute" navigierbar. In der Tagesansicht steht jeder Behandler in einer
@@ -695,7 +751,7 @@ Doppelbuchungen sind aber bewusst erlaubt und lassen sich trotzdem
 speichern (z.B. für kurze Zwischenkonsultationen).</p>
 <p><img alt="Terminkalender in der Tagesansicht, mit einer ganztägigen Abwesenheit" src="img/handbuch/13_terminkalender.png" /></p>
 <p><em>Terminkalender in der Tagesansicht, mit einer ganztägigen Abwesenheit</em></p>
-<h3 id="abwesenheiten">Abwesenheiten (Urlaub/Praxisschließung)</h3>
+<h3 id="abwesenheiten">5.1 Abwesenheiten (Urlaub/Praxisschließung)</h3>
 <p>Über den Button <em>"Abwesenheit eintragen"</em> oben rechts lässt sich ein
 Zeitraum (auch mehrtägig) sperren — entweder für die <strong>ganze Praxis</strong>
 (z.B. Betriebsausflug, Praxisferien) oder für einen <strong>einzelnen
@@ -716,7 +772,7 @@ Buchungen.</p>
 <p><img alt="Formular zum Eintragen einer neuen Abwesenheit" src="img/handbuch/13b_abwesenheit.png" /></p>
 <p><em>Formular zum Eintragen einer neuen Abwesenheit</em></p>
 <hr />
-<h2 id="stammdaten">Stammdaten</h2>
+<h2 id="stammdaten">6 Stammdaten</h2>
 <p>Im Kapitel <em>Stammdaten</em> erfolgt die Anpassung einer Vielzahl von
 Vorgaben, die von Tierarztpraxis zu Tierarztpraxis unterschiedlich
 sein kann — z.B. die hinterlegten Datenbanken zu Tierrassen,
@@ -727,17 +783,17 @@ der vorhandenen Einträge und rechts ein Formular zum Anlegen ("Neu"),
 Bearbeiten oder Löschen.</p>
 <p><img alt="Stammdaten-Menü aufgeklappt" src="img/handbuch/07_stammdaten_menu.png" /></p>
 <p><em>Stammdaten-Menü aufgeklappt</em></p>
-<h3 id="leistungen">Leistungen</h3>
+<h3 id="leistungen">6.1 Leistungen</h3>
 <p>Die folgenden Module betreffen die Anpassungen, die für die spätere
 Rechnungsstellung notwendig sind:</p>
-<h4 id="gebuhren">Gebühren</h4>
+<h4 id="gebuhren">6.1.1 Gebühren</h4>
 <p>Die Tierärztegebührenordnung (GOT) regelt, welche Vergütungen
 Tierärzten für ihre Leistungen zustehen. Diese sind in Vetsoft
 hinterlegt, können aber angepasst werden — z.B. lässt sich ein
 zusätzlicher Rechnungstext hinterlegen. Auch können für vielfach
 angewendete Behandlungen Kürzel erstellt werden, über die diese bei
 der Eingabe der Patientenbehandlung aufgerufen werden können.</p>
-<h4 id="medikamente">Medikamente</h4>
+<h4 id="medikamente">6.1.2 Medikamente</h4>
 <p>Links steht die Liste der <strong>Präparate</strong> (z.B. "Advantage Hund") — jedes
 Präparat erscheint hier nur einmal, unabhängig davon, wie viele
 Packungsgrößen ("Abgabeeinheiten") dafür angelegt sind. Rechts oben das
@@ -781,13 +837,13 @@ in <a href="#humanarzneimittel-kaskade">Humanarzneimittel und tierärztliche Umw
 beschrieben.</p>
 <p><img alt="Medikamente: Präparat 'Advantage Hund' mit Abgabeeinheiten-Tabelle" src="img/handbuch/07d_medikamenten_art.png" /></p>
 <p><em>Medikamente: Präparat "Advantage Hund" mit Abgabeeinheiten-Tabelle</em></p>
-<h4 id="impfungen">Impfungen</h4>
+<h4 id="impfungen">6.1.3 Impfungen</h4>
 <p>Die in der Praxis verwendeten Impfstoffe werden in diesem Reiter
 hinterlegt, inklusive Lieferant. Wichtig: die jeweilige Chargen-Nr.
 der Lieferung muss mit eingepflegt werden, nur so ist eine korrekte
 Bilanzierung der Apotheke möglich. Wie bei Medikamenten sollte der
 Einkaufspreis angegeben werden.</p>
-<h4 id="lagerbestand">Lagerbestand &amp; Zugänge erfassen</h4>
+<h4 id="lagerbestand">6.1.4 Lagerbestand und Wareneingang</h4>
 <p>Wareneingänge (Lieferungen) für Medikamente und Impfstoffe werden nicht hier
 im Stammdaten-Bereich eingetragen, sondern unter <strong>Extras → Bilanzierung →
 Lagerbestand</strong>. Oben Typ (Medikament/Impfung), das gewünschte Präparat über
@@ -795,8 +851,8 @@ das Suchfeld sowie einen Zeitraum wählen und auf <strong>"Berechnen"</strong> k
 erst danach erscheinen die Kennzahlen (Zugang/Abgang/Bestand im Zeitraum)
 sowie der Bereich <strong>"Neue Lieferung erfassen"</strong> mit dem Button
 <strong>"Neu"</strong>. Im Formular werden Datum, Menge, Lieferant, Memo und
-Einkaufspreis erfasst, bei Impfungen zusätzlich Charge und Verfalldatum; bei
-Medikamenten lässt sich festlegen, ob der Einkaufspreis am Präparat (siehe
+Einkaufspreis erfasst. Charge und Verfalldatum können bei Medikamenten und
+Impfstoffen ergänzt werden. Bei Medikamenten lässt sich festlegen, ob der Einkaufspreis am Präparat (siehe
 <a href="#medikamente">Medikamente</a>) automatisch übernommen werden soll.
 Der laufende Bestand ergibt sich automatisch aus Zugang (hier manuell
 erfasste Lieferungen) minus Abgang (aus verbuchten Behandlungen/Abgaben).
@@ -847,16 +903,21 @@ neu" in der <a href="#benutzerverwaltung">Benutzerverwaltung</a>).</p>
   <a href="#datenaustausch">Datenaustausch</a>) und hat mit dem
   Apothekenbestand nichts zu tun.</li>
 </ul>
-<p><strong>Manuelle Medikament-Ausbuchung</strong></p>
-<p>Unter <strong>Extras → Bilanzierung → Lagerbestand</strong> lässt sich ein
-vorhandener Bestand mit <strong>Ausbuchen</strong> korrigieren – zum Beispiel
-bei Beschädigung, Verfall, Nichtverkauf oder einer historischen Altlast.
-Datum, Menge und Grund sind Pflichtangaben. Eine Ausbuchung darf den
-bereits errechneten Bestand nicht unterschreiten. Bei einer vollständigen
-Ausbuchung wird eine benannte Abgabeeinheit automatisch auf „nicht verfügbar“
-gesetzt; eine Teil-Ausbuchung ändert die Verfügbarkeit nicht. Die Buchung
-erscheint als eigener negativer Abgang in der Bewegungsliste und kann nur mit
-dem Löschrecht wieder entfernt werden.</p>
+<h5 id="lager-verfall-ausbuchung">6.1.4.1 Verfall und Ausbuchung</h5>
+<p>Die Startseite zeigt bekannte überschrittene und innerhalb von 60 Tagen
+anstehende Verfalldaten. Bei Medikamenten stammen sie aus dem Wareneingang.
+Ein Klick auf einen Eintrag öffnet den gewählten Artikel im Lagerbestand.
+Das Ausbuchungsformular übernimmt Datum, Grund, Charge und Verfalldatum.
+Prüfen Sie die Packungen vor Ort und tragen Sie die tatsächlich zu
+entfernende Menge ein. Erst <strong>Ausbuchen</strong> bucht den Abgang.</p>
+<p>Für eine manuelle Korrektur wählen Sie im Lagerbestand den Artikel und
+klicken Sie auf <strong>Berechnen</strong> und <strong>Ausbuchen</strong>.
+Menge und Grund sind Pflicht. Das Datum ist vorbelegt. Charge, Verfalldatum
+und Memo sind optional. Die Menge darf den berechneten Bestand nicht
+überschreiten. Die manuell gepflegte Verfügbarkeit bleibt bestehen.</p>
+<p>Mit <strong>Rückgängig</strong> kann eine Person mit Löschrecht eine
+Fehlbuchung korrigieren. Die Gegenbuchung stellt den Bestand wieder her.
+Ursprung und Korrektur bleiben mit Benutzer und Zeitpunkt im Protokoll.</p>
 <p>Benannte Abgabeeinheiten mit noch vorhandenem Bestand können im
 <strong>Migrationstool → Lager-/Verfügbarkeitsbereinigung</strong> nicht auf
 „nein“ gesetzt werden. Das Programm verlangt zuerst eine Lager-Ausbuchung.
@@ -867,7 +928,7 @@ unbenannten Einträge; benannte Medikamente werden nie automatisch verändert.</
 <p><strong>Verfalldatum von Impfstoffen:</strong> Das beim Zugang erfasste
 Verfalldatum gilt für die aktuelle Charge des Impfstoffs. VS-Office warnt
 an zwei Stellen: Auf dem <a href="#startbildschirm">Startbildschirm</a> listet
-der Bereich <em>Impfstoffe: Verfalldatum prüfen</em> alle Impfstoffe, deren
+der Bereich <em>Medikamente und Impfstoffe: Verfalldatum prüfen</em> auch Impfstoffe, deren
 Charge abgelaufen ist (rot) oder innerhalb von 60 Tagen abläuft (orange).
 Berücksichtigt werden nur Impfstoffe, die in den letzten 12 Monaten gebucht
 oder eingelagert wurden — alte, nicht mehr genutzte Einträge stören die
@@ -876,23 +937,23 @@ eines solchen Impfstoffs einen roten Warnhinweis; nach dem Buchen erscheint
 die Warnung noch einmal als Meldung. Gebucht wird trotzdem — die
 Entscheidung liegt bei der Tierärztin/dem Tierarzt. Nach dem Einlagern einer
 neuen Charge (Option „Charge/Verfalldatum/Preis am Impfstoff: aktualisieren“, Standard) verschwindet die Warnung automatisch.</p>
-<h4 id="tierfutter">Tierfutter</h4>
+<h4 id="tierfutter">6.1.5 Tierfutter</h4>
 <p>Beim Tierfutter ist zu beachten, dass dieses nur mit 7 % Umsatzsteuer
 in der Rechnung ausgewiesen wird. Daher muss es separat unter dem
 Reiter <em>Tierfutter</em> eingepflegt werden und nicht unter den anderen
 Reitern. Gruppe (aus den Futtergruppen) und Lieferant lassen sich
 ebenfalls hinterlegen.</p>
-<h4 id="fremdleistungen">Fremdleistungen</h4>
+<h4 id="fremdleistungen">6.1.6 Fremdleistungen</h4>
 <p>Fremdleistungen sind Leistungen, die vom Tierarzt beauftragt und
 durch andere Firmen durchgeführt werden — z.B. die Beauftragung von
 Laboren, pathologischen Instituten oder Krematorien. Über die Gruppe
 (Labor/Pathologie/Kremieren/Sonstige) lässt sich der entsprechende
 Dienstleistungstyp auswählen, dazu kommt ein Lieferant/Dienstleister.</p>
-<h4 id="verbrauchsmaterial">Verbrauchsmaterial</h4>
+<h4 id="verbrauchsmaterial">6.1.7 Verbrauchsmaterial</h4>
 <p>Hier gelten dieselben Prinzipien wie bei den oben genannten Gruppen.</p>
-<h4 id="abgabewaren">Abgabewaren</h4>
+<h4 id="abgabewaren">6.1.8 Abgabewaren</h4>
 <p>Ähnlich dem Verbrauchsmaterial, keine besonderen Regeln.</p>
-<h3 id="standardbehandlungen">Standardbehandlungen</h3>
+<h3 id="standardbehandlungen">6.2 Standardbehandlungen</h3>
 <p>Besteht eine Behandlung an einem Patienten aus mehreren Schritten, so
 kann diese als Standardbehandlung zusammengefasst werden. Wird
 beispielsweise ein Tier operiert, könnte eine Position die Sedierung
@@ -907,9 +968,9 @@ Artikel per Suchfeld finden und Menge angeben (bei manchen Kategorien
 zusätzlich als Teilabgabe markierbar).</p>
 <p><img alt="Standardbehandlung mit Positionen" src="img/handbuch/07b_standardbehandlung.png" /></p>
 <p><em>Standardbehandlung mit Positionen</em></p>
-<h3 id="weitere-stammdaten">Weitere Stammdaten</h3>
+<h3 id="weitere-stammdaten">6.3 Weitere Stammdaten</h3>
 <p>Direkt im <em>Stammdaten</em>-Menü, außerhalb des Leistungen-Untermenüs:</p>
-<h4 id="laborwerte">Laborwerte</h4>
+<h4 id="laborwerte">6.3.1 Laborwerte</h4>
 <p>Hier wird je Labortest hinterlegt: Bezeichnung, Kürzel, Einheit, ein
 Normaltext für Hund/Katze, artspezifische Unter-/Obergrenzen sowie
 Freitext, der angezeigt wird, wenn ein Wert unter- bzw. oberhalb dieser
@@ -919,7 +980,7 @@ automatisch neben einem eingetragenen Messwert erscheint. Über die
 "Vergleich-ID" lassen sich gleichwertige Tests unterschiedlicher
 Bezeichnung (z.B. von verschiedenen Laboren) für den Verlauf
 zusammenfassen.</p>
-<h4 id="mustertext">Mustertexte</h4>
+<h4 id="mustertext">6.3.2 Mustertexte</h4>
 <p>Mustertexte sind formatierte Text-/Briefvorlagen (Rich-Text-Editor)
 mit Platzhaltern wie <code>{BESNAME}</code>, <code>{PATNAME}</code>,
 <code>{BEHDATUM}</code> oder <code>{BEHDIAGNOSE}</code>, die beim
@@ -928,20 +989,20 @@ Patienten bzw. der aktuellen Behandlung ersetzt werden. Eingefügt
 werden sie über die <em>Vorlage</em>-Auswahl auf dem Reiter <em>Behandlungen</em>
 der Karteikarte (siehe <a href="#diagnose">Diagnose</a>) — praktisch für
 wiederkehrende Schreiben wie Überweisungen oder Impfbescheinigungen.</p>
-<h4 id="textbaustein">Textbausteine</h4>
+<h4 id="textbaustein">6.3.3 Textbausteine</h4>
 <p>Kurze, wiederverwendbare Textschnipsel (Bezeichnung + Kategorie
 Allgemein/Behandlung/Labor/Röntgen + Text), die über die
 Textbaustein-Einfügefunktion in den formatierten Feldern von Diagnose,
 Dokumenten und Labor zur Verfügung stehen — anders als Mustertexte
 ohne Platzhalter, einfach nur immer wieder gebrauchter Text.</p>
-<h4 id="lieferanten">Lieferant</h4>
+<h4 id="lieferanten">6.3.4 Lieferant</h4>
 <p>Die Lieferantenverwaltung liegt außerhalb des Modul-Switchers auf
 einer eigenen Seite: Liste links, Formular rechts mit Kontaktdaten,
 Kundennummer und Bemerkung. Praktisch v.a. in Verbindung mit den
 Einkaufspreisen bei Medikamenten/Waren/Verbrauchsmaterial.</p>
 <p><img alt="Lieferantenverwaltung" src="img/handbuch/07c_lieferant.png" /></p>
 <p><em>Lieferantenverwaltung</em></p>
-<h4 id="wissen">Wissensdatenbank</h4>
+<h4 id="wissen">6.3.5 Wissensdatenbank</h4>
 <p>Eine eigene Seite (<em>Extras → Wissensdatenbank</em>) für praxisinternes
 Fachwissen — anders als bei Mustertexten/Textbausteinen keine
 Platzhalter, dafür ein frei formatierter Inhalt (Rich-Text-Editor) je
@@ -952,7 +1013,7 @@ Tierart als Kopfzeile. Ein Thema besteht aus Titel, Quelle, Ausgabe,
 Tierart, Keywords (für die Suche) und dem eigentlichen Inhalt.</p>
 <p><img alt="Wissensdatenbank mit einem Beispielthema" src="img/handbuch/07e_wissen.png" /></p>
 <p><em>Wissensdatenbank mit einem Beispielthema</em></p>
-<h4 id="medikament-verfuegbarkeit">Verfügbarkeit von Abgabeeinheiten</h4>
+<h4 id="medikament-verfuegbarkeit">6.3.6 Verfügbarkeit von Abgabeeinheiten</h4>
 <p>Die Pflege der Verfügbarkeit liegt im <strong>Migrationstool unter
 „Lager-/Verfügbarkeitsbereinigung“</strong> und ist nur für Systemadministratoren
 zugänglich. Alle Medikamenten-Abgabeeinheiten werden seitenweise aufgelistet;
@@ -967,7 +1028,7 @@ CSV-Knopf erscheint nur, wenn solche benannten Einheiten mit Bestand betroffen
 sind. darunter zeigt die Altlasten-Vorschau kennzeichnung und Bestandssituation;
 die vorhandene Stapelbereinigung setzt ausschließlich unbenannte Altlasten auf
 „nein“.</p>
-<h4 id="antibiotika-meldung">Antibiotika-Meldung (HI-Tier)</h4>
+<h4 id="antibiotika-meldung">6.3.7 Antibiotika-Meldung (HI-Tier)</h4>
 <p>Unter <em>Extras → Antibiotika-Meldung (HI-Tier)</em> werden angewendete
 und abgegebene Antibiotika nach dem Tierarzneimittelgesetz an die
 HI-Tier-Datenbank gemeldet. Die Seite hat zwei Reiter:
@@ -1045,8 +1106,8 @@ zum 14. Januar des Folgejahres. Hund und Katze sind erst wieder für Daten ab
 nicht unterstützt. Gemeldet werden Positionen vom Typ <code>M</code>
 (angewendet) und <code>A</code> (abgegeben).</p>
 <hr />
-<h2 id="humanarzneimittel-kaskade">Humanarzneimittel und tierärztliche Umwidmung</h2>
-<h3 id="humanarzneimittel-kennzeichnung">Präparat kennzeichnen</h3>
+<h2 id="humanarzneimittel-kaskade">7 Humanarzneimittel und tierärztliche Umwidmung</h2>
+<h3 id="humanarzneimittel-kennzeichnung">7.1 Präparat kennzeichnen</h3>
 <p>Öffnen Sie unter <strong>Stammdaten → Medikamente</strong> das Präparat und setzen Sie
 <strong>Humanarzneimittel</strong> auf <strong>ja</strong>. Die Kennzeichnung gilt für alle
 Abgabeeinheiten des Präparats. Auch ältere Einträge mit „Mensch“ im Feld
@@ -1054,7 +1115,7 @@ Abgabeeinheiten des Präparats. Auch ältere Einträge mit „Mensch“ im Feld
 Diese Erkennung gilt ebenfalls für die automatische Preisberechnung bei fehlendem Preis.</p>
 <p>Im Feld <strong>Standardtext Apothekenliste / Umwidmung</strong> können Sie eine interne Vorlage
 hinterlegen. Änderungen an der Vorlage lassen bereits gespeicherte Fälle unverändert.</p>
-<h3 id="humanarzneimittel-fallbeschreibung">Umwidmung erfassen</h3>
+<h3 id="humanarzneimittel-fallbeschreibung">7.2 Umwidmung erfassen und ausgeben</h3>
 <ol>
 <li>Wählen Sie in der Karteikarte die Behandlung und den Reiter <strong>Leistungen</strong>.
 Suchen Sie das Präparat mit M oder A für eine Originalpackung, m oder a für eine Teilpackung.</li>
@@ -1066,12 +1127,13 @@ festgelegte Wartezeit fest.</li>
 keinen Zusatz. Wählen Sie <strong>Speichern und übernehmen</strong>.</li>
 <li>Öffnen Sie die Dokumentation über das Dokumentensymbol neben der Position.</li>
 </ol>
-<p>Die Pflichtfelder sind Indikation, Begründung, Grundlage und Prüfdatum.
-Vetsoft prüft weder die fachliche Zulässigkeit noch Dosierung oder Wartezeit.
+<p>Indikation, Begründung, Grundlage und Prüfdatum können in Vetsoft
+ergänzt werden. Vetsoft prüft weder die fachliche Zulässigkeit noch
+Dosierung oder Wartezeit.
 Hinweise zu den unterschiedlichen Anwendungsfällen finden Sie in der
 <a href="https://eur-lex.europa.eu/eli/reg/2019/6/oj?locale=de" target="_blank" rel="noopener">Verordnung (EU) 2019/6, insbesondere Artikel 112–115</a>
 und im <a href="https://www.gesetze-im-internet.de/tamg/" target="_blank" rel="noopener">Tierarzneimittelgesetz</a>.</p>
-<h3 id="humanarzneimittel-ausgabe">Was erscheint wo?</h3>
+<h4 id="humanarzneimittel-ausgabe">7.2.1 Was erscheint wo?</h4>
 <table>
 <thead><tr><th>Ausgabe</th><th>Inhalt</th></tr></thead>
 <tbody>
@@ -1081,29 +1143,51 @@ und im <a href="https://www.gesetze-im-internet.de/tamg/" target="_blank" rel="n
 Über <strong>Rezeptzusatz drucken</strong> erhalten Sie ein separates Hinweisblatt.
 Es ersetzt keine Verschreibung. Übernehmen Sie benötigte Angaben wie die Wartezeit ausdrücklich in den Hinweis.</td></tr>
 </tbody></table>
-<h3 id="humanarzneimittel-rechtsgrenzen">Kopieren, Löschen und Storno</h3>
+<h3 id="humanarzneimittel-heimtier-rezept">7.3 Heimtier-Rezept erstellen und stornieren</h3>
+<p>Wählen Sie in der Behandlung <strong>Rezept erstellen</strong>.
+Übernehmen Sie vorhandene Medikamentenpositionen in die Rezeptliste oder
+fügen Sie ein Arzneimittel manuell hinzu. Pro Arzneimittel wird ein Rezept
+erfasst. Aus einer vorhandenen Umwidmungsdokumentation gelangen Sie auch
+über <strong>Heimtier-Rezept anlegen</strong> zum Formular.</p>
+<p>Bestätigen Sie, dass das Tier nicht der Gewinnung von Lebensmitteln dient.
+Ergänzen Sie die Angaben zur Tierhalterin oder zum Tierhalter, zum Arzneimittel,
+zur Stärke, Menge, Dosierung pro Tier und Tag, Anwendungsdauer und Gültigkeit
+sowie zu Praxis und verschreibender Person. Für eine Apothekenrezeptur sind
+Zusammensetzung und Gebrauchsanweisung erforderlich.</p>
+<p>Vetsoft erzeugt einen Ausdruck mit Besitzer- und Praxisexemplar und legt
+die ausgegebene Fassung unveränderlich zur Behandlung ab. Die Prüfsumme wird
+beim erneuten Öffnen geprüft. Unter <strong>Archivierte Rezepte</strong>
+können Sie den Ausdruck erneut öffnen. Für eine Korrektur wählen Sie
+<strong>Rezept stornieren</strong>, geben den Grund ein und stellen bei
+Bedarf ein neues Rezept aus. Die stornierte Fassung bleibt archiviert. Eine gespeicherte Praxisvorlage für
+Zusatztexte ist optional und wird in jedes Rezept als fester Snapshot
+übernommen. Der Ausdruck hat ein Unterschriftsfeld und ist keine elektronisch
+signierte Verschreibung.</p>
+<p><strong>Betäubungsmittel:</strong> Dafür das amtliche BtM-Rezept verwenden.
+Der allgemeine Vetsoft-Ausdruck ist nicht dafür zugelassen und wird für als
+BtM markierte Präparate gesperrt. Lebensmittel liefernde Tiere sind nicht Teil
+dieses ersten Umsetzungsschritts.</p>
+<h3 id="humanarzneimittel-rechtsgrenzen">7.4 Kopieren, Löschen und Storno</h3>
 <p>Behandlungen mit Humanarzneimitteln lassen sich nicht pauschal kopieren.
 Erfassen Sie auch bei Standardbehandlungen mit solchen Mitteln die Positionen einzeln.
 So bleibt die Begründung an den jeweiligen Fall gebunden.
 Beim Löschen einer freigegebenen Position wird die zugehörige Dokumentation
 mitgelöscht. Abgerechnete oder gesperrte Positionen lassen sich nicht löschen.
 Ein Rechnungsstorno allein entfernt die Dokumentation nicht.</p>
-<p>Ein fehlender, null oder negativ berechneter Lagerbestand verhindert die Erfassung nicht.
-Die gesonderte Einstellung <strong>verfügbar</strong> der Abgabeeinheit gilt weiterhin.</p>
 <hr />
-<h2 id="benutzerverwaltung">Benutzerverwaltung</h2>
+<h2 id="benutzerverwaltung">8 Benutzerverwaltung</h2>
 <p><em>Erscheint in Kürze.</em></p>
 <hr />
-<h2 id="administration">Administration</h2>
+<h2 id="administration">9 Administration</h2>
 <p>Die Werkzeuge für Systemadministratoren liegen im Menü
 <em>Stammdaten → Verwaltung</em>: <em>Einstellungen (nur Sysadmin)</em>,
 <em>Migrationstool</em> und <em>Testtool</em>. Wer kein Sysadmin ist, kommt dort
 nicht hinein.</p>
-<h3 id="einstellungen">Einstellungen</h3>
+<h3 id="einstellungen">9.1 Einstellungen</h3>
 <p>Links stehen die Gruppen der Einstellungen (z.B. <em>Firma → Rechnung</em>,
 <em>System → Kasse</em>), rechts die Werte der gewählten Gruppe. Jeder Wert lässt
 sich einzeln ändern oder auf seinen Standard zurücksetzen.</p>
-<h3 id="module">Erweiterungsmodule ein- und ausblenden</h3>
+<h3 id="module">9.2 Erweiterungsmodule ein- und ausblenden</h3>
 <p>Vetsoft besteht aus einer <strong>Basis</strong>, die jede Praxis nutzt
 (Karteikarte, Labor von Hand, Termine, Wartezimmer, Rechnung, Kasse, Stammdaten), und
 aus <strong>Erweiterungsmodulen</strong> für Geräte, Dienstleister oder besondere
@@ -1133,7 +1217,7 @@ ausblenden. Je Modul gibt es drei Möglichkeiten:</p>
 ein Menüpunkt, den die Praxis braucht, hier das Modul auf „an“ stellen. Ausblenden löscht
 nichts: Vorhandene Daten bleiben erhalten und erscheinen wieder, sobald das Modul an ist.
 Die Änderung wirkt beim nächsten Neuladen der Seite.</p>
-<h3 id="migrationstool">Migrationstool</h3>
+<h3 id="migrationstool">9.3 Migrationstool</h3>
 <p>Nur für Systemadministratoren, mit vier Reitern:</p>
 <ul>
 <li><strong>Migrationen:</strong> Liste aller SQL-Migrationsdateien mit ihrem
@@ -1183,7 +1267,7 @@ weiterhin 7 Abgabeeinheiten:</p>
 weil sich die Wirkstärke unterscheidet.</p>
 <p><img alt="Migrationstool mit Migrationen, Konfig prüfen, Präparate bereinigen und Lager-/Verfügbarkeitsbereinigung" src="img/handbuch/09b_migrationstool.png" /></p>
 <p><em>Migrationstool mit vier Reitern, einschließlich Lager-/Verfügbarkeitsbereinigung</em></p>
-<h3 id="testtool">Testtool</h3>
+<h3 id="testtool">9.4 Testtool</h3>
 <p>Ebenfalls nur für Systemadministratoren, und zusätzlich hart auf die
 Test-/Demo-Datenbank beschränkt — auf der echten Praxisdatenbank
 verweigert sich das Werkzeug komplett. Links steht die Liste der
@@ -1195,8 +1279,8 @@ laufender Testlauf verhindert einen zweiten gleichzeitigen Start.</p>
 <p><em>Testtool nach einem Testlauf</em></p>
 <hr />
 <span id="rechnung"></span>
-<h2 id="abrechnung">Abrechnung</h2>
-<h3 id="historisches">Historisches</h3>
+<h2 id="abrechnung">10 Abrechnung</h2>
+<h3 id="historisches">10.1 Historisches</h3>
 <p>Die Software wurde bereits in den 90er-Jahren von Tierarzt Dr. Norbert
 Klumpp erstellt. Er unterschied damals zwischen Quittung,
 Einzelrechnung und Sammelrechnung — dies wurde in unterschiedlichen
@@ -1207,7 +1291,7 @@ vom interdisziplinären Opensource-Projektteam entsprechend angepasst.</p>
 Oberfläche Einzel- und Sammelrechnungen verwaltet werden. Quittungen
 auszustellen ist nicht mehr möglich; es werden fortlaufende
 Rechnungsnummern vergeben.</p>
-<h3 id="einfaches-bezahlen">Einfaches Bezahlen</h3>
+<h3 id="einfaches-bezahlen">10.2 Einfaches Bezahlen</h3>
 <p>Um eine Behandlung zu bezahlen, klickt man in der Karteikarte auf das
 Bezahlen-Badge der Behandlung (siehe <a href="#behandlungen">Behandlungen</a>)
 — das öffnet direkt eine neue Rechnung mit dieser Behandlung auf dem
@@ -1235,7 +1319,7 @@ Zahlung schon per Kassenabrechnung abgeschlossen, lehnt das Programm den
 Wechsel ab — dann bitte stornieren und mit der richtigen Zahlweise neu
 buchen. Für Korrekturen darüber hinaus steht die Storno-Funktion zur
 Verfügung.</p>
-<h3 id="storno">Storno</h3>
+<h3 id="storno">10.3 Storno</h3>
 <p>Eine Rechnung lässt sich über den Storno-Button auf dem Reiter
 <em>Angaben</em> stornieren. Solange noch keine Zahlung erfolgt ist, ist
 das eine <strong>einfache</strong> Stornierung ohne TSE-Beleg: Die Rechnung
@@ -1255,7 +1339,7 @@ eignet sich die <a href="#diagnose">Kopierfunktion</a>.</p>
 <a href="#tse">TSE-Stichtag</a> teilbezahlt wurden, bleibt der Storno wie
 früher auf genau eine vollständige Zahlung beschränkt; der Grund steht
 dann neben dem Button.</p>
-<h3 id="rest-ausbuchen">Rest ausbuchen</h3>
+<h3 id="rest-ausbuchen">10.4 Rest ausbuchen</h3>
 <p>Wird der offene Rest einer Rechnung nicht mehr bezahlt (uneinbringlich,
 Kulanz, Nachlass), lässt er sich über <em>Rest ausbuchen</em> auf dem Reiter
 <em>Angaben</em> erledigen. Pflicht ist ein kurzer Grund. Die bisherigen
@@ -1269,7 +1353,7 @@ Kunde wider Erwarten doch noch, wird neu abgerechnet. Bei
 Soll-Versteuerung schickt das Programm beim Ausbuchen einen
 Korrekturbeleg über die Umsatzsteuer des Rests an die TSE, bei
 Ist-Versteuerung nicht (siehe <a href="#tse">TSE</a>).</p>
-<h3 id="sammelzahlung">Sammelzahlung in der Karteikarte</h3>
+<h3 id="sammelzahlung">10.5 Sammelzahlung in der Karteikarte</h3>
 <p>Für eine direkte Barzahlung ohne eigene Rechnung gibt es in der
 Karteikarte den Button <em>Sammelzahlung</em>. Man wählt, ob alle unbezahlten
 Behandlungen des Besitzers, des aktuellen Patienten oder nur die
@@ -1279,7 +1363,7 @@ Fenster schon gezahlt wurde), lehnt das Programm die Zahlung ab und
 bittet ums Neuladen. Ab dem <a href="#tse">TSE-Stichtag</a> geht jede
 Sammelzahlung an die TSE; auch hier gibt es die Checkbox "Trotz
 TSE-Fehler buchen".</p>
-<h3 id="rechnungsart">Rechnungsart &amp; E-Rechnung</h3>
+<h3 id="rechnungsart">10.6 Rechnungsart &amp; E-Rechnung</h3>
 <p>Neben dem gewohnten Ausdrucken gibt es über den Button <em>Rechnungsart</em>
 (gleiche Zeile wie <em>Drucken</em> und <em>Stornieren</em>) noch zwei weitere
 Formen, in denen eine Rechnung erzeugt werden kann:</p>
@@ -1318,7 +1402,7 @@ hinterlegen (Besitzerkarte, Gruppe <em>Digitale Rechnungsstellung</em>) —
 jede neue Rechnung für diesen Besitzer verwendet dann automatisch das
 richtige Format. Beim Drucken kann man über den Button <em>Rechnungsart</em>
 trotzdem einmalig davon abweichen.</p>
-<h3 id="sammelrechnung">Sammelrechnung</h3>
+<h3 id="sammelrechnung">10.7 Sammelrechnung</h3>
 <p>Eine Sammelrechnung fasst mehrere Behandlungen auf einer Rechnung
 zusammen. Auf dem Reiter <em>Positionen</em> stehen sich zwei Listen
 gegenüber: rechts die noch offenen Behandlungen des Besitzers (per
@@ -1329,7 +1413,7 @@ wenn vom Besitzer nur ein Teil der offenen Behandlungen aktuell bezahlt
 werden soll.</p>
 <p><img alt="Rechnung: Reiter Abrechnung mit Zahlungshistorie" src="img/handbuch/10_rechnung.png" /></p>
 <p><em>Rechnung: Reiter Abrechnung mit Zahlungshistorie</em></p>
-<h3 id="zahlungseingaenge">Zahlungseingänge</h3>
+<h3 id="zahlungseingaenge">10.8 Zahlungseingänge</h3>
 <p>Eine eigene Übersicht über bereits gebuchte Zahlungen, unabhängig von
 der einzelnen Rechnung: Tab <em>Tagesliste</em> zeigt für einen wählbaren
 Zeitraum je Tag und Zahlweise die Anzahl und Summe der Zahlungen; ein
@@ -1340,7 +1424,7 @@ Einzel) direkt auf dieser Seite. Tab <em>Buchungszeitraum</em> erlaubt es,
 einen Zeitraum pauschal als gebucht bzw. nicht gebucht zu markieren.</p>
 <p><img alt="Zahlungseingänge: Tagesliste mit Detailansicht" src="img/handbuch/10b_zahlungseingaenge.png" /></p>
 <p><em>Zahlungseingänge: Tagesliste mit Detailansicht</em></p>
-<h3 id="kassenbewegung-kassenabrechnung">Kassenbewegung &amp; Kassenabrechnung</h3>
+<h3 id="kassenbewegung-kassenabrechnung">10.9 Kassenbewegung &amp; Kassenabrechnung</h3>
 <p><strong>Kassenbewegungen</strong> sind einzelne Ein-/Auszahlungen aus der
 Barkasse außerhalb einer normalen Rechnung (z.B. Portokasse, private
 Entnahme) — Liste links, Formular rechts (Datum, Art, Betrag,
@@ -1363,7 +1447,7 @@ holt dann der Systemadministrator nach (siehe
 <a href="#dsfinvk-export">DSFinV-K-Export</a>).</p>
 <p><img alt="Kassenabrechnung mit Soll/Ist-Vergleich" src="img/handbuch/10d_kasse.png" /></p>
 <p><em>Kassenabrechnung mit Soll/Ist-Vergleich</em></p>
-<h3 id="dsfinvk-export">DSFinV-K-Export</h3>
+<h3 id="dsfinvk-export">10.10 DSFinV-K-Export</h3>
 <p>Erzeugt für einen wählbaren Zeitraum den nach der "Digitalen
 Schnittstelle der Finanzverwaltung für Kassensysteme" (DSFinV-K)
 formatierten Export (ZIP/TAR) über alle in diesem Zeitraum
@@ -1394,7 +1478,7 @@ erzeugen. Eine ausführliche Erklärung samt Vorschlag für die
 Verfahrensdokumentation steht in <code>docs/tse-nachreichen.md</code>.</p>
 <p><img alt="DSFinV-K-Export mit Exportliste" src="img/handbuch/10e_dsfinvk.png" /></p>
 <p><em>DSFinV-K-Export mit Exportliste</em></p>
-<h3 id="datenaustausch">Datenaustausch</h3>
+<h3 id="datenaustausch">10.11 Datenaustausch</h3>
 <p>Der Datenaustausch mit Steuerberater/Buchhaltung geschieht über zwei
 grundsätzliche Wege: <strong>Zahlungseingänge</strong> (siehe oben) und
 <strong>Bilanzierung</strong> — Letztere gibt es in zwei unterschiedlichen
@@ -1413,7 +1497,7 @@ Zeitraum Zugänge (Einkauf, unter <em>…-Zugänge</em> erfasst) den Abgängen a
 Behandlungen gegenüber und errechnen den rechnerischen Restbestand —
 das ist die unter <a href="#stammdaten">Stammdaten</a> erwähnte
 "Bilanzierung des Apothekenbestands", keine Finanzbuchhaltungs-Funktion.</p>
-<h3 id="tse">TSE</h3>
+<h3 id="tse">10.12 TSE</h3>
 <p>Seit April 2021 besteht für Barzahlsysteme die Pflicht, eine TSE
 (Technische Sicherheitseinrichtung) zu besitzen — entweder über
 Hardware direkt am Rechner oder über eine Cloud-TSE. Vetsoft Office
@@ -1443,7 +1527,7 @@ bestätigt hat (Ausnahme: "Trotz TSE-Fehler buchen").</p>
   nicht verändert.</li>
 </ul>
 <hr />
-<h2 id="noch-offen-fur-die-nachste-uberarbeitungsrunde">Noch offen (für die nächste Überarbeitungsrunde)</h2>
+<h2 id="noch-offen-fur-die-nachste-uberarbeitungsrunde">11 Noch offen (für die nächste Überarbeitungsrunde)</h2>
 <p>Die frühere Funktionsreferenz <code>hilfe/help.html</code> wurde durch dieses
 Handbuch abgelöst: alle ca. 90 kontextsensitiven Hilfe-Links im Code
 (inkl. dem Navbar-Menüpunkt) zeigen jetzt hierher. Die Datei

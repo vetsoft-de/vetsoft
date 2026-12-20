@@ -73,6 +73,17 @@ von HI-Tier einlesen" gefüllt und dabei ergänzt/aktualisiert, nie geleert.
 
 Eindeutig über (`znr`, `enr`, `pid`, `gueltig_von`).
 
+Bei der Übernahme eines Arzneimittels in eine Behandlung vergleicht Vetsoft
+die am Behandlungsdatum gültige, gespeicherte Packungszuordnung mit der
+Tierart des Patienten. Ist die Zuordnung vorhanden, aber das Tierart-Flag fehlt oder ist
+die TAM-Zeile kein Tierarzneimittel-Katalogeintrag, erscheint ein Warnhinweis
+und die fallbezogene Dokumentation wird mit TAM-Schlüsseln, gelisteten
+Tierarten und einem Prüftext vorausgefüllt. Die behandelnde Person prüft und
+ergänzt die fachliche Entscheidung. Die TAM-Liste ist dabei nur ein Hinweis;
+Vetsoft trifft keine Zulassungs- oder Umwidmungsentscheidung. Ohne gespeicherte
+TAM-Zuordnung ist keine Tierartprüfung möglich und diese Funktion löst keine
+Umwidmungswarnung aus.
+
 Einheiten-Codes (`einheit`, `packungseinheit`): 10 mg, 11 g, 12 kg, 20 ml,
 21 l, 31 Stück, 32 Impfdosis.
 
@@ -133,6 +144,13 @@ Tabelle.
 | `hit_pin` | PIN dazu. Steht im Klartext in der Tabelle, wie alle Einstellungen. |
 | `hit_system` | `0` Testsystem (Vorgabe), `1` Produktion |
 | `hit_base_url` | Nicht von der Migration angelegt. Wer die Zeile anlegt, lenkt alle Aufrufe auf eine andere Adresse um (nur für Probeläufe gegen einen Nachbau). |
+
+**Allgemeiner TAM-Testzugang laut HI-Tier-Dokumentation (Stand: 19.12.2026):**
+BNR `09 000 000 0085`, PIN `Aaaa$900085` (Test-Tierarzt). In Vetsoft nur mit
+`hit_system = 0` / Testsystem verwenden. Ausschließlich synthetische Testdaten
+verwenden; keine echten Halter-, Tier- oder Praxisdaten an das Testsystem
+senden. Testzugänge und Testdaten können von HI-Tier geändert oder gelöscht
+werden. Quelle: [HI-Tier Anleitung TAM-Massenmeldungen im Testsystem](https://www1.hi-tier.de/Entwicklung/Konzept/Sonstiges/TAM002csv.htm).
 
 ## Einrichtung je Datenbank
 

@@ -33,14 +33,7 @@ function roentgen_row_to_item($named, $idValue)
     // Aus ImagePilot uebernommene Bilder (integrationen/roentgen/import.py): die Original-DICOM liegt auf dem
     // Server, das Memo nennt sie in einer Zeile "DICOM: <pfad>". Die Karteikarte bietet dafuer
     // einen weasis://-Link an (nur am Server selbst sinnvoll, dort ist Weasis installiert).
-    // Das Memo ist editierbar. Nur einen lokalen Dateipfad als einzelnes
-    // Argument an Weasis übergeben, keine Steuerzeichen oder Befehlszusätze.
-    $item['dicom_pfad'] = null;
-    if (preg_match('~^DICOM: (/[^\r\n]+\.dcm)[ \t]*\r?$~imu', (string)($named['memo'] ?? ''), $m)
-        && preg_match('~^/[\p{L}\p{M}\p{N} _.,()/+-]+$~uD', $m[1])
-        && !preg_match('~/(?:\.{1,2})?/|^/ ~', $m[1])) {
-        $item['dicom_pfad'] = $m[1];
-    }
+    $item['dicom_pfad'] = preg_match('~^DICOM: (/\S[^\n]*\.dcm)\s*$~mu', (string)($named['memo'] ?? ''), $m) ? $m[1] : null;
     return $item;
 }
 

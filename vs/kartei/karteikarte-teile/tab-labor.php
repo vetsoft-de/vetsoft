@@ -26,7 +26,7 @@
                                         <button v-if="perms.can_insert && module.labor_geraete" class="btn btn-sm btn-outline-primary" @click="newGeraetForm('reflovet')" title="Laborwerte vom Reflovet eingeben">
                                             <i class="bi bi-eyedropper"></i> Reflovet
                                         </button>
-                                        <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="newLaborus">
+                                        <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="newLaborus">
                                             <i class="bi bi-plus-circle"></i> Neuer Laborwert
                                         </button>
                                     </div>

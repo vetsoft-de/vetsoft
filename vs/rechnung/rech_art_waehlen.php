@@ -68,27 +68,29 @@ else
 
 $ziel_script = (aag == 1) ? "rech_ausdruck_aag.php" : "rech_ausdruck.php";
 
-$seitentitel = 'Rechnungsart wählen';
-$arten = ['Normal (PDF)', 'ZUGFeRD Comfort', 'XRechnung'];
-require '../vs_office_inc/praxis-kopf.inc.php';
-?>
-<main class="container py-3 praxis-dialog">
-    <div class="form-card">
-        <h1 class="h4"><?= $seitentitel ?></h1>
-        <p class="fw-semibold"><?= htmlspecialchars($besitzer_name) ?></p>
-        <p class="text-muted">Gespeicherter Standard: <?= $arten[$default_typ] ?? $arten[0] ?></p>
-        <div class="d-grid gap-2">
-            <?php foreach ($arten as $typ => $label): ?>
-                <?php if ($typ === 2 && $xrechnung_gesperrt !== ''): ?>
-                    <button class="btn btn-outline-secondary" disabled><?= $label ?> – <?= $xrechnung_gesperrt ?></button>
-                <?php else: ?>
-                    <a class="btn <?= $typ === (int)$default_typ ? 'btn-primary' : 'btn-outline-primary' ?>"
-                       href="<?= $ziel_script ?>?rechnung_id=<?= (int)$vso_rechnung_id ?>&amp;e_rechnung_typ=<?= $typ ?>"
-                       target="_blank" rel="noopener"><?= $label ?> <i class="bi bi-box-arrow-up-right ms-1"></i></a>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</main>
-</body>
-</html>
+function typ_link($ziel_script, $rechnung_id, $typ, $label, $gesperrt_grund = "")
+	{
+	if ($gesperrt_grund != "")
+		{
+		echo "<div class=\"col\"><span class=\"text-muted\">$label ($gesperrt_grund)</span></div>";
+		return;
+		}
+	echo "<div class=\"col\"><a class=\"btn btn-outline-primary\" href=\"$ziel_script?rechnung_id=$rechnung_id&e_rechnung_typ=$typ\" target=\"_blank\">$label</a></div>";
+	}
+
+$b = new bs_page_begin("Rechnungsart w&auml;hlen", "../vs_office_inc/", "../vs_office_inc/head_kartei.inc", "../vs_office_inc/body.inc");
+$b->write();
+
+$page = new bs_div("", "", "", "", "rech_art_waehlen");
+$page->add(new bs_text("<h5>Rechnungsart f&uuml;r $besitzer_name w&auml;hlen</h5>"));
+$page->add(new bs_text("Gespeicherter Standard: " . (["Normal (PDF)", "ZUGFeRD Comfort", "XRechnung"][$default_typ] ?? "Normal (PDF)")));
+$page->write();
+
+echo "<div class=\"row g-2\" style=\"padding:10px\">";
+typ_link($ziel_script, $vso_rechnung_id, "0", "Normal (PDF)");
+typ_link($ziel_script, $vso_rechnung_id, "1", "ZUGFeRD Comfort");
+typ_link($ziel_script, $vso_rechnung_id, "2", "XRechnung", $xrechnung_gesperrt);
+echo "</div>";
+
+$e = new bs_page_end("../vs_office_inc/", "../vs_office_inc/foot_kartei.inc");
+$e->write();

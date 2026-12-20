@@ -62,7 +62,7 @@
                                     </form>
                                 </div>
                                 <div v-else-if="selectedBehandlung">
-                                    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
                                         <div>
                                             <h5 class="mb-1">{{ displayDate(selectedBehandlung.datum) }} <span v-if="!selectedBehandlung.abgeschlossen" class="badge bg-warning text-dark">offen</span></h5>
                                             <div class="text-muted">{{ selectedBehandlung.diagnose || '(ohne Diagnose)' }} · TA: {{ selectedBehandlung.tierarzt || '–' }}</div>

@@ -219,11 +219,11 @@ $db->close();
         </div>
 
         <!-- ============ Dialog: Vorschlaege ============ -->
-        <div class="modal fade" id="vorschlagModal" aria-labelledby="vorschlagTitel" tabindex="-1">
+        <div class="modal fade" id="vorschlagModal" tabindex="-1">
             <div class="modal-dialog modal-xl modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="vorschlagTitel">Vorschläge für die Zuordnung</h5>
+                        <h5 class="modal-title">Vorschläge für die Zuordnung</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
                     </div>
                     <div class="modal-body">
@@ -234,34 +234,32 @@ $db->close();
                                 Angekreuzt sind nur die {{ vItems.filter(v => v.sicher).length }} eindeutigen Treffer; bitte auch diese kurz ansehen.
                             </p>
                             <p v-if="!vItems.length" class="text-muted">Alle Antibiotika sind bereits zugeordnet.</p>
-                            <div v-else class="table-responsive">
-                                <table class="table table-sm align-middle">
-                                    <thead>
-                                        <tr><th style="width: 2rem;"></th><th>Abgabeeinheit</th><th>Amtliche Packung</th><th class="text-nowrap">Meldemenge</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="v in vItems" :key="v.id" :class="{'table-light': !v.kandidaten.length}">
-                                            <td><input type="checkbox" class="form-check-input" v-model="v.an" :disabled="!v.kandidaten.length"></td>
-                                            <td>
-                                                {{ v.bezeichnung }}
-                                                <div class="small text-muted">{{ v.op_menge_tp }} × {{ v.tp_einheit || 'Einheit' }} je Packung</div>
-                                            </td>
-                                            <td>
-                                                <select v-if="v.kandidaten.length" class="form-select form-select-sm" v-model.number="v.wahl">
-                                                    <option v-for="(k, n) in v.kandidaten" :key="n" :value="n">{{ k.name }} · {{ kurzPackung(k) }}</option>
-                                                </select>
-                                                <div class="small text-muted" v-if="v.kandidaten.length">
-                                                    {{ v.kandidaten[v.wahl].hersteller }} · ZNR {{ v.kandidaten[v.wahl].znr }} · Packung {{ v.kandidaten[v.wahl].pid }}<span v-if="v.kandidaten[v.wahl].tierarten"> · {{ v.kandidaten[v.wahl].tierarten }}</span>
-                                                </div>
-                                                <div class="small" :class="v.kandidaten.length ? 'text-warning-emphasis' : 'text-muted'" v-for="h in hinweiseFuer(v)" :key="h"><i class="bi bi-exclamation-triangle"></i> {{ h }}</div>
-                                            </td>
-                                            <td class="text-nowrap small">
-                                                <span v-if="v.kandidaten.length">1 {{ v.tp_einheit || 'Einheit' }} = {{ zahl(v.kandidaten[v.wahl].menge_je_tp) }} {{ einheiten[v.kandidaten[v.wahl].einheit] }}</span>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            <table v-else class="table table-sm align-middle">
+                                <thead>
+                                    <tr><th style="width: 2rem;"></th><th>Abgabeeinheit</th><th>Amtliche Packung</th><th class="text-nowrap">Meldemenge</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="v in vItems" :key="v.id" :class="{'table-light': !v.kandidaten.length}">
+                                        <td><input type="checkbox" class="form-check-input" v-model="v.an" :disabled="!v.kandidaten.length"></td>
+                                        <td>
+                                            {{ v.bezeichnung }}
+                                            <div class="small text-muted">{{ v.op_menge_tp }} × {{ v.tp_einheit || 'Einheit' }} je Packung</div>
+                                        </td>
+                                        <td>
+                                            <select v-if="v.kandidaten.length" class="form-select form-select-sm" v-model.number="v.wahl">
+                                                <option v-for="(k, n) in v.kandidaten" :key="n" :value="n">{{ k.name }} · {{ kurzPackung(k) }}</option>
+                                            </select>
+                                            <div class="small text-muted" v-if="v.kandidaten.length">
+                                                {{ v.kandidaten[v.wahl].hersteller }} · ZNR {{ v.kandidaten[v.wahl].znr }} · Packung {{ v.kandidaten[v.wahl].pid }}<span v-if="v.kandidaten[v.wahl].tierarten"> · {{ v.kandidaten[v.wahl].tierarten }}</span>
+                                            </div>
+                                            <div class="small" :class="v.kandidaten.length ? 'text-warning-emphasis' : 'text-muted'" v-for="h in hinweiseFuer(v)" :key="h"><i class="bi bi-exclamation-triangle"></i> {{ h }}</div>
+                                        </td>
+                                        <td class="text-nowrap small">
+                                            <span v-if="v.kandidaten.length">1 {{ v.tp_einheit || 'Einheit' }} = {{ zahl(v.kandidaten[v.wahl].menge_je_tp) }} {{ einheiten[v.kandidaten[v.wahl].einheit] }}</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </template>
                     </div>
                     <div class="modal-footer">
@@ -275,11 +273,11 @@ $db->close();
         </div>
 
         <!-- ============ Dialog: Packung waehlen ============ -->
-        <div class="modal fade" id="zuordnungModal" aria-labelledby="zuordnungTitel" tabindex="-1">
+        <div class="modal fade" id="zuordnungModal" tabindex="-1">
             <div class="modal-dialog modal-xl modal-dialog-scrollable">
                 <div class="modal-content" v-if="zEdit">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="zuordnungTitel">Amtliche Packung für „{{ zEdit.med.bezeichnung }}“</h5>
+                        <h5 class="modal-title">Amtliche Packung für „{{ zEdit.med.bezeichnung }}“</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
                     </div>
                     <div class="modal-body">

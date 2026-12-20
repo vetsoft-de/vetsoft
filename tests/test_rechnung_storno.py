@@ -11,8 +11,8 @@ Storno deckt inzwischen ZWEI Faelle ab (siehe rechnung_storno_status()):
   mit TSE-Gegenbuchung. Ab vs_config.tse_stichtag auch mehrere
   Teilzahlungen (TSE Phase 3, Befund T6, siehe test_tse_phase3.py).
 
-Die Gegenbuchungstests nutzen bei eingerichteter TSE die Sandbox und sonst
-den Betrieb ohne Signatur. Sie verwenden
+Wie test_rechnung_bezahlung.py rufen die "gegenbuchung"-Tests tatsaechlich
+die Fiskaly-TSE-**Sandbox** auf (beabsichtigt, siehe dort) und nutzen
 rechnung_zahlung_cleanup (siehe conftest.py), damit die normalen
 scratch_*-Fixtures trotz Zahlung/Storno wieder sauber aufraeumen koennen.
 
@@ -135,7 +135,7 @@ def test_storno_einfach_ohne_zahlung_gibt_behandlung_frei(
 
 
 def test_storno_erzeugt_gegenbuchung_und_oeffnet_behandlung_wieder(
-        api, pruefe_tse_id, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup):
+        api, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup):
     rid, beh_id, patient_id, besitzer_id = _rechnung_mit_behandlung(
         api, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup)
 
@@ -169,7 +169,7 @@ def test_storno_erzeugt_gegenbuchung_und_oeffnet_behandlung_wieder(
     assert code == 200
     assert len(zahlungen) == 1
     assert zahlungen[0]["betrag"] == -offen
-    pruefe_tse_id(zahlungen[0]["transaction_id"])
+    assert zahlungen[0]["transaction_id"], "TSE-Gegenbuchung haette angelegt werden sollen"
 
     # Taucht im storno-Filter der Liste auf.
     code, liste = api.get("rechnung", f"rechnung-api.php?action=rechnung/list&filter=storno&besitzer_id={besitzer_id}")

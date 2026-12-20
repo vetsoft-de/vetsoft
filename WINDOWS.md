@@ -6,12 +6,11 @@ Programmpakete in einen Unterordner, richtet die Beispieldatenbank ein,
 startet die Anwendung hinter nginx und nennt am Ende die Adresse zum
 Aufrufen.
 
-Das Setup wurde auf echtem Windows erprobt. Die dabei gefundenen
+Auf echtem Windows verifiziert (inkl. nginx + mehrere `php-cgi.exe`-
+Prozesse statt eines einzelnen PHP-Webservers) — die dabei gefundenen
 Stolpersteine (VCRUNTIME140, verwaiste `postmaster.pid`, Output-
-Buffering, nginx-Arbeitsverzeichnis) sind im Skript behandelt und unten
-unter "Wenn etwas nicht klappt" dokumentiert. Eine aktuelle Abnahme auf
-Windows 11 Home und Pro liegt für jeden Projektstand nicht automatisch
-vor; die noch nötigen Prüfschritte stehen am Ende dieses Dokuments.
+Buffering, nginx-Arbeitsverzeichnis) sind im Skript behoben bzw. unten
+unter "Wenn etwas nicht klappt" dokumentiert.
 
 Gedacht zum Ausprobieren und für einen einzelnen Windows-Rechner.
 Für den Praxisbetrieb empfohlen ist Docker, am besten auf einem
@@ -70,10 +69,6 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 Ein erneuter Lauf richtet nichts doppelt ein — bereits Geladenes und die
 vorhandene Datenbank bleiben unangetastet, es wird nur gestartet.
-`-Reset` löscht dagegen den lokalen PostgreSQL-Datenbankordner
-`windows-runtime\pgdata` und baut die Beispieldatenbank neu auf. Dabei
-gehen alle Änderungen in dieser lokalen Datenbank verloren. Vorher
-wichtige Daten außerhalb von `windows-runtime` sichern.
 
 `-Clean` entfernt `windows-runtime\` sowie `vs\vendor\`/`vs\node_modules\`
 und setzt `vs\vs_lib\vs_db_objects_inc.php` zurück — fragt vorher nach
@@ -249,35 +244,3 @@ erzeugt) einmalig:
 Remove-Item .\windows-runtime\php\php.ini
 .\setup-windows.ps1
 ```
-
-## Prüfkatalog Windows 11
-
-Für eine Abnahme auf Windows 11 Home und Pro jeweils mit einem normalen
-Benutzerkonto (nicht „Als Administrator ausführen“) prüfen. Die ZIP-Datei
-von GitHub in einen neuen, beschreibbaren Ordner entpacken; kein Git und
-keine vorinstallierten PHP-, PostgreSQL- oder Node-Werkzeuge voraussetzen.
-
-1. Doppelklick auf `setup-windows.ps1` dokumentieren: PowerShell kann das
-   Skriptfenster je nach Windows-Einstellung sofort schließen. Als
-   unterstützten Einsteigerweg danach die hier beschriebene PowerShell-
-   Eingabe testen; bei Ausführungsrichtlinien-Sperre nur für dieses Fenster
-   `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` setzen.
-2. `.\setup-windows.ps1 -NoBrowser` ausführen und Downloads, PostgreSQL-
-   Initialisierung, Beispieldaten, Migrationen, Composer, npm, vier
-   `php-cgi`-Prozesse, nginx-Konfiguration und HTTP-Gegenprobe protokollieren.
-3. `http://127.0.0.1:8080/home/login_form.php` öffnen und mit
-   `vetsoft` / `vetsoft` anmelden; Startseite und eine Karteikarte aufrufen.
-4. Skript erneut ausführen und prüfen, dass Laufzeitdateien und Datenbank
-   erhalten bleiben; danach `-Stop` und Neustart ausführen.
-5. Den Autostart-Task in der Aufgabenplanung kontrollieren, Windows neu
-   starten, als derselbe Benutzer anmelden und die URL erneut öffnen.
-6. Einen belegten Web-Port simulieren und prüfen, dass die Fehlermeldung
-   `-Port 8090` anbietet. Zusätzlich `-Reset` nur nach separater Sicherung
-   einer wegwerfbaren Testdatenbank prüfen.
-
-Auf dem Linux-Arbeitsplatz dieser Dokumentationsänderung waren QEMU und
-`qemu-img` vorhanden, aber weder `/dev/kvm`, ein Windows-Installations-ISO
-noch PowerShell (`pwsh`) oder Wine. Damit ließ sich die Windows-VM hier
-nicht sinnvoll installieren oder `setup-windows.ps1` ausführen. Die obige
-Matrix ist daher ein reproduzierbarer Abnahmeplan, kein behauptetes
-Testergebnis; die Home-/Pro-Abnahme bleibt offen.

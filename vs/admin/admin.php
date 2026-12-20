@@ -90,7 +90,7 @@ $db->close();
                         <div v-else class="form-card">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h5 class="mb-0">{{ selectedClass }}</h5>
-                                <button class="btn btn-sm btn-outline-primary" @click="showNewForm = !showNewForm">
+                                <button class="btn btn-sm btn-outline-success" @click="showNewForm = !showNewForm">
                                     <i class="bi bi-plus-circle"></i> Neue Variable
                                 </button>
                             </div>
@@ -117,7 +117,7 @@ $db->close();
                                     <div class="col-12"><input class="form-control form-control-sm" placeholder="Beschreibung" v-model="newVar.description"></div>
                                 </div>
                                 <div class="mt-2 d-flex gap-2">
-                                    <button class="btn btn-sm btn-primary" @click="createVar">Anlegen</button>
+                                    <button class="btn btn-sm btn-success" @click="createVar">Anlegen</button>
                                     <button class="btn btn-sm btn-secondary" @click="showNewForm = false">Abbrechen</button>
                                 </div>
                             </div>
@@ -241,7 +241,7 @@ $db->close();
                     }
                 },
                 async resetVar(v) {
-                    if (!await this.confirmText(`"${v.var_title}" auf den Standardwert zurücksetzen?`, 'Zurücksetzen')) return;
+                    if (!confirm(`"${v.var_title}" auf den Standardwert zurücksetzen?`)) return;
                     this.busy = true;
                     try {
                         const res = await this.apiFetch(`./admin-api.php?action=config/reset/${v.id}`, { method: 'POST' });
@@ -280,7 +280,7 @@ $db->close();
                     }
                 },
                 async resetDemo() {
-                    if (!await this.confirmText('Beispieldaten wirklich zurücksetzen? Alle Änderungen in der Lernversion gehen verloren.', 'Zurücksetzen')) return;
+                    if (!confirm('Beispieldaten wirklich zurücksetzen? Alle Änderungen in der Lernversion gehen verloren.')) return;
                     this.busy = true;
                     try {
                         const res = await this.apiFetch('./admin-api.php?action=demo/reset', { method: 'POST' });
@@ -294,7 +294,7 @@ $db->close();
                     }
                 },
                 async activateDemo() {
-                    if (!await this.confirmText('Beispieldaten-Zugang jetzt aktivieren? Legt eine neue Demo-Datenbank an.', 'Aktivieren', false)) return;
+                    if (!confirm('Beispieldaten-Zugang jetzt aktivieren? Legt eine neue Demo-Datenbank an.')) return;
                     this.busy = true;
                     try {
                         const res = await this.apiFetch('./admin-api.php?action=demo/activate', { method: 'POST' });

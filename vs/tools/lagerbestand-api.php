@@ -78,58 +78,29 @@ function lagerbestand_ausbuchung_gruende()
         'Nichtverkauf',
         'verfallen',
         'beschädigt',
-        'entsorgt',
-        'zurückgerufen',
         'historische Altlast',
     ];
 }
 
-function lagerbestand_gueltiges_datum($wert): bool
+function lagerbestand_ensure_ausbuchung_table($db)
 {
-    if (!is_string($wert) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $wert)) return false;
-    [$jahr, $monat, $tag] = array_map('intval', explode('-', $wert));
-    return checkdate($monat, $tag, $jahr);
-}
-
-// Medikamentenabgaben sind artikelbezogen. Die Liste zeigt bekannte
-// Verfalldaten zur Prüfung und berechnet keinen Chargen-Restbestand.
-function medikamente_verfall_liste($db): array
-{
-    $db->query_params(
-        "WITH lieferungen AS (
-            SELECT medikament_id, COALESCE(NULLIF(btrim(charge), ''), '') AS charge,
-                   verfalldatum, SUM(menge) AS menge
-            FROM vs_med_zugang
-            WHERE verfalldatum <= CURRENT_DATE + $1::int
-            GROUP BY medikament_id, COALESCE(NULLIF(btrim(charge), ''), ''), verfalldatum
-        ), ausbuchungen AS (
-            SELECT item_id, COALESCE(charge, '') AS charge, verfalldatum, SUM(menge) AS menge
-            FROM vs_lager_ausbuchung WHERE typ = 'medikament' AND verfalldatum IS NOT NULL
-            GROUP BY item_id, COALESCE(charge, ''), verfalldatum
-        )
-        SELECT l.medikament_id, m.bezeichnung, l.charge, to_char(l.verfalldatum, 'YYYY-MM-DD'),
-               l.verfalldatum - CURRENT_DATE
-        FROM lieferungen l
-        JOIN vs_medikament m ON m.medikament_id = l.medikament_id
-        LEFT JOIN ausbuchungen a ON a.item_id = l.medikament_id AND a.charge = l.charge AND a.verfalldatum = l.verfalldatum
-        WHERE l.menge > COALESCE(a.menge, 0)
-        ORDER BY l.verfalldatum, m.bezeichnung, l.charge",
-        [IMPFSTOFF_VERFALL_VORLAUF_TAGE]
+    $db->query(
+        "CREATE TABLE IF NOT EXISTS vs_lager_ausbuchung (" .
+        "lager_ausbuchung_id serial PRIMARY KEY, " .
+        "typ character varying(20) NOT NULL, " .
+        "item_id integer NOT NULL, " .
+        "datum date NOT NULL, " .
+        "menge numeric(12,3) NOT NULL, " .
+        "grund character varying(100) NOT NULL, " .
+        "memo character varying(500), " .
+        "u_kurz character varying(20), " .
+        "user_id integer, " .
+        "angelegt_am timestamp NOT NULL DEFAULT now()" .
+        ")"
     );
-    $liste = [];
-    while ($row = $db->fetch_row()) {
-        $liste[] = [
-            'typ' => 'medikament',
-            'item_id' => (int)$row[0],
-            'bezeichnung' => $row[1],
-            'charge' => $row[2],
-            'verfalldatum' => $row[3],
-            'abgelaufen' => (int)$row[4] < 0,
-            'rest_tage' => (int)$row[4],
-        ];
-    }
     $db->free_result();
-    return $liste;
+    $db->query("CREATE INDEX IF NOT EXISTS si_vs_lager_ausbuchung_typ_item ON vs_lager_ausbuchung (typ, item_id)");
+    $db->free_result();
 }
 
 // 1:1 aus tools/med_zugang.php::vk() - GOT-Preisstaffel fuer Vet-Arzneimittel
@@ -247,14 +218,14 @@ try {
         // durchgereicht wuerde das 'label' => null ergeben, worauf die
         // clientseitige Typeahead-Filterung (Aufruf von .toLowerCase())
         // mit einem Fatal Error abbricht. Auf leeren String abbilden.
-        $db->query("SELECT medikament_id, bezeichnung, verfuegbar FROM vs_medikament WHERE bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
+        $db->query("SELECT medikament_id, bezeichnung FROM vs_medikament WHERE verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
         $medikament = [];
-        while ($row = $db->fetch_row()) $medikament[] = ['value' => (int)$row[0], 'label' => $row[1], 'verfuegbar' => $row[2] === '1'];
+        while ($row = $db->fetch_row()) $medikament[] = ['value' => (int)$row[0], 'label' => $row[1] ?? ''];
         $db->free_result();
 
-        $db->query("SELECT impfung_id, bezeichnung, verfuegbar FROM vs_impfung WHERE bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
+        $db->query("SELECT impfung_id, bezeichnung FROM vs_impfung WHERE verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' ORDER BY bezeichnung");
         $impfung = [];
-        while ($row = $db->fetch_row()) $impfung[] = ['value' => (int)$row[0], 'label' => $row[1], 'verfuegbar' => $row[2] === '1'];
+        while ($row = $db->fetch_row()) $impfung[] = ['value' => (int)$row[0], 'label' => $row[1] ?? ''];
         $db->free_result();
 
         $db->query("SELECT name FROM vs_lieferant ORDER BY name");
@@ -266,17 +237,7 @@ try {
 
     // ========== VERFALL (Startseiten-Kachel) ==========
     } elseif ($module === 'verfall' && $method === 'GET') {
-        $liste = impfstoffe_verfall_liste($db);
-        if ($action === 'alle') {
-            foreach ($liste as &$eintrag) {
-                $eintrag['typ'] = 'impfung';
-                $eintrag['item_id'] = $eintrag['impfung_id'];
-            }
-            unset($eintrag);
-            $liste = array_merge($liste, medikamente_verfall_liste($db));
-            usort($liste, fn($a, $b) => [$a['verfalldatum'], $a['bezeichnung']] <=> [$b['verfalldatum'], $b['bezeichnung']]);
-        }
-        echo json_encode($liste, JSON_UNESCAPED_UNICODE);
+        echo json_encode(impfstoffe_verfall_liste($db), JSON_UNESCAPED_UNICODE);
 
     // ========== BILANZ ==========
     } elseif ($module === 'bilanz' && $method === 'GET') {
@@ -289,19 +250,18 @@ try {
         if (!$itemId || !$beginn || !$ende) api_fail(400, 'item_id/beginn/ende sind erforderlich');
 
         $bewegungen = [];
-        $vor = lagerbestand_berechne($db, $typ, (int)$itemId, date('Y-m-d', strtotime($beginn . ' -1 day')), 6);
+        $vor = lagerbestand_berechne($db, $typ, (int)$itemId, date('Y-m-d', strtotime($beginn . ' -1 day')));
         $bestandVorZeitraum = $vor ? $vor['bestand'] : 0.0;
 
         // Zugaenge (manuell erfasste Lieferungen)
         $db->query_params(
-            "SELECT datum, menge, lieferant, {$t['zugangId']} FROM {$t['zugangTable']} WHERE {$t['zugangFk']} = $1 AND datum >= $2 AND datum <= $3",
+            "SELECT datum, menge, lieferant FROM {$t['zugangTable']} WHERE {$t['zugangFk']} = $1 AND datum >= $2 AND datum <= $3",
             [$itemId, $beginn, $ende]
         );
         while ($row = $db->fetch_row()) {
             $bewegungen[] = [
                 'datum' => $row[0], 'menge' => (float)$row[1],
                 'bemerkung' => 'Zugang' . (($row[2] ?? '') !== '' ? " ({$row[2]})" : ''),
-                'zugang_id' => (int)$row[3],
             ];
         }
         $db->free_result();
@@ -362,72 +322,49 @@ try {
         }
         $db->free_result();
 
-        // Ausbuchungen, Gegenbuchungen und Bestandskorrekturen bleiben im Journal getrennt.
-        $korrigierteZugaenge = [];
+        // Manuelle Ausbuchungen als eigene negative Bestandsbewegungen.
         $db->query("SELECT to_regclass('vs_lager_ausbuchung') IS NOT NULL");
         $ausbuchungRow = $db->fetch_row();
         $ausbuchungTableVorhanden = $ausbuchungRow && ($ausbuchungRow[0] === true || $ausbuchungRow[0] === 't');
         $db->free_result();
         if ($ausbuchungTableVorhanden) {
-            // Ältere Datenbanken können die Bilanz auch vor der neuen Migration weiterhin lesen.
             $db->query_params(
-                "SELECT a.datum, a.menge, a.grund, a.memo, a.lager_ausbuchung_id,
-                        COALESCE(to_jsonb(a)->>'korrektur_zugang_id', to_jsonb(ursprung)->>'korrektur_zugang_id'), a.gegenbuchung_fuer
-                 FROM vs_lager_ausbuchung a
-                 LEFT JOIN vs_lager_ausbuchung ursprung ON ursprung.lager_ausbuchung_id = a.gegenbuchung_fuer
-                 WHERE a.typ = $1 AND a.item_id = $2 AND a.datum >= $3 AND a.datum <= $4
-                 ORDER BY a.datum, a.lager_ausbuchung_id",
+                "SELECT datum, menge, grund, memo, lager_ausbuchung_id " .
+                "FROM vs_lager_ausbuchung " .
+                "WHERE typ = $1 AND item_id = $2 AND datum >= $3 AND datum <= $4 " .
+                "ORDER BY datum, lager_ausbuchung_id",
                 [$typ, $itemId, $beginn, $ende]
             );
             while ($row = $db->fetch_row()) {
-                [$datum, $menge, $grund, $memo, $ausbuchungId, $zugangId, $gegenbuchungFuer] = $row;
-                $istBestandskorrektur = $zugangId !== null;
-                if ($istBestandskorrektur && $gegenbuchungFuer === null) {
-                    $korrigierteZugaenge[(int)$zugangId] = true;
-                }
-                $bemerkung = $istBestandskorrektur || $gegenbuchungFuer !== null ? $grund : "Ausbuchung – {$grund}";
+                [$datum, $menge, $grund, $memo, $ausbuchungId] = $row;
+                $bemerkung = "Ausbuchung – {$grund}";
                 if (trim((string)$memo) !== '') $bemerkung .= " – " . trim((string)$memo);
                 $bewegungen[] = [
                     'datum' => $datum,
                     'menge' => -(float)$menge,
                     'bemerkung' => $bemerkung,
                     'ausbuchung_id' => (int)$ausbuchungId,
-                    'bestandskorrektur' => $istBestandskorrektur,
-                    'zugang_id' => $istBestandskorrektur && $gegenbuchungFuer === null ? (int)$zugangId : null,
                 ];
             }
             $db->free_result();
         }
 
-        // Bei gleichem Datum die Korrektur direkt vor dem zugehörigen Zugang ausweisen.
-        $sortierschluessel = static function (array $bewegung) use ($korrigierteZugaenge): array {
-            $zugang = $bewegung['zugang_id'] ?? 0;
-            $paar = isset($korrigierteZugaenge[$zugang]);
-            return [strtotime($bewegung['datum']), $paar, $paar ? $zugang : 0, !isset($bewegung['ausbuchung_id']) && $paar];
-        };
-        usort($bewegungen, fn($a, $b) => $sortierschluessel($a) <=> $sortierschluessel($b));
+        usort($bewegungen, fn($a, $b) => $a['datum'] <=> $b['datum']);
         $bestand = (float)$bestandVorZeitraum;
-        $zugangSumme = $abgangSumme = $korrekturSumme = 0.0;
         foreach ($bewegungen as &$m) {
-            $menge = $m['menge'];
-            $bestand += $menge;
+            $bestand += $m['menge'];
             $m['bestand'] = round($bestand, 2);
-            if (!empty($m['bestandskorrektur'])) {
-                $korrekturSumme += $menge;
-                $m['menge'] = round($menge, 6);
-            } else {
-                $m['menge'] = round($menge, 2);
-                $zugangSumme += max(0, $m['menge']);
-                $abgangSumme += max(0, -$m['menge']);
-            }
+            $m['menge'] = round($m['menge'], 2);
         }
         unset($m);
+
+        $zugangSumme = array_sum(array_map(fn($m) => $m['menge'] > 0 ? $m['menge'] : 0, $bewegungen));
+        $abgangSumme = array_sum(array_map(fn($m) => $m['menge'] < 0 ? -$m['menge'] : 0, $bewegungen));
 
         echo json_encode([
             'bewegungen' => $bewegungen,
             'zugang_summe' => round($zugangSumme, 2),
             'abgang_summe' => round($abgangSumme, 2),
-            'bestandskorrektur_summe' => round($korrekturSumme, 6),
             'bestand' => round($bestand, 2),
             'bestand_vor_zeitraum' => round($bestandVorZeitraum, 2),
         ], JSON_UNESCAPED_UNICODE);
@@ -439,13 +376,11 @@ try {
             $itemId = $_GET['item_id'] ?? null;
             if (!lagerbestand_typ_map($typ)) api_fail(400, 'Unbekannter Typ');
             if (!$itemId) api_fail(400, 'item_id ist erforderlich');
+            lagerbestand_ensure_ausbuchung_table($db);
             $db->query_params(
-                "SELECT a.lager_ausbuchung_id, a.datum, a.menge, a.grund, a.memo, a.u_kurz, a.angelegt_am,
-                        a.charge, a.verfalldatum, a.gegenbuchung_fuer, g.lager_ausbuchung_id AS gegenbuchung_id
-                 FROM vs_lager_ausbuchung a
-                 LEFT JOIN vs_lager_ausbuchung g ON g.gegenbuchung_fuer = a.lager_ausbuchung_id
-                 WHERE a.typ = $1 AND a.item_id = $2
-                 ORDER BY a.datum DESC, a.lager_ausbuchung_id DESC",
+                "SELECT lager_ausbuchung_id, datum, menge, grund, memo, u_kurz, angelegt_am " .
+                "FROM vs_lager_ausbuchung WHERE typ = $1 AND item_id = $2 " .
+                "ORDER BY datum DESC, lager_ausbuchung_id DESC",
                 [$typ, (int)$itemId]
             );
             $result = [];
@@ -458,10 +393,6 @@ try {
                     'memo' => $row['memo'] ?? '',
                     'user_kurz' => $row['u_kurz'] ?? '',
                     'angelegt_am' => $row['angelegt_am'],
-                    'charge' => $row['charge'],
-                    'verfalldatum' => $row['verfalldatum'],
-                    'gegenbuchung_fuer' => $row['gegenbuchung_fuer'] !== null ? (int)$row['gegenbuchung_fuer'] : null,
-                    'gegenbuchung_id' => $row['gegenbuchung_id'] !== null ? (int)$row['gegenbuchung_id'] : null,
                 ];
             }
             $db->free_result();
@@ -472,8 +403,7 @@ try {
             $typ = $data['typ'] ?? '';
             $itemId = (int)($data['item_id'] ?? 0);
             $datum = $data['datum'] ?? '';
-            $datum = $datum === '' ? date('Y-m-d') : $datum;
-            $menge = is_numeric($data['menge'] ?? null) ? (float)$data['menge'] : 0;
+            $menge = (float)($data['menge'] ?? 0);
             $grund = trim((string)($data['grund'] ?? ''));
             $grundAliases = [
                 'nichtverkauf' => 'Nichtverkauf',
@@ -486,64 +416,39 @@ try {
             ];
             $grund = $grundAliases[$grund] ?? $grund;
             $memo = trim((string)($data['memo'] ?? ''));
-            $charge = $data['charge'] ?? '';
-            $verfalldatum = $data['verfalldatum'] ?? '';
-            $t = is_string($typ) ? lagerbestand_typ_map($typ) : null;
+            $t = lagerbestand_typ_map($typ);
             if (!$t) api_fail(400, 'Unbekannter Typ');
-            if ($itemId <= 0) api_fail(422, 'Bitte einen Lagerartikel wählen.');
-            if (!lagerbestand_gueltiges_datum($datum)) api_fail(422, 'Ungültiges Buchungsdatum');
-            if ($datum > date('Y-m-d')) api_fail(422, 'Ausbuchungen in der Zukunft sind nicht möglich.');
-            if ($verfalldatum !== '' && !lagerbestand_gueltiges_datum($verfalldatum)) {
-                api_fail(422, 'Ungültiges Verfalldatum');
-            }
-            if (!is_string($charge) || mb_strlen($charge) > 100 || mb_strlen($memo) > 500) {
-                api_fail(422, 'Charge oder Memo ist zu lang oder ungültig.');
-            }
-            $charge = trim($charge);
-            if (!is_finite($menge) || $menge < 0.001 || $menge > 999999999.999
-                    || abs($menge - round($menge, 3)) > 0.0000001) {
-                api_fail(422, 'Bitte eine positive Ausbuchungsmenge mit höchstens drei Nachkommastellen eingeben.');
-            }
+            if ($itemId <= 0 || $datum === '') api_fail(422, 'item_id/datum sind erforderlich');
+            if (!is_finite($menge) || $menge <= 0) api_fail(422, 'Die Ausbuchungsmenge muss größer als 0 sein');
             if (!in_array($grund, lagerbestand_ausbuchung_gruende(), true)) {
                 api_fail(422, 'Ungültiger Ausbuchungsgrund');
             }
 
-            $db->query("BEGIN");
+            lagerbestand_ensure_ausbuchung_table($db);
             $db->query_params(
-                "SELECT 1 FROM {$t['katalogTable']} WHERE {$t['katalogId']} = $1 FOR UPDATE",
+                "SELECT 1 FROM {$t['katalogTable']} WHERE {$t['katalogId']} = $1",
                 [$itemId]
             );
             if (!$db->fetch_row()) {
                 $db->free_result();
-                $db->query("ROLLBACK");
                 api_fail(404, 'Ausgewählter Lagerartikel wurde nicht gefunden');
             }
             $db->free_result();
 
-            $bestandVorher = lagerbestand_berechne($db, $typ, $itemId, null, 6);
+            $bestandVorher = lagerbestand_berechne($db, $typ, $itemId);
             $bestandVorherWert = $bestandVorher ? (float)$bestandVorher['bestand'] : 0.0;
+            if ($bestandVorherWert <= 0.000001) api_fail(422, 'Der Bestand ist bereits 0');
             if ($menge > $bestandVorherWert + 0.000001) {
-                $db->query("ROLLBACK");
-                if ($bestandVorherWert <= 0) {
-                    $bestandAnzeige = rtrim(rtrim(number_format($bestandVorherWert, 6, ',', '.'), '0'), ',');
-                    api_fail(422, "Der berechnete Bestand beträgt $bestandAnzeige. Ausbuchen ist nur bei positivem Bestand möglich.");
-                }
                 api_fail(422, 'Die Ausbuchungsmenge darf den Bestand nicht überschreiten');
             }
 
-            $amBuchungstag = lagerbestand_berechne($db, $typ, $itemId, $datum, 6);
-            if ($menge > $amBuchungstag['bestand'] + 0.000001) {
-                $db->query("ROLLBACK");
-                api_fail(422, 'Am Buchungstag reicht der Bestand für diese Menge nicht aus.');
-            }
-
+            $db->query("BEGIN");
             $db->query_params(
                 "INSERT INTO vs_lager_ausbuchung " .
-                "(typ, item_id, datum, menge, grund, memo, u_kurz, user_id, charge, verfalldatum) " .
-                "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) " .
+                "(typ, item_id, datum, menge, grund, memo, u_kurz, user_id) " .
+                "VALUES ($1,$2,$3,$4,$5,$6,$7,$8) " .
                 "RETURNING lager_ausbuchung_id",
-                [$typ, $itemId, $datum, $menge, $grund, $memo, $perm['kurz'], $perm['user_id'],
-                    $charge !== '' ? $charge : null, $verfalldatum !== '' ? $verfalldatum : null]
+                [$typ, $itemId, $datum, $menge, $grund, $memo, $perm['kurz'], $perm['user_id']]
             );
             $row = $db->fetch_row();
             $db->free_result();
@@ -553,9 +458,18 @@ try {
             }
             $ausbuchungId = (int)$row[0];
 
-            $bestandNachher = lagerbestand_berechne($db, $typ, $itemId, null, 6);
+            $bestandNachher = lagerbestand_berechne($db, $typ, $itemId);
             $bestandNachherWert = $bestandNachher ? (float)$bestandNachher['bestand'] : 0.0;
             $vollstaendigAusgebucht = $bestandNachherWert <= 0.000001;
+            $verfuegbarkeitAufNein = false;
+            if ($typ === 'medikament' && $vollstaendigAusgebucht) {
+                $db->query_params(
+                    "UPDATE vs_medikament SET verfuegbar = '0' WHERE medikament_id = $1",
+                    [$itemId]
+                );
+                $db->free_result();
+                $verfuegbarkeitAufNein = true;
+            }
             $db->query("COMMIT");
 
             http_response_code(201);
@@ -569,28 +483,14 @@ try {
                 'bestand_vorher' => round($bestandVorherWert, 3),
                 'bestand_nachher' => round(max(0.0, $bestandNachherWert), 3),
                 'vollstaendig_ausgebucht' => $vollstaendigAusgebucht,
-                'verfuegbarkeit_nein' => false,
+                'verfuegbarkeit_nein' => $verfuegbarkeitAufNein,
             ], JSON_UNESCAPED_UNICODE);
-        } elseif ($method === 'POST' && $action === 'rueckgaengig' && $id) {
-            if (!$perm['can_delete']) api_fail(403, 'Keine Berechtigung für Gegenbuchungen');
-            // Der eindeutige Bezug schützt auch bei gleichzeitigem Rückgängig vor doppelter Gutschrift.
-            $db->query_params(
-                "INSERT INTO vs_lager_ausbuchung
-                    (typ, item_id, datum, menge, grund, u_kurz, user_id, charge, verfalldatum, gegenbuchung_fuer)
-                 SELECT typ, item_id, GREATEST(CURRENT_DATE, datum), -menge, 'Gegenbuchung zu #' || lager_ausbuchung_id,
-                        $2, $3, charge, verfalldatum, lager_ausbuchung_id
-                 FROM vs_lager_ausbuchung a
-                 WHERE lager_ausbuchung_id = $1 AND gegenbuchung_fuer IS NULL
-                   AND (menge > 0 OR to_jsonb(a)->>'korrektur_zugang_id' IS NOT NULL)
-                 ON CONFLICT (gegenbuchung_fuer) DO NOTHING
-                 RETURNING lager_ausbuchung_id",
-                [(int)$id, $perm['kurz'], $perm['user_id']]
-            );
-            $row = $db->fetch_row();
+        } elseif ($method === 'DELETE' && $action === 'delete' && $id) {
+            if (!$perm['can_delete']) api_fail(403, 'Keine Berechtigung zum Löschen');
+            lagerbestand_ensure_ausbuchung_table($db);
+            $db->query_params("DELETE FROM vs_lager_ausbuchung WHERE lager_ausbuchung_id = $1", [(int)$id]);
             $db->free_result();
-            if (!$row) api_fail(409, 'Die Ausbuchung wurde bereits korrigiert oder kann nicht rückgängig gemacht werden.');
-            http_response_code(201);
-            echo json_encode(['success' => true, 'id' => (int)$row[0]]);
+            echo json_encode(['success' => true, 'id' => (int)$id]);
         } else {
             api_fail(400, 'Ungültige Anfrage');
         }
@@ -604,17 +504,21 @@ try {
             if (!$t) api_fail(400, 'Unbekannter Typ');
             if (!$itemId) api_fail(400, 'item_id ist erforderlich');
 
+            $extraCols = $typ === 'impfung' ? ', charge, verfalldatum, preis' : ($typ === 'medikament' ? ', preis' : '');
             $db->query_params(
-                "SELECT {$t['zugangId']}, datum, menge, lieferant, memo, charge, to_char(verfalldatum, 'YYYY-MM-DD') AS verfalldatum, preis FROM {$t['zugangTable']} " .
+                "SELECT {$t['zugangId']}, datum, menge, lieferant, memo$extraCols FROM {$t['zugangTable']} " .
                 "WHERE {$t['zugangFk']} = $1 ORDER BY datum DESC, {$t['zugangId']} DESC",
                 [$itemId]
             );
             $result = [];
             while ($row = $db->fetch_array()) {
                 $item = ['id' => (int)$row[$t['zugangId']], 'datum' => $row['datum'], 'menge' => (float)$row['menge'], 'lieferant' => $row['lieferant'] ?? '', 'memo' => $row['memo'] ?? ''];
-                $item['charge'] = $row['charge'] ?? '';
-                $item['verfalldatum'] = $row['verfalldatum'] ?? '';
-                $item['preis'] = (float)($row['preis'] ?? 0);
+                if ($typ === 'medikament') $item['preis'] = (float)($row['preis'] ?? 0);
+                if ($typ === 'impfung') {
+                    $item['charge'] = $row['charge'] ?? '';
+                    $item['verfalldatum'] = $row['verfalldatum'] ?? '';
+                    $item['preis'] = (float)($row['preis'] ?? 0);
+                }
                 $result[] = $item;
             }
             $db->free_result();
@@ -637,74 +541,26 @@ try {
             $memo = $data['memo'] ?? '';
             $preis = (float)($data['preis'] ?? 0);
 
-            $charge = $data['charge'] ?? '';
-            $verfalldatum = $data['verfalldatum'] ?? '';
-            if ($typ === 'medikament' && $verfalldatum !== '' && !lagerbestand_gueltiges_datum($verfalldatum)) {
-                api_fail(422, 'Ungültiges Verfalldatum');
-            }
-            if (!is_string($charge) || mb_strlen($charge) > ($typ === 'medikament' ? 100 : 20)) {
-                api_fail(422, 'Ungültige Charge');
-            }
-            $charge = trim($charge);
-            $verfalldatum = $verfalldatum !== '' ? $verfalldatum : null;
             $db->query("BEGIN");
-            // Derselbe Artikel-Lock wie bei Ausbuchung und Behandlungsabgabe.
-            $db->query_params(
-                "SELECT 1 FROM {$t['katalogTable']} WHERE {$t['katalogId']} = $1 FOR UPDATE",
-                [$itemId]
-            );
-            $artikel = $db->fetch_row();
-            $db->free_result();
-            if (!$artikel) {
-                $db->query("ROLLBACK");
-                api_fail(404, 'Ausgewählter Lagerartikel wurde nicht gefunden');
+            if ($typ === 'medikament') {
+                $db->query_params(
+                    "INSERT INTO {$t['zugangTable']} ({$t['zugangFk']}, datum, menge, lieferant, memo, preis, user_id) " .
+                    "VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING {$t['zugangId']}",
+                    [$itemId, $datum, $menge, $lieferant, $memo, $preis, $perm['user_id']]
+                );
+            } elseif ($typ === 'impfung') {
+                $charge = $data['charge'] ?? '';
+                $verfalldatum = $data['verfalldatum'] ?: null;
+                $db->query_params(
+                    "INSERT INTO {$t['zugangTable']} ({$t['zugangFk']}, datum, menge, lieferant, memo, charge, verfalldatum, preis, user_id) " .
+                    "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING {$t['zugangId']}",
+                    [$itemId, $datum, $menge, $lieferant, $memo, $charge, $verfalldatum, $preis, $perm['user_id']]
+                );
             }
-            $korrekturMenge = 0.0;
-            if (($data['minusbestand_nullsetzen'] ?? false) === true) {
-                $vorLieferung = lagerbestand_berechne($db, $typ, $itemId, $datum, 6);
-                $korrekturMenge = max(0.0, -$vorLieferung['bestand']);
-                if ($korrekturMenge > 0) {
-                    $db->query("SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('vs_lager_ausbuchung')
-                                AND attname = 'korrektur_zugang_id' AND NOT attisdropped");
-                    $spalte = $db->fetch_row();
-                    $db->free_result();
-                    if (!$spalte) {
-                        $db->query("ROLLBACK");
-                        api_fail(409, 'Bitte zuerst die Migration 2026-12-20_lager_minusbestand_korrektur.sql anwenden.');
-                    }
-                }
-            }
-
-            $db->query_params(
-                "INSERT INTO {$t['zugangTable']} ({$t['zugangFk']}, datum, menge, lieferant, memo, charge, verfalldatum, preis, user_id)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING {$t['zugangId']}",
-                [$itemId, $datum, $menge, $lieferant, $memo, $charge, $verfalldatum, $preis, $perm['user_id']]
-            );
             $row = $db->fetch_row();
             $db->free_result();
-            if (!$row) {
-                $db->query("ROLLBACK");
-                api_fail(500, 'Lieferung konnte nicht angelegt werden.');
-            }
+            if (!$row) api_fail(500, 'Anlegen fehlgeschlagen');
             $newId = (int)$row[0];
-            $korrekturId = null;
-            if ($korrekturMenge > 0) {
-                // In der bestehenden Bewegungstabelle entspricht ein negativer Abgang einem Zugang.
-                $db->query_params(
-                    "INSERT INTO vs_lager_ausbuchung
-                        (typ, item_id, datum, menge, grund, memo, u_kurz, user_id, korrektur_zugang_id)
-                     VALUES ($1,$2,$3,$4,'Bestandskorrektur auf 0',$5,$6,$7,$8)
-                     RETURNING lager_ausbuchung_id",
-                    [$typ, $itemId, $datum, -$korrekturMenge, "Vor Lieferung #$newId", $perm['kurz'], $perm['user_id'], $newId]
-                );
-                $korrektur = $db->fetch_row();
-                $db->free_result();
-                if (!$korrektur) {
-                    $db->query("ROLLBACK");
-                    api_fail(500, 'Die Bestandskorrektur konnte nicht gebucht werden. Die Lieferung wurde verworfen.');
-                }
-                $korrekturId = (int)$korrektur[0];
-            }
 
             // Optionale Preis-/Chargenpflege des Katalogeintrags - siehe
             // lagerbestand_apply_medikament_kaskade()/
@@ -715,22 +571,14 @@ try {
                     $kaskadeHinweis = 'Medikamentenpreis wurde angepasst';
                 }
             } elseif ($typ === 'impfung' && ($data['charge_aendern'] ?? '1') !== '0') {
-                if (lagerbestand_apply_impfung_kaskade($db, $itemId, $charge, $verfalldatum, $preis, $perm['kurz'])) {
+                if (lagerbestand_apply_impfung_kaskade($db, $itemId, $data['charge'] ?? '', $data['verfalldatum'] ?: null, $preis, $perm['kurz'])) {
                     $kaskadeHinweis = 'Charge/Verfalldatum/Einkaufspreis wurden aktualisiert';
                 }
             }
             $db->query("COMMIT");
-            if (!$db->result || pg_result_status($db->result, PGSQL_STATUS_STRING) !== 'COMMIT') {
-                api_fail(500, 'Die Lieferung konnte nicht gespeichert werden.');
-            }
-            $db->free_result();
 
             http_response_code(201);
-            echo json_encode([
-                'id' => $newId, 'success' => true, 'kaskade_hinweis' => $kaskadeHinweis,
-                'bestandskorrektur_id' => $korrekturId,
-                'bestandskorrektur_menge' => $korrekturMenge,
-            ]);
+            echo json_encode(['id' => $newId, 'success' => true, 'kaskade_hinweis' => $kaskadeHinweis]);
         } elseif ($method === 'PUT' && $action === 'update' && $id) {
             // 1:1 aus tools/med_zugang.php/impfung_zugang.php (a_post_edit):
             // bestehenden Zugang aendern statt loeschen+neu anlegen (erhaelt
@@ -753,22 +601,22 @@ try {
             $memo = $data['memo'] ?? '';
             $preis = (float)($data['preis'] ?? 0);
 
-            $charge = $data['charge'] ?? '';
-            $verfalldatum = $data['verfalldatum'] ?? '';
-            if ($typ === 'medikament' && $verfalldatum !== '' && !lagerbestand_gueltiges_datum($verfalldatum)) {
-                api_fail(422, 'Ungültiges Verfalldatum');
-            }
-            if (!is_string($charge) || mb_strlen($charge) > ($typ === 'medikament' ? 100 : 20)) {
-                api_fail(422, 'Ungültige Charge');
-            }
-            $charge = trim($charge);
-            $verfalldatum = $verfalldatum !== '' ? $verfalldatum : null;
             $db->query("BEGIN");
-            $db->query_params(
-                "UPDATE {$t['zugangTable']} SET {$t['zugangFk']}=$1, datum=$2, menge=$3, lieferant=$4, memo=$5,
-                        charge=$6, verfalldatum=$7, preis=$8 WHERE {$t['zugangId']}=$9",
-                [$itemId, $datum, $menge, $lieferant, $memo, $charge, $verfalldatum, $preis, $id]
-            );
+            if ($typ === 'medikament') {
+                $db->query_params(
+                    "UPDATE {$t['zugangTable']} SET {$t['zugangFk']}=$1, datum=$2, menge=$3, lieferant=$4, memo=$5, preis=$6 " .
+                    "WHERE {$t['zugangId']}=$7",
+                    [$itemId, $datum, $menge, $lieferant, $memo, $preis, $id]
+                );
+            } elseif ($typ === 'impfung') {
+                $charge = $data['charge'] ?? '';
+                $verfalldatum = $data['verfalldatum'] ?: null;
+                $db->query_params(
+                    "UPDATE {$t['zugangTable']} SET {$t['zugangFk']}=$1, datum=$2, menge=$3, lieferant=$4, memo=$5, charge=$6, verfalldatum=$7, preis=$8 " .
+                    "WHERE {$t['zugangId']}=$9",
+                    [$itemId, $datum, $menge, $lieferant, $memo, $charge, $verfalldatum, $preis, $id]
+                );
+            }
             if ($db->result === false) api_fail(422, 'Zugang konnte nicht geändert werden.');
             $db->free_result();
 
@@ -781,7 +629,7 @@ try {
                     $kaskadeHinweis = 'Medikamentenpreis wurde angepasst';
                 }
             } elseif ($typ === 'impfung' && ($data['charge_aendern'] ?? '1') !== '0') {
-                if (lagerbestand_apply_impfung_kaskade($db, $itemId, $charge, $verfalldatum, $preis, $perm['kurz'])) {
+                if (lagerbestand_apply_impfung_kaskade($db, $itemId, $data['charge'] ?? '', $data['verfalldatum'] ?: null, $preis, $perm['kurz'])) {
                     $kaskadeHinweis = 'Charge/Verfalldatum/Einkaufspreis wurden aktualisiert';
                 }
             }

@@ -3,7 +3,7 @@
                             <div v-else-if="activeTab === 'dokumente'">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <span></span>
-                                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="newBehdoc">
+                                    <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="newBehdoc">
                                         <i class="bi bi-plus-circle"></i> Neues Dokument
                                     </button>
                                 </div>

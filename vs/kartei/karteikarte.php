@@ -105,12 +105,7 @@ $db->close();
         </nav>
 
         <div class="container-fluid py-4">
-            <app-alert :message="message" @close="message = null">
-                <a v-for="(link, index) in message?.lagerLinks || []" :key="link"
-                   :href="link" target="_blank" rel="noopener" class="alert-link d-inline-block mx-2">
-                    Bestandskorrektur öffnen<span v-if="message.lagerLinks.length > 1"> ({{ index + 1 }})</span>
-                </a>
-            </app-alert>
+            <app-alert :message="message" @close="message = null"></app-alert>
 
             <app-loading v-if="loading" padding="py-5"></app-loading>
 
@@ -152,7 +147,7 @@ $db->close();
                             <option v-for="ta in tierartOptions" :key="ta" :value="ta">{{ ta }}</option>
                         </select>
                         <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-sm btn-primary" :disabled="saving">Anlegen</button>
+                            <button type="submit" class="btn btn-sm btn-success" :disabled="saving">Anlegen</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" @click="toggleNeuerPatient">Abbrechen</button>
                         </div>
                     </form>
@@ -194,10 +189,6 @@ $db->close();
                                 <i class="bi bi-plus-lg"></i>
                             </button>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-secondary mb-2"
-                                :disabled="loading || !patient" @click="openBericht">
-                            <i class="bi bi-file-earmark-text"></i> Bericht aus Historie erzeugen
-                        </button>
                         <div v-if="behandlungen.length === 0" class="empty-state">
                             <i class="bi bi-inbox"></i>
                             <p>Keine Behandlungen</p>
@@ -287,10 +278,6 @@ $db->close();
                                             @click="openSammelzahlung" title="Offene Behandlungen des Besitzers/Patienten direkt bezahlen (Kasse)">
                                         <i class="bi bi-cash-coin"></i> Sammelzahlung
                                     </button>
-                                    <button v-if="perms.can_insert" type="button" class="badge text-bg-success border-0"
-                                            @click="startHumanrezept" title="Heimtier-Rezept für diese Behandlung erstellen">
-                                        <i class="bi bi-prescription2"></i> Rezept erstellen
-                                    </button>
                                 </div>
                                 <span class="badge text-bg-secondary">Heute: {{ heuteAnzeige }}</span>
                             </div>
@@ -310,7 +297,6 @@ $db->close();
                         </div>
                     </div>
                 </div>
-<?php include __DIR__ . '/karteikarte-teile/bericht.php'; ?>
             </template>
         </div>
     </div>
@@ -322,7 +308,6 @@ $db->close();
     <!-- Tab-Methoden ausgelagert (vorher ueber 1000 Zeilen methods-Block in
          einer Datei) - je eine Mixin-Datei pro Tab, gleiches Prinzip wie
          app26Mixin. -->
-    <script src="karteikarte-berichte.js?v=<?php echo filemtime(__DIR__ . '/karteikarte-berichte.js'); ?>"></script>
     <script src="karteikarte-behandlungen.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-behandlungen.js') ?: time(); ?>"></script>
     <script src="karteikarte-dokumente.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-dokumente.js') ?: time(); ?>"></script>
     <script src="karteikarte-roentgen.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-roentgen.js') ?: time(); ?>"></script>
@@ -351,7 +336,7 @@ $db->close();
         createApp({
             mixins: [
                 app26Mixin,
-                KarteiBehandlungenMixin, KarteiBerichteMixin, KarteiDokumenteMixin, KarteiRoentgenMixin,
+                KarteiBehandlungenMixin, KarteiDokumenteMixin, KarteiRoentgenMixin,
                 KarteiLeistungenMixin, KarteiLaborMixin, KarteiZahlungMixin, KarteiPatientMixin,
             ],
             data() {
@@ -366,7 +351,6 @@ $db->close();
                     besitzerRechnungsstatus: null,
                     defaultPatientId: null,
                     patient: null,
-                    gewichtshistorie: [],
                     patients: [],
                     patientArrows: { prev: false, next: false },
                     lookups: {},
@@ -397,26 +381,12 @@ $db->close();
                     allSelectedIndex: 0,
                     allMeta: null,
                     allSearching: false,
-                    allSearchSeq: 0,
                     allError: '',
                     allConfirming: false,
                     allTimer: null,
                     allPreview: null,
                     allPreviewTimer: null,
                     allPreviewSeq: 0,
-                    humanUmwidmungForm: null,
-                    humanUmwidmungItem: null,
-                    humanrezeptForm: null,
-                    humanrezeptPositionId: null,
-                    humanrezeptOpen: false,
-                    humanrezeptQueue: [],
-                    humanrezeptSelectedMedIds: [],
-                    humanrezeptManualName: '',
-                    humanrezeptActiveItem: null,
-                    humanrezepte: [],
-                    humanrezeptVorlage: '',
-                    humanrezeptStornoLaeuft: false,
-                    umwidmungExpandedId: null,
                     laborusListe: [],
                     laborusForm: null,
                     scilvipForm: null,
@@ -468,22 +438,6 @@ $db->close();
                 };
             },
             computed: {
-                gewichtsverlauf() {
-                    const letzte = this.gewichtshistorie.at(-1);
-                    if (!letzte) return 'Stammwert ohne Messdatum';
-                    const datum = this.displayDate(letzte.datum);
-                    const vorherige = this.gewichtshistorie.at(-2);
-                    if (!vorherige) return 'Messung vom ' + datum;
-
-                    const differenz = letzte.gewicht - vorherige.gewicht;
-                    const format = (wert, stellen) => wert.toLocaleString('de-DE', {
-                        maximumFractionDigits: stellen,
-                        signDisplay: 'exceptZero',
-                    });
-                    return datum + ' · ' + format(differenz, 3) + ' kg (' +
-                        format(100 * differenz / vorherige.gewicht, 1) + ' %) seit ' +
-                        this.displayDate(vorherige.datum);
-                },
                 // Anhang-Anzahlen der gewaehlten Behandlung je Tab-Key - aus
                 // dem Sidebar-Eintrag (behandlung/list liefert *_anzahl),
                 // damit die Tab-Badges ohne Extra-Request erscheinen.
@@ -604,7 +558,7 @@ $db->close();
                 allPreviewKey() {
                     const item = this.allResults[this.allSelectedIndex];
                     if (!item || !this.allMeta) return '';
-                    return `${this.allMeta.typ}:${this.allMeta.tp}:${this.allMeta.menge}:${item.id}:${this.allFaktor}`;
+                    return `${item.id}:${this.allFaktor}`;
                 },
                 // Wie awauswahlchange() in behbez_dialog.js - Summe passend zur
                 // gewaehlten Auswahl (bes/pat/beh) im Sammelzahlungs-Dialog.
@@ -658,7 +612,6 @@ $db->close();
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Fehler beim Laden des Patienten');
                     this.patient = data.item;
-                    this.gewichtshistorie = data.gewichtshistorie || [];
                     this.impfungen = data.impfungen || [];
                     this.patientStats = data.stats || null;
                     if (!this.besitzerId) this.besitzerId = data.besitzer.id;
@@ -779,30 +732,12 @@ $db->close();
                     if (key === 'leistungen') this.loadBehpositionen();
                     if (key === 'labor') this.loadLaborus();
                 },
-                'selectedBehandlung.id'() {
-                    this.cancelHumanUmwidmung();
-                    this.umwidmungExpandedId = null;
-                    this.allText = '';
-                    this.humanrezeptForm = null;
-                    this.humanrezeptPositionId = null;
-                    this.humanrezeptActiveItem = null;
-                    this.humanrezeptQueue = [];
-                    this.humanrezeptSelectedMedIds = [];
-                    this.humanrezeptOpen = false;
-                },
                 allText() {
-                    const seq = ++this.allSearchSeq;
-                    this.allSearching = false;
-                    this.allError = '';
-                    this.allResults = [];
-                    this.allMeta = null;
-                    this.cancelHumanUmwidmung();
                     clearTimeout(this.allTimer);
-                    this.allTimer = setTimeout(() => this.doAllSearch(seq), 300);
+                    this.allTimer = setTimeout(() => this.doAllSearch(), 300);
                 },
                 allPreviewKey(key) {
                     clearTimeout(this.allPreviewTimer);
-                    if (this.allConfirming || this.humanUmwidmungForm) return;
                     if (!key) {
                         this.allPreview = null;
                         return;

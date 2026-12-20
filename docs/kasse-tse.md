@@ -239,12 +239,9 @@ Pflicht.
 - Nie eingereichte Abschlüsse werden nachgereicht, der falsch gebildete
   erste eingereichte Abschluss wird dabei ersetzt.
 
-**Frühere Kassen-Clients**
+**Offen**
 
 - Abschlüsse aus der Zeit einer früheren TSS (anderer Kassen-Client)
   werden beim Nachreichen übersprungen. Sie bräuchten bei Fiskaly einen
   eigenen DSFinV-K-Kasseneintrag für den alten Client. Ob der alte Client
-  dort noch existiert, lässt sich mit dem nur lesenden Werkzeug
-  [client_pruefen.php](tse-nachreichen.md#prüfung-eines-früheren-kassen-clients)
-  im zugehörigen Konto prüfen. Vor einer Korrektur werden Abschluss-ID
-  und Kassen-Client geprüft.
+  dort noch existiert, nur im Fiskaly-Konto der Praxis prüfbar.

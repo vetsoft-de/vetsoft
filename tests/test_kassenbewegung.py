@@ -8,8 +8,8 @@ koennten. Testdaten werden stattdessen ueber "AUTOTEST_" im beschreibung-Feld
 gekennzeichnet und ueber den Test-only-Endpunkt bewegung/test_cleanup (hart
 auf dieses Muster begrenzt) wieder entfernt.
 
-Mit konfigurierter Test-TSE wird die Fiskaly-Sandbox angesprochen.
-Ohne TSE werden die Buchungen ohne Transaktions-ID geprüft.
+Diese Tests rufen tatsaechlich die Fiskaly-TSE-**Sandbox** auf (wie die
+Rechnung-Tests) - beabsichtigt, kein Mock.
 """
 import pytest
 from conftest import BASE_URL
@@ -34,7 +34,7 @@ def _create(api, bewegungsart, betrag=10, beschreibung="AUTOTEST_Bewegung"):
     ("Geldtransit zu", 1),
     ("Geldtransit ab", -1),
 ])
-def test_vorzeichen_und_mapping_je_bewegungsart(api, pruefe_tse_id, bewegung_cleanup, bewegungsart, erwartetes_vorzeichen):
+def test_vorzeichen_und_mapping_je_bewegungsart(api, bewegung_cleanup, bewegungsart, erwartetes_vorzeichen):
     code, data = _create(api, bewegungsart)
     assert code == 201, data
 
@@ -42,7 +42,7 @@ def test_vorzeichen_und_mapping_je_bewegungsart(api, pruefe_tse_id, bewegung_cle
     assert code == 200
     assert item["betrag"] == 10 * erwartetes_vorzeichen
     assert item["bewegungsart"] == bewegungsart
-    pruefe_tse_id(item["transaction_id"])
+    assert item["transaction_id"], "TSE-Transaktion haette angelegt werden sollen"
 
 
 def test_ungueltige_bewegungsart_wird_abgelehnt(api, bewegung_cleanup):

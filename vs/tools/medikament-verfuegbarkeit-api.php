@@ -31,7 +31,7 @@ function medikament_verfuegbarkeit_betroffene($db)
         $ausbuchungSpalte = 'COALESCE(x.menge, 0)';
     }
 
-    $db->query_params(
+    $db->query(
         "SELECT m.medikament_id, m.bezeichnung, mt.bezeichnung AS praeparat, " .
         "(COALESCE(z.menge, 0) - COALESCE(a.menge, 0) - " . $ausbuchungSpalte . ") AS bestand " .
         "FROM vs_medikament m " .
@@ -44,14 +44,13 @@ function medikament_verfuegbarkeit_betroffene($db)
         "FROM vs_behposition p " .
         "JOIN vs_behandlung b ON b.behandlung_id = p.behandlung_id " .
         "JOIN vs_medikament m2 ON m2.medikament_id = p.faktor " .
-        "WHERE p.typ IN ($1,$2) GROUP BY p.faktor" .
+        "WHERE p.typ IN ('M','A') GROUP BY p.faktor" .
         ") a ON a.medikament_id = m.medikament_id " .
         $ausbuchungJoin .
         "WHERE m.verfuegbar = '1' " .
         "AND m.bezeichnung IS NOT NULL AND btrim(m.bezeichnung) <> '' " .
         "AND (COALESCE(z.menge, 0) - COALESCE(a.menge, 0) - " . $ausbuchungSpalte . ") > 0.000001 " .
-        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id",
-        ['M', 'A']
+        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id"
     );
     $rows = [];
     while ($row = $db->fetch_array()) {

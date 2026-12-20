@@ -255,7 +255,7 @@ $db->close();
                     }
                 },
                 async bulkRecorrect() {
-                    if (!await this.confirmText('Setzt alle Kassenabrechnungen in diesem Zeitraum ungültig und ersetzt sie - nicht rückgängig zu machen. Fortfahren?', 'Ersetzen')) return;
+                    if (!confirm('Setzt alle Kassenabrechnungen in diesem Zeitraum ungültig und ersetzt sie - nicht rückgängig zu machen. Fortfahren?')) return;
                     this.korrigiere = true;
                     this.korrekturErgebnis = null;
                     try {

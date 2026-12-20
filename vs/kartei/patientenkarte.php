@@ -57,7 +57,7 @@ $groups = patientenkarte_groups();
         }
 
         .field-group legend i {
-            color: var(--bs-primary);
+            color: #0d6efd;
             margin-right: 0.35rem;
         }
 
@@ -71,7 +71,7 @@ $groups = patientenkarte_groups();
         .stat-card .stat-value {
             font-size: 1.4rem;
             font-weight: 600;
-            color: var(--bs-primary);
+            color: #0d6efd;
         }
 
         .stat-card .stat-label {
@@ -114,7 +114,7 @@ $groups = patientenkarte_groups();
                         </div>
                     </div>
                     <div class="col-md-4 text-md-end">
-                        <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="startNew">
+                        <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="startNew">
                             <i class="bi bi-plus-circle"></i> Neu
                         </button>
                     </div>
@@ -202,8 +202,8 @@ $groups = patientenkarte_groups();
                             <div v-else class="d-flex align-items-center justify-content-center text-muted bg-light" style="width:96px;height:96px;border-radius:0.375rem;">
                                 <i class="bi bi-camera fs-3"></i>
                             </div>
-                            <div v-if="perms.can_edit" class="d-flex align-items-center gap-2 flex-wrap mw-100">
-                                <input type="file" class="form-control form-control-sm" accept="image/*" @change="onFotoChange" style="width:auto;max-width:100%">
+                            <div v-if="perms.can_edit" class="d-flex align-items-center gap-2">
+                                <input type="file" class="form-control form-control-sm" accept="image/*" @change="onFotoChange" style="width:auto">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!fotoFile" @click="uploadFoto">Foto hochladen</button>
                                 <button v-if="selected.has_foto" type="button" class="btn btn-sm btn-outline-danger" @click="deleteFoto">
                                     <i class="bi bi-trash2"></i>
@@ -237,7 +237,7 @@ $groups = patientenkarte_groups();
                             </div>
                         </div>
 
-                        <section v-if="selected.id" id="gewichtskurve" class="mb-4">
+                        <section v-if="selected.id" class="mb-4">
                             <h5><i class="bi bi-activity"></i> Gewichtshistorie</h5>
                             <p v-if="gewichtshistorie.length === 0" class="text-muted small">
                                 Noch keine Gewichte bei Behandlungen erfasst.
@@ -251,9 +251,9 @@ $groups = patientenkarte_groups();
                                         <text x="45" y="224" text-anchor="end" class="small">{{ gewichtChart.min.toFixed(1) }} kg</text>
                                         <polyline v-if="gewichtChart.points.length > 1"
                                                   :points="gewichtChart.points.map(p => `${p.x},${p.y}`).join(' ')"
-                                                  fill="none" stroke="var(--bs-primary)" stroke-width="3"></polyline>
+                                                  fill="none" stroke="#0d6efd" stroke-width="3"></polyline>
                                         <g v-for="(p, index) in gewichtChart.points" :key="index">
-                                            <circle :cx="p.x" :cy="p.y" r="5" fill="var(--bs-primary)">
+                                            <circle :cx="p.x" :cy="p.y" r="5" fill="#0d6efd">
                                                 <title>{{ p.datumText }}: {{ p.gewicht.toFixed(2) }} kg</title>
                                             </circle>
                                             <text v-if="index === 0 || index === gewichtChart.points.length - 1"
@@ -320,16 +320,14 @@ $groups = patientenkarte_groups();
 
                         <div v-if="selected.id && impfungen.length" class="mt-4">
                             <h5><i class="bi bi-eyedropper"></i> Impfungen</h5>
-                            <div class="table-responsive">
-                                <table class="table table-sm">
-                                    <thead><tr><th>Datum</th><th>Text</th><th>Charge</th><th>Nachimpfung</th></tr></thead>
-                                    <tbody>
-                                        <tr v-for="i in impfungen" :key="i.id">
-                                            <td>{{ i.datum }}</td><td>{{ i.text }}</td><td>{{ i.charge }}</td><td>{{ i.nachimpfung }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            <table class="table table-sm">
+                                <thead><tr><th>Datum</th><th>Text</th><th>Charge</th><th>Nachimpfung</th></tr></thead>
+                                <tbody>
+                                    <tr v-for="i in impfungen" :key="i.id">
+                                        <td>{{ i.datum }}</td><td>{{ i.text }}</td><td>{{ i.charge }}</td><td>{{ i.nachimpfung }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -664,11 +662,7 @@ $groups = patientenkarte_groups();
             async mounted() {
                 await this.loadLookups();
                 if (INITIAL_ID) {
-                    await this.loadItem(INITIAL_ID);
-                    if (window.location.hash === '#gewichtskurve') {
-                        await this.$nextTick();
-                        document.getElementById('gewichtskurve')?.scrollIntoView();
-                    }
+                    this.loadItem(INITIAL_ID);
                 } else if (NEW_FOR_BESITZER) {
                     this.loading = true;
                     try {

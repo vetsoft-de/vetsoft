@@ -4,13 +4,13 @@
 @import url("../node_modules/@fontsource-variable/newsreader/wght.css");
 
 :root {
-  --vs-ink: #17343b;
-  --vs-canvas-1: #f4f8f8;
-  --vs-canvas-2: #e8f1f1;
+  --vs-ink: #17241f;
+  --vs-canvas-1: #eef3f0;
+  --vs-canvas-2: #e3ede7;
   --vs-panel: #ffffff;
-  --vs-accent: #086b69;
-  --vs-accent-dark: #104749;
-  --vs-accent-soft: #dcf2ee;
+  --vs-accent: #0f6e5c;
+  --vs-accent-dark: #0b5346;
+  --vs-accent-soft: #dcf0ea;
   /* Zweite Akzentfarbe, nur fuer start.php's "Termine heute"-Karte -
      bewusst eine andere Farbfamilie (warmes Amber statt Teal), damit sie
      neben der Wartezimmer-Karte als eigenstaendiges "jetzt wichtig"-Signal

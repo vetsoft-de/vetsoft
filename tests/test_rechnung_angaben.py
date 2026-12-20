@@ -97,20 +97,3 @@ def test_update_rechnung_mit_veralteter_version_schlaegt_fehl(api, scratch_rechn
 
     code, data = api.put_json("rechnung", f"rechnung-api.php?action=rechnung/update/{rid}", payload)
     assert code == 409
-
-
-def test_rechnungszeitraum(api, scratch_besitzer, scratch_rechnung):
-    bid = scratch_besitzer()
-    rid = scratch_rechnung(bid, rechnungdatum="2026-01-03")
-    url = f"rechnung-api.php?action=rechnung/list&besitzer_id={bid}&seite=1"
-    for grenzen, erwartet in [
-        ("von=2026-01-03&bis=2026-01-03", [rid]),
-        ("von=2026-01-04", []),
-        ("bis=2026-01-02", []),
-    ]:
-        code, rows = api.get("rechnung", f"{url}&{grenzen}")
-        assert code == 200, rows
-        assert [r["id"] for r in rows] == erwartet
-    for grenzen in ["von=2026-02-30", "von=2026-01-04&bis=2026-01-03"]:
-        code, _ = api.get("rechnung", f"{url}&{grenzen}")
-        assert code == 400

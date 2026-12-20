@@ -14,6 +14,12 @@ import pytest
 SKRIPT = os.path.join(os.path.dirname(__file__), "..", "vs", "fisk_cli_v2", "dsfinvk_nachreichen.php")
 
 
+@pytest.fixture
+def kasse_cleanup(api):
+    yield
+    api.delete("tools", "kasse-api.php?action=kasse/test_cleanup")
+
+
 def _tagesabschluss(api, api_umsatz, datum, ist):
     code, data = api.post_json("tools", "kasse-api.php?action=kasse/create", {
         "datum": datum, "ist": ist, "bemerkung": f"AUTOTEST_Nachreichen_{datum}",
@@ -36,7 +42,7 @@ def _cli(*args):
 
 @pytest.mark.skipif(shutil.which("php") is None or not os.path.isdir("/var/www/html/vs"),
                     reason="nur im PHP-Container (Skript braucht dessen DB-Zugang)")
-def test_nachreichen_ersetzt_abschluesse_ab_datum(api, api_umsatz, dsfinvk_kasse):
+def test_nachreichen_ersetzt_abschluesse_ab_datum(api, api_umsatz, kasse_cleanup):
     eins = _tagesabschluss(api, api_umsatz, "2026-04-01", 10)
     zwei = _tagesabschluss(api, api_umsatz, "2026-04-02", 12)
 

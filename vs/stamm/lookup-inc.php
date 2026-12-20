@@ -205,7 +205,7 @@ if (!isset($vs_lookup_title)) { http_response_code(404); exit; }
                             <button v-if="batchMode && selectedCount > 0" class="btn btn-sm btn-danger" @click="batchDelete">
                                 <i class="bi bi-trash"></i> {{ selectedCount }} löschen
                             </button>
-                            <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="newItem">
+                            <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="newItem">
                                 <i class="bi bi-plus-circle"></i> Neu
                             </button>
                         </div>

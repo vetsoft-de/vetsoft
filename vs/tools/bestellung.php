@@ -29,7 +29,7 @@ $db->close();
         .besitzer-results { max-height: 220px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 0.375rem; margin-top: 0.25rem; }
         .besitzer-results .list-group-item { cursor: pointer; }
         .status-badge-0 { background: #6c757d; }
-        .status-badge-1 { background: var(--bs-primary); }
+        .status-badge-1 { background: #0d6efd; }
         .status-badge-2 { background: #198754; }
         .status-badge-3 { background: #adb5bd; }
         .katalog-list { max-height: 160px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 0.375rem; }
@@ -57,7 +57,7 @@ $db->close();
 
             <div class="row g-4">
                 <div class="col-lg-4">
-                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
+                    <button v-if="perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neue Bestellung
                     </button>
                     <select class="form-select form-select-sm mb-2" v-model="statusFilter">
@@ -375,7 +375,7 @@ $db->close();
                     }
                 },
                 async deleteItem() {
-                    if (!await this.confirmText('Diese Bestellung wirklich löschen?', 'Löschen')) return;
+                    if (!confirm('Diese Bestellung wirklich löschen?')) return;
                     try {
                         const res = await this.apiFetch(`./bestellung-api.php?action=bestellung/delete/${this.selected.id}`, { method: 'DELETE' });
                         const data = await res.json();

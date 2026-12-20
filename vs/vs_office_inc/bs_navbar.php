@@ -81,16 +81,16 @@ echo
 '
 <link rel="stylesheet" type="text/css" href="../vs_office_inc/navbar.css?v=' . $vs_navbar_css_version . '">
 ' . $vs_lernversion_banner . '
-<nav class="row navbar navbar-expand-xl vs-main-nav">
+<nav class="row navbar navbar-expand-lg bg-secondary bg-opacity-75">
 <div class="container-fluid">
-  <a class="vs-wordmark" href="../home/start.php">Vetsoft</a>
-  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Navigation umschalten">
+  <!-- a class="navbar-brand" href="#">Navigation</a -->
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
     <span class="navbar-toggler-icon"></span>
   </button>
   <div class="collapse navbar-collapse" id="navbarSupportedContent">
-    <ul class="navbar-nav me-auto mb-2 mb-xl-0">
+    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
       <li class="nav-item">
-        <a class="nav-link" href="../home/start.php">Start</a>
+        <a class="nav-link active" aria-current="page" href="../home/start.php">Start</a>
       </li>
       <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -114,7 +114,24 @@ echo
               <ul class="dropdown-menu">
                 <li><a class="dropdown-item" href="../kartei/offene-behandlungen.php" target="_blank">Offene Behandlungen</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../rechnung/rechnung.php">Rechnungen</a></li>
+                <!--Untermenue -->
+                <!-- 2026-08-10: rechnung.php (Klassik) geloescht. "ohne_TSE"
+                     entfaellt ersatzlos - der Klassik-Filter war ohnehin nur
+                     innerhalb eines Besitzers sinnvoll (besitzer_id-Scope in
+                     make_rech_sql()), von hier (ohne besitzer_id) verlinkt
+                     lieferte er keine sinnvollen Ergebnisse. -->
+                <li><a class="dropdown-item">
+                Rechnungen
+                      </a>
+                      <ul class="dropdown-menu dropdown-submenu">
+                        <li><a class="dropdown-item" href="../rechnung/rechnung.php">Alle</a></li>
+                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=bezahlt" target="_blank">Bezahlte</a></li>
+                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=unbezahlt" target="_blank">Unbezahlte</a></li>
+                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=ueberfaellig" target="_blank">&Uuml;berf&auml;llige</a></li>
+                        <li><a class="dropdown-item" href="../rechnung/rechnung.php?filter=storno" target="_blank">Stornierte</a></li>
+                      </ul>
+                  </li>
+                <!--Untermenue Ende-->
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../tools/zahlung-abgabe.php" target="_blank">Zahlungseing&auml;nge</a></li>
                 <li><a class="dropdown-item" href="../tools/kassenbewegung.php" target="_blank">Kassenbewegungen</a></li>
@@ -326,21 +343,12 @@ echo
         onsubmit="this.krit.value = /^[0-9]+$/.test(this.wert.value.trim()) ? \'patient_name\' : \'besitzer_name\';">
       <input type="hidden" name="krit" value="besitzer_name">
       <input class="form-control me-2" type="search" name="wert" placeholder="Karteikarte suchen" aria-label="Karteikarte suchen">
-      <button class="btn btn-outline-light" type="submit">Suche</button>
+      <button class="btn btn-outline-success" type="submit">Suche</button>
     </form>
   </div>
 </div>
 </nav>
 <script>
-// Den Menüpunkt der geöffneten Seite markieren, auch in Untermenüs.
-(() => {
-    const nav = document.querySelector(".vs-main-nav");
-    const path = location.pathname.replace("/kartei/karteikarte.php", "/kartei/kartei-suchen.php");
-    const current = Array.from(nav.querySelectorAll(".navbar-nav a[href]"))
-        .find(link => !link.hash && link.getAttribute("href") !== "#" && link.pathname === path);
-    current?.closest(".nav-item")?.querySelector(".nav-link")?.classList.add("active");
-})();
-
 // Zaehler offener Notdienst-Tablet-Anmeldungen (kartei/aufnahme-eingang.php)
 // am Menuepunkt "Karteikarte" - damit neue Anmeldungen auch auffallen, wenn
 // die Eingangsseite gerade nicht offen ist.

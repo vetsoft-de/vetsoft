@@ -239,7 +239,7 @@ function lager_verfuegbarkeit_bereinigung_vorschau($db)
         $ausbuchungSpalte = 'COALESCE(x.menge, 0)';
     }
 
-    $db->query_params(
+    $db->query(
         "SELECT m.medikament_id, m.bezeichnung, m.verfuegbar, mt.bezeichnung AS praeparat, " .
         "(COALESCE(z.menge, 0) - COALESCE(a.menge, 0) - " . $ausbuchungSpalte . ") AS bestand " .
         "FROM vs_medikament m " .
@@ -252,11 +252,10 @@ function lager_verfuegbarkeit_bereinigung_vorschau($db)
         "FROM vs_behposition p " .
         "JOIN vs_behandlung b ON b.behandlung_id = p.behandlung_id " .
         "JOIN vs_medikament m2 ON m2.medikament_id = p.faktor " .
-        "WHERE p.typ IN ($1,$2) GROUP BY p.faktor" .
+        "WHERE p.typ IN ('M','A') GROUP BY p.faktor" .
         ") a ON a.medikament_id = m.medikament_id " .
         $ausbuchungJoin .
-        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id",
-        ['M', 'A']
+        "ORDER BY COALESCE(mt.bezeichnung, ''), m.bezeichnung, m.medikament_id"
     );
     if ($db->result === false) {
         throw new Exception('Lager-Vorschau SQL fehlgeschlagen: ' . $db->last_error());

@@ -75,8 +75,8 @@ $chat_user_refresh = chat_user_refresh;
             transition: transform 0.15s ease;
         }
         .vs_start26_tile:hover { transform: translateY(-2px); color: var(--vs-ink); }
-        .vs_start26_tile i { font-size: 1.4rem; color: var(--vs-accent); }
-        .vs_start26_tile span { font-size: 0.875rem; font-weight: 550; line-height: 1.35; color: var(--vs-ink); }
+        .vs_start26_tile i { font-size: 1.3rem; color: var(--vs-accent-2); }
+        .vs_start26_tile span { font-size: 0.76rem; line-height: 1.25; color: var(--bs-secondary-color); }
         .vs_start26_tile.is-new { position: relative; border-color: var(--vs-accent-2); }
         .vs_start26_verfall { border-left: 4px solid var(--bs-danger); }
         .vs_start26_verfall .vs_dash_panel_icon { color: var(--bs-danger); }
@@ -254,11 +254,12 @@ $chat_user_refresh = chat_user_refresh;
                         <div v-else class="vs_dash_empty"><i class="bi bi-check-circle vs_dash_empty_icon"></i> Keine offenen Bestellungen</div>
                     </div>
                 </div>
-                <!-- Bekannte Verfalldaten aus Impfstoffstamm und Medikamentenzugängen. -->
-                <div class="col-12" v-if="lagerVerfall.length > 0">
+                <!-- Nur sichtbar, wenn eine Impfstoff-Charge in Gebrauch abgelaufen
+                     ist oder bald ablaeuft (vs_lib/impfstoff_verfall_lib.php). -->
+                <div class="col-12" v-if="impfstoffVerfall.length > 0">
                     <div class="vs_dash_panel vs_start26_verfall">
-                        <div class="vs_dash_panel_title"><i class="bi bi-exclamation-triangle vs_dash_panel_icon"></i> Medikamente und Impfstoffe: Verfalldatum prüfen</div>
-                        <a v-for="v in lagerVerfall" :key="[v.typ, v.item_id, v.charge, v.verfalldatum].join(':')" class="vs_dash_panel_row" :href="verfallAusbuchungUrl(v)" target="_blank" title="Vorausgefüllte Ausbuchung öffnen">
+                        <div class="vs_dash_panel_title"><i class="bi bi-exclamation-triangle vs_dash_panel_icon"></i> Impfstoffe: Verfalldatum prüfen</div>
+                        <a v-for="v in impfstoffVerfall" :key="v.impfung_id" class="vs_dash_panel_row" href="../tools/lagerbestand.php" target="_blank">
                             <span>{{ v.bezeichnung }}<template v-if="v.charge"> · Charge {{ v.charge }}</template></span>
                             <span class="date" :class="v.abgelaufen ? 'text-danger fw-bold' : 'vs_start26_verfall_bald'">
                                 {{ v.abgelaufen ? 'abgelaufen seit ' : (v.rest_tage === 0 ? 'läuft heute ab · ' : 'läuft ab ') }}{{ formatKurzDatum(v.verfalldatum) }}{{ v.verfalldatum.slice(2, 4) }}
@@ -324,7 +325,7 @@ $chat_user_refresh = chat_user_refresh;
                     wartezimmer: [],
                     todos: [],
                     bestellungen: [],
-                    lagerVerfall: [],
+                    impfstoffVerfall: [],
                     chatHtml: '',
                     onlineUsersHtml: '',
                     chatInput: '',
@@ -366,13 +367,6 @@ $chat_user_refresh = chat_user_refresh;
                 },
             },
             methods: {
-                verfallAusbuchungUrl(artikel) {
-                    const params = new URLSearchParams({
-                        typ: artikel.typ, item_id: artikel.item_id, ausbuchung: 'verfall',
-                        charge: artikel.charge, verfalldatum: artikel.verfalldatum,
-                    });
-                    return `../tools/lagerbestand.php?${params}`;
-                },
                 terminStart(t) {
                     return new Date(TODAY + 'T' + t.start_zeit + ':00');
                 },
@@ -398,13 +392,13 @@ $chat_user_refresh = chat_user_refresh;
                         this.apiFetch('../tools/wartezimmer-api.php?action=wartezimmer/list'),
                         this.apiFetch('../tools/todo-api.php?action=todo/list'),
                         this.apiFetch('../tools/bestellung-api.php?action=bestellung/list'),
-                        this.apiFetch('../tools/lagerbestand-api.php?action=verfall/alle'),
+                        this.apiFetch('../tools/lagerbestand-api.php?action=verfall'),
                     ]);
                     if (t.status === 'fulfilled' && t.value.ok) this.termineHeute = await t.value.json();
                     if (w.status === 'fulfilled' && w.value.ok) this.wartezimmer = await w.value.json();
                     if (td.status === 'fulfilled' && td.value.ok) this.todos = await td.value.json();
                     if (b.status === 'fulfilled' && b.value.ok) this.bestellungen = await b.value.json();
-                    if (v.status === 'fulfilled' && v.value.ok) this.lagerVerfall = await v.value.json();
+                    if (v.status === 'fulfilled' && v.value.ok) this.impfstoffVerfall = await v.value.json();
                     this.loadingHero = false;
                 },
                 scrollChatToBottom() {

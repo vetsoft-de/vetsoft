@@ -95,18 +95,3 @@ def test_lauf_trigger(api_umsatz):
     st = _warte(api_umsatz, lambda s: not s["lauf_angefordert"] and s["lauf"]
                 and s["lauf"]["start"] != vorher and s["lauf"]["status"] != "laeuft")
     assert st["lauf"]["status"] in ("ok", "keine_freigabe"), st["lauf"]
-
-
-@pytest.mark.skipif(os.getenv("VETSOFT_TEST_GERAETE_TMPFS") != "1", reason="nur in ci/geraete.sh")
-@pytest.mark.parametrize("aktion", ["lauf", "remount"])
-def test_trigger_ohne_hardware(api_umsatz, aktion):
-    datei = os.path.join(BASE, f".{aktion}-request")
-    assert not os.path.exists(datei)
-    code, r = _post(api_umsatz, aktion)
-    assert code == 200 and r["status"] == "pending", r
-    assert _get(api_umsatz, "status")[aktion + "_angefordert"]
-    assert os.path.isfile(datei)
-    zeit = os.stat(datei).st_mtime_ns
-    code, r = _post(api_umsatz, aktion)
-    assert code == 200 and r["status"] == "pending", r
-    assert os.stat(datei).st_mtime_ns == zeit

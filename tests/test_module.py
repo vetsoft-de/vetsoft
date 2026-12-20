@@ -77,16 +77,3 @@ def test_basis_seiten_bleiben_erreichbar(http_session_umsatz, modul_schalter):
     for link in MENUE.values():
         r = http_session_umsatz.get(f"{BASE_URL}/{link[3:]}")
         assert r.status_code == 200, link
-
-
-def test_ausgeblendete_geraete_apis_behalten_berechtigungen(api_umsatz, api, modul_schalter):
-    modul_schalter("2")
-    for bereich, pfad in [
-        ("kartei", "karteikarte-api.php?action=scilvip/devices"),
-        ("kartei", "roe_worklist-api.php?action=roe_worklist/list"),
-        ("tools", "roentgen-import-api.php?action=status"),
-    ]:
-        code, daten = api_umsatz.get(bereich, pfad)
-        assert code == 200, daten
-    code, _ = api.get("tools", "roentgen-import-api.php?action=status")
-    assert code == 403

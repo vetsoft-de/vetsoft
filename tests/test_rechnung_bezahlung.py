@@ -2,8 +2,11 @@
 Regressionstests fuer den Abrechnung-Tab (vs/rechnung/rechnung-api.php,
 Modul "bezahlung") - Phase 2 des Rechnung-Plans.
 
-Mit konfigurierter Test-TSE wird die Fiskaly-Sandbox angesprochen.
-Ohne TSE werden die Buchungen ohne Transaktions-ID geprüft.
+Diese Tests rufen tatsaechlich die Fiskaly-TSE-**Sandbox** auf (siehe Schritt
+0 im Plan, vs_config.tse_id/client_id zeigen auf eine echte, aber
+ausschliesslich zum Testen gedachte Fiskaly-Sandbox-Umgebung) - das ist
+beabsichtigt, keine Mock/Stub-Verletzung des No-Raw-SQL-Prinzips. Netzwerk-
+Flakiness gegenueber der Sandbox ist ein akzeptiertes Risiko dieser Tests.
 
 Aufraeumen: rechnung_zahlung_cleanup (siehe conftest.py) muss NACH den
 scratch_*-Fixtures in der Testsignatur stehen, damit sie zuerst (LIFO)
@@ -37,7 +40,7 @@ def _rechnung_mit_behandlung(api, scratch_besitzer, scratch_patient, scratch_beh
 
 
 def test_vollzahlung_nullt_offen_und_erzeugt_tse_transaktion(
-        api, pruefe_tse_id, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup):
+        api, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup):
     rid, beh_id, patient_id, besitzer_id = _rechnung_mit_behandlung(
         api, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup)
 
@@ -59,7 +62,7 @@ def test_vollzahlung_nullt_offen_und_erzeugt_tse_transaktion(
     assert len(zahlungen) == 1
     assert zahlungen[0]["betrag"] == offen
     assert zahlungen[0]["gebucht"] is True
-    pruefe_tse_id(zahlungen[0]["transaction_id"])
+    assert zahlungen[0]["transaction_id"], "TSE-Transaktion haette angelegt werden sollen"
 
 
 def test_ueberzahlung_wird_abgelehnt(
@@ -77,7 +80,7 @@ def test_ueberzahlung_wird_abgelehnt(
 
 
 def test_teilzahlung_ueber_mehrere_behandlungen_verteilt(
-        api, pruefe_tse_id, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup):
+        api, scratch_besitzer, scratch_patient, scratch_behandlung, scratch_rechnung, rechnung_zahlung_cleanup):
     besitzer_id = scratch_besitzer(name="AUTOTEST_BezBesTeil")
     rechnung_zahlung_cleanup(besitzer_id)
     patient_id = scratch_patient(besitzer_id)
@@ -116,8 +119,7 @@ def test_teilzahlung_ueber_mehrere_behandlungen_verteilt(
 
     code, zahlungen = api.get("rechnung", f"rechnung-api.php?action=bezahlung/list&rechnung_id={rid}")
     assert len(zahlungen) == 2
-    for zahlung in zahlungen:
-        pruefe_tse_id(zahlung["transaction_id"])
+    assert all(z["transaction_id"] for z in zahlungen), "Jede Zahlung sollte eine TSE-Transaktion haben"
 
 
 def test_zahlung_sperrt_positionen_der_rechnung(

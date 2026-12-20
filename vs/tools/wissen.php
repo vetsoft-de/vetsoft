@@ -68,7 +68,7 @@ $db->close();
                     </div>
                     <input type="text" class="form-control mb-2" placeholder="Tierart (optional)" v-model="spezies" @input="onSearchInput">
 
-                    <button v-if="perms.can_insert" class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
+                    <button v-if="perms.can_insert" class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neues Thema
                     </button>
 
@@ -248,7 +248,7 @@ $db->close();
                     }
                 },
                 async deleteItem() {
-                    if (!await this.confirmText(`"${this.selected.caption}" wirklich löschen?`, 'Löschen')) return;
+                    if (!confirm(`"${this.selected.caption}" wirklich löschen?`)) return;
                     try {
                         const res = await this.apiFetch(`./wissen-api.php?action=wissen/delete/${this.selected.id}`, { method: 'DELETE' });
                         const data = await res.json();

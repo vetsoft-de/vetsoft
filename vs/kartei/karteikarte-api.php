@@ -158,7 +158,7 @@ try {
     // Jedes Modul liegt in karteikarte-api/<modul>.php und laeuft im selben
     // Gueltigkeitsbereich wie dieser Block (nur Namen aus der Liste, also nie
     // ein vom Client bestimmter Dateipfad). lookups nur per GET, wie bisher.
-    $module_liste = ['lookups', 'behandlung', 'bericht', 'behdoc', 'roentgen', 'behposition', 'humanrezept', 'laborus', 'geraet_labor', 'scilvip', 'wartezimmer', 'sammelzahlung'];
+    $module_liste = ['lookups', 'behandlung', 'behdoc', 'roentgen', 'behposition', 'laborus', 'geraet_labor', 'scilvip', 'wartezimmer', 'sammelzahlung'];
     if (in_array($module, $module_liste, true) && ($module !== 'lookups' || $method === 'GET')) {
         require __DIR__ . '/karteikarte-api/' . $module . '.php';
     } else {

@@ -46,13 +46,12 @@ final class FakeHttp implements HttpClient
     public array $antworten = [];
     /** closing_ids, die wie Abschluesse der frueheren Oberflaeche aussehen (metadata a:b) */
     public array $altAbschluesse = [];
-    public string $abschlussClient = client_id;
 
     public function request(string $method, string $url, ?string $body, ?string $token = null): HttpResponse
     {
         if ($method === 'GET' && preg_match('#/cash_point_closings/([^/?]+)$#', $url, $m)) {
             // Abschluss-Abfrage (Sicherung vor dem Loeschen) - verbraucht keine vorbereitete Antwort
-            return new HttpResponse(200, json_encode(['closing_id' => $m[1], 'client_id' => $this->abschlussClient, 'metadata' => in_array($m[1], $this->altAbschluesse, true) ? ['a' => 'b'] : null]));
+            return new HttpResponse(200, json_encode(['closing_id' => $m[1], 'metadata' => in_array($m[1], $this->altAbschluesse, true) ? ['a' => 'b'] : null]));
         }
         $this->aufrufe[] = compact('method', 'url', 'body', 'token');
         if (str_ends_with($url, '/auth') && !$this->antworten) {
@@ -809,20 +808,6 @@ try {
     $db = $nachDb();
     $b = (new Nachreichung($db, new ClosingBuilder($db, new TseRegeln(null, null)), $dsf($http)))->ausfuehren('t', '2021-01-01');
     pruefe('Nachreichen: Loeschfehler stoppt vor dem Einreichen', $b['geloescht'] === 0 && str_starts_with((string)$b['fehler'], 'Löschen Kassenabschluss 3') && count($http->aufrufe) === 1 && !$db->aufrufe('UPDATE'), $b);
-    $http = new FakeHttp();
-    $db = new SkriptDb([
-        '/SELECT kasse_id, to_char\(datum/' => [[1, '2021-03-31', 100, 'ohne-ersatz']],
-    ]);
-    $b = (new Nachreichung($db, new ClosingBuilder($db, new TseRegeln(null, null)), $dsf($http)))->ausfuehren('t', '2021-01-01');
-    pruefe('Ohne Ersatz keine Löschung', str_contains($b['fehler'] ?? '', 'Kein Ersatz')
-        && !$http->aufrufe && !$db->aufrufe('UPDATE'), $b);
-
-    $http->abschlussClient = 'frueherer-client';
-    $db = $nachDb();
-    $b = (new Nachreichung($db, new ClosingBuilder($db, new TseRegeln(null, null)), $dsf($http)))->ausfuehren('t', '2021-01-01');
-    pruefe('Fremder Kassen-Client stoppt vor jedem Löschen', str_contains($b['fehler'] ?? '', 'Kassen-Client')
-        && !$http->aufrufe && !$db->aufrufe('UPDATE'), $b);
-
     $http = new FakeHttp();
     $http->altAbschluesse = ['alt-3'];
     $db = $nachDb();

@@ -102,25 +102,6 @@ def api_umsatz(http_session_umsatz):
     return Api(http_session_umsatz)
 
 
-@pytest.fixture(scope="session")
-def pruefe_tse_id(api_umsatz):
-    """Prüft Signaturen gegen die Konfiguration, unabhängig vom Buchungsergebnis."""
-    code, eintraege = api_umsatz.get("admin", "admin-api.php?action=config/list&menu_class=System:Allgemein")
-    assert code == 200
-    ids = {v["var_name"]: bool(v["var_value"]) for v in eintraege
-           if v["var_name"] in ("tse_id", "client_id")}
-    assert len(ids) == 2, "TSE-Konfiguration unvollständig"
-    assert ids["tse_id"] == ids["client_id"], "TSE nur teilweise eingerichtet"
-
-    def pruefen(transaction_id):
-        if ids["tse_id"]:
-            assert transaction_id, "TSE-Transaktion fehlt"
-        else:
-            assert transaction_id is None, "Unerwartete Transaktion ohne TSE"
-
-    return pruefen
-
-
 @pytest.fixture
 def scratch_besitzer(api):
     """Legt einen Test-Besitzer an (kartei-api.php) und loescht ihn
@@ -262,19 +243,3 @@ def pytest_configure(config):
     # anlegen (nicht Teil des normalen Laufs, bewusst nicht per Default-Filter
     # ausgeschlossen - siehe README, wie/wann diese Tests laufen sollen).
     config.addinivalue_line("markers", "scilvip_live_share: schreibt kurzzeitig auf die echte scil-vIP-Netzwerkfreigabe")
-
-
-@pytest.fixture
-def dsfinvk_kasse(api):
-    """Der Anfangsbestand gehört zum Folgetag. Der erste Tag braucht einen eigenen Beleg."""
-    assert DB_NAME == "demo"
-    try:
-        code, data = api.post_json("tools", "kassenbewegung-api.php?action=bewegung/create", {
-            "datum": "2026-01-01", "bewegungsart": "Privateinlage",
-            "betrag": 1, "beschreibung": "AUTOTEST_DSFinVK",
-        })
-        assert code == 201, data
-        yield
-    finally:
-        api.delete("tools", "kasse-api.php?action=kasse/test_cleanup")
-        api.delete("tools", "kassenbewegung-api.php?action=bewegung/test_cleanup")

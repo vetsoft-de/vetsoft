@@ -146,7 +146,7 @@ $colors = user_chat_colors();
                         <i class="bi bi-search"></i>
                         <input type="text" class="form-control" placeholder="Suchen (Kürzel, Name)..." v-model="searchQuery">
                     </div>
-                    <button class="btn btn-sm btn-primary w-100 mb-2" @click="newItem">
+                    <button class="btn btn-sm btn-success w-100 mb-2" @click="newItem">
                         <i class="bi bi-plus-circle"></i> Neuer Benutzer
                     </button>
 
@@ -439,7 +439,7 @@ $colors = user_chat_colors();
                     this.selected = null;
                 },
                 async deleteItem() {
-                    if (!await this.confirmText(`Benutzer "${this.selected.kurz} - ${this.selected.name}" wirklich löschen?`, 'Löschen')) return;
+                    if (!confirm(`Benutzer "${this.selected.kurz} - ${this.selected.name}" wirklich löschen?`)) return;
                     try {
                         const res = await this.apiFetch(`./user-api.php?action=user/delete/${this.selected.id}`, { method: 'DELETE' });
                         const result = await res.json();

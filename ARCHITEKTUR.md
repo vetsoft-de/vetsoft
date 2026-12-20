@@ -280,10 +280,9 @@ Migration `2026-11-28_module_schalter.sql`). Ausgewertet wird er zentral in
 `vs_lib/module.php`: `vs_modul_aktiv('<name>')` in PHP, im Frontend die
 Konstante `VS_MODULE` (Karteikarte, Startseite). Bei „automatisch“ prüft
 `vs_modul_erkannt()`, ob das Modul eingerichtet ist (Spalte „Erkennung“).
-„Aus“ blendet Menüpunkte, Kacheln, Knöpfe und Hinweise aus.
-Die bisherigen Berechtigungen für Seiten und APIs gelten weiter, auch für
-Schreibzugriffe. Hintergrunddienste und TSE-Signierung bleiben unverändert.
-Die Tests dazu stehen in `tests/test_module.py`.
+Der Schalter blendet nur aus (Menüpunkte, Kacheln, Knöpfe, Badge); Seiten
+und APIs eines abgeschalteten Moduls bleiben erreichbar, vorhandene Daten
+bleiben lesbar. Tests: `tests/test_module.py`.
 
 | Modul (`modul_…`) | Wofür | Erkennung bei „automatisch“ | Blendet aus | Doku |
 |---|---|---|---|---|
@@ -330,6 +329,8 @@ scil vIP und DentVet sind die Vorlage für weitere Geräte: Konfiguration in
 
 **Was für eine schlanke Basisversion noch fehlt** (Stand 28.11.2026)
 
+- Ausgeblendet ist nicht abgeschaltet: Die APIs der Module antworten weiter.
+  Ob ein abgeschaltetes Modul seine APIs sperren soll, ist offen.
 - Code-Grenzen: Die TSE ist über `TseBuchung` sauber gekapselt, scil vIP
   und Tablet hängen dagegen direkt in Karteikarte und Navbar. Zielbild:
   Modul-Code in eigenen Dateien, die Basis bindet sie nur bei aktivem Modul

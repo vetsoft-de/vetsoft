@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/../vs_lib/umwidmung.php';
 /*
  *      rech_ausdruck_aag.php
  *      
@@ -214,8 +213,7 @@ while ($behandlung = $db->fetch_row())
 		//2015-12-08 KM: mwst $row[7] eingefuegt
 		// 2016-01-03 KM: "ORDER BY behposition_id" eingefügt, damit die Reihenfolge in der Rechnung stimmt.
 		// Reihenfolge wird so ausgegeben, wie sie angelegt wurde.
-
-		$db2->query_params("Select menge,typ,rechbezeichnung,brutto,netto,bezeichnung,ziffer,mwst, " . umwidmung_druckspalte($db2, true) . " from vs_behposition " .
+		$db2->query_params("Select menge,typ,rechbezeichnung,brutto,netto,bezeichnung,ziffer,mwst from vs_behposition " .
 					"where behandlung_id=$1 and typ=$2 ORDER BY behposition_id", [(string)$behandlung[0], (string)$typ]);
 		
 		while ($position = $db2->fetch_row())
@@ -237,7 +235,6 @@ while ($behandlung = $db->fetch_row())
 				}
 			$pos_menge              = ptc($position[0]);
 			$pos_typ                = $position[1];
-			if (trim((string)$position[8]) !== '') $position[2] .= "\n" . $position[8];
 			$pos_rechbezeichnung    = $position[2];
 			$pos_brutto             = ptc($position[3]);
 			$pos_netto              = ptc($position[4]);

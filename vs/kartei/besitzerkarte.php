@@ -54,7 +54,7 @@ $groups = besitzerkarte_groups();
         }
 
         .field-group legend i {
-            color: var(--bs-primary);
+            color: #0d6efd;
             margin-right: 0.35rem;
         }
 
@@ -68,7 +68,7 @@ $groups = besitzerkarte_groups();
         .stat-card .stat-value {
             font-size: 1.4rem;
             font-weight: 600;
-            color: var(--bs-primary);
+            color: #0d6efd;
         }
 
         .stat-card .stat-label {
@@ -105,7 +105,7 @@ $groups = besitzerkarte_groups();
                         </div>
                     </div>
                     <div class="col-md-4 text-md-end">
-                        <button v-if="perms.can_insert" class="btn btn-sm btn-primary" @click="newItem">
+                        <button v-if="perms.can_insert" class="btn btn-sm btn-success" @click="newItem">
                             <i class="bi bi-plus-circle"></i> Neu
                         </button>
                     </div>

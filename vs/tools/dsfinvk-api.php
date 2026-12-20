@@ -240,22 +240,17 @@ try {
             $datum = changedateformat($datumRoh, 'dd.mm.yyyy', 'yyyy-mm-dd');
             if ($actualDateStart === null || $datum < $actualDateStart) $actualDateStart = $datum;
 
-            // Nur löschen, wenn der Ersatz für diesen Client bereits vorliegt.
-            $closing = dsfinvk_closing_builder($db);
-            [$vonTimeId, $bisTimeId] = $closing->fensterFuer((int)$zeit, $datum);
-            [$ersatz, $bauFehler] = $closing->bauen((int)$kasseId, $vonTimeId, $bisTimeId, $datum, dsfinvk_client()->clientId());
-            if ($ersatz === null) {
-                $fehler[] = "Kasse $kasseId: $bauFehler";
-                continue;
-            }
-
             $loeschFehler = dsfinvk_client()->cashPointClosingLoeschen($token, $alterClosingId);
             if ($loeschFehler) {
                 $fehler[] = "Kasse $kasseId: $loeschFehler";
                 continue;
             }
 
-            [$neuerClosingId, $submitFehler] = dsfinvk_client()->cashPointClosingEinreichen($token, $ersatz);
+            // Fenster ab dem chronologisch vorhergehenden Kassenabschluss
+            // (ClosingBuilder::fensterFuer()).
+            $closing = dsfinvk_closing_builder($db);
+            [$vonTimeId, $bisTimeId] = $closing->fensterFuer((int)$zeit, $datum);
+            [$neuerClosingId, $submitFehler] = $closing->einreichen(dsfinvk_client(), $token, (int)$kasseId, $vonTimeId, $bisTimeId, $datum);
             if ($submitFehler) {
                 $fehler[] = "Kasse $kasseId: $submitFehler";
                 continue;

@@ -153,7 +153,7 @@ $categoryLabels = [
                                     <button v-if="batchMode && selectedCount > 0" class="btn btn-sm btn-danger" @click="batchDelete">
                                         <i class="bi bi-trash"></i> {{ selectedCount }} löschen
                                     </button>
-                                    <button v-if="perms.can_insert && !currentModule.readonly" class="btn btn-sm btn-primary" @click="newItem">
+                                    <button v-if="perms.can_insert && !currentModule.readonly" class="btn btn-sm btn-success" @click="newItem">
                                         <i class="bi bi-plus-circle"></i> Neu
                                     </button>
                                 </div>
@@ -172,8 +172,8 @@ $categoryLabels = [
                     </div>
 
                     <div v-else class="form-card">
-                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                            <h3 class="text-break">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3>
                                 <span v-if="selected.__nichtZugeordnet">Nicht zugeordnet</span>
                                 <span v-else-if="selected.id">{{ selected.bezeichnung }}</span>
                                 <span v-else>Neuer Eintrag ({{ kopfLabel }})</span>

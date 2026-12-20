@@ -159,10 +159,7 @@ if ($method === 'GET' && $action === 'list') {
     echo json_encode(['success' => true, 'id' => (int)$id]);
 } elseif ($method === 'DELETE' && $action === 'delete' && $id) {
     if (!$perm['can_delete']) api_fail(403, 'Keine Berechtigung zum Löschen');
-    ensure_umwidmung_schema($db);
-    $db->query("BEGIN");
-    $db->query_params("SELECT set_config('vetsoft.benutzer_id', $1, true)", [$user_id]);
-    $db->query_params("SELECT patient_id FROM vs_behandlung WHERE behandlung_id = $1 FOR UPDATE", [$id]);
+    $db->query_params("SELECT patient_id FROM vs_behandlung WHERE behandlung_id = $1", [$id]);
     $treatment = $db->fetch_row();
     $db->free_result();
     if (!$treatment) api_fail(404, 'Behandlung nicht gefunden');
@@ -181,42 +178,13 @@ if ($method === 'GET' && $action === 'list') {
     $db->query_params("DELETE FROM vs_behandlung WHERE behandlung_id = $1", [$id]);
     $db->free_result();
     patient_gewicht_recalculate($db, $patientId);
-    if (pg_transaction_status($db->link) !== PGSQL_TRANSACTION_INTRANS) {
-        $db->query("ROLLBACK");
-        api_fail(500, 'Löschen fehlgeschlagen.');
-    }
-    $db->query("COMMIT");
-    if (!$db->result) api_fail(500, 'Löschen konnte nicht bestätigt werden.');
     echo json_encode(['success' => true, 'id' => (int)$id]);
 } elseif ($method === 'POST' && $action === 'copy' && $id) {
     if (!$perm['can_insert']) api_fail(403, 'Keine Berechtigung zum Anlegen');
 
-    ensure_umwidmung_schema($db);
-    $db->query("BEGIN ISOLATION LEVEL REPEATABLE READ");
-    if (!$db->result) api_fail(500, 'Kopieren konnte nicht gestartet werden.');
-    $db->query_params("SELECT 1 FROM vs_behposition p
-        LEFT JOIN vs_umwidmung u ON u.behposition_id=p.behposition_id
-        LEFT JOIN vs_medikament m ON m.medikament_id=p.faktor
-        LEFT JOIN vs_med_typ t ON t.med_typ_id=m.med_typ_id
-        WHERE p.behandlung_id=$1 AND p.typ IN ('M','A')
-        AND (u.behposition_id IS NOT NULL OR t.humanarzneimittel='1' OR t.zulassung ILIKE '%Mensch%') LIMIT 1", [$id]);
-    if ($db->fetch_row()) api_fail(422, 'Diese Behandlung enthält Humanarzneimittel. Bitte neu anlegen und die Umwidmung erneut prüfen.');
-    $db->free_result();
-
-    $db->query_params("SELECT 1 FROM vs_behposition p
-        LEFT JOIN vs_medikament m ON p.typ IN ('M','A') AND m.medikament_id=p.faktor
-        LEFT JOIN vs_impfung i ON p.typ='I' AND i.impfung_id=p.faktor
-        WHERE p.behandlung_id=$1 AND (
-            (p.typ IN ('M','A') AND (m.verfuegbar IS DISTINCT FROM '1'
-                OR btrim(coalesce(CASE WHEN p.ziffer='1' THEN m.t_bezeichnung ELSE m.bezeichnung END,''))=''))
-            OR (p.typ='I' AND (i.verfuegbar IS DISTINCT FROM '1' OR btrim(coalesce(i.bezeichnung,''))=''))
-        ) LIMIT 1", [$id]);
-    if ($db->fetch_row()) api_fail(422, 'Kopie enthält nicht verfügbare Medikamente oder Impfstoffe. Bitte Stammdaten prüfen.');
-    $db->free_result();
-
     $behCols = ['patient_id', 'diagnose', 'text', 'tierarzt', 'wiederbestellt', 'netto', 'brutto',
         'brutto_a', 'offen', 'abgeschlossen', 'brutto_b', 'old_id', 'brutto_abgabemed', 'betragmwst',
-        'apotheke', 'user_id', 'epreis'];
+        'apotheke', 'user_id', 'pat_gewicht', 'epreis'];
     $db->query_params("SELECT " . implode(',', $behCols) . " FROM vs_behandlung WHERE behandlung_id = $1", [$id]);
     $row = $db->fetch_row();
     $db->free_result();
@@ -238,7 +206,7 @@ if ($method === 'GET' && $action === 'list') {
         $orig['patient_id'], null, date('Y-m-d'), $orig['diagnose'], ($orig['text'] ?? '') . ' --Kopie!',
         $orig['tierarzt'], $orig['wiederbestellt'], 0, $orig['netto'], $orig['brutto'], $orig['brutto_a'],
         $orig['offen'], $orig['abgeschlossen'], $orig['brutto_b'], $orig['old_id'], $orig['brutto_abgabemed'],
-        $orig['betragmwst'], $orig['apotheke'], $orig['user_id'], 0, $orig['epreis'], null,
+        $orig['betragmwst'], $orig['apotheke'], $orig['user_id'], $orig['pat_gewicht'], $orig['epreis'], null,
     ];
     $placeholders = array_map(fn($i) => '$' . ($i + 1), array_keys($insertCols));
     $db->query_params(
@@ -249,10 +217,11 @@ if ($method === 'GET' && $action === 'list') {
     $db->free_result();
     if (!$newRow) api_fail(500, 'Kopieren fehlgeschlagen');
     $newBehandlungId = (int)$newRow[0];
+    patient_gewicht_recalculate($db, (int)$orig['patient_id']);
 
     $posCols = ['patient_id', 'typ', 'menge', 'faktor', 'ziffer', 'bezeichnung', 'einzelpreis', 'mwst',
         'netto', 'brutto', 'betragmwst', 'user_id', 'epreis'];
-    $db->query_params("SELECT " . implode(',', $posCols) . " FROM vs_behposition WHERE behandlung_id = $1 ORDER BY behposition_id", [$id]);
+    $db->query_params("SELECT " . implode(',', $posCols) . " FROM vs_behposition WHERE behandlung_id = $1", [$id]);
     $posRows = [];
     while ($posRow = $db->fetch_row()) $posRows[] = $posRow;
     $db->free_result();
@@ -270,13 +239,6 @@ if ($method === 'GET' && $action === 'list') {
         );
         $db->free_result();
     }
-
-    if (pg_transaction_status($db->link) !== PGSQL_TRANSACTION_INTRANS) {
-        $db->query("ROLLBACK");
-        api_fail(500, 'Behandlung konnte nicht vollständig kopiert werden.');
-    }
-    $db->query("COMMIT");
-    if (!$db->result) api_fail(500, 'Kopieren fehlgeschlagen.');
 
     http_response_code(201);
     echo json_encode(['success' => true, 'id' => $newBehandlungId]);

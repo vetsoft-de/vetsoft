@@ -203,7 +203,7 @@ $db->close();
                     }
                 },
                 async deleteFile(filename) {
-                    if (!await this.confirmText(`Datei "${filename}" wirklich löschen?`, 'Löschen')) return;
+                    if (!confirm(`Datei "${filename}" wirklich löschen?`)) return;
                     try {
                         const res = await this.apiFetch(`./readldt-api.php?action=ldt/delete&filename=${encodeURIComponent(filename)}`, { method: 'DELETE' });
                         const data = await res.json();

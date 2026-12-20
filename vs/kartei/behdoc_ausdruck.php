@@ -1,4 +1,4 @@
-<?php
+ <?php
 /*
  *      rech_ausdruck.php
  *      
@@ -105,16 +105,10 @@ class rechnungsdruck extends TCPDF
 	else
 	{ 
 
-	$db->query_params("SELECT d.behdoc_id,d.bezeichnung,d.memo,d.filename,
-        to_char((to_jsonb(d)->>'bericht_datum')::date, 'DD.MM.YYYY')
-        FROM vs_behdoc d JOIN vs_patient p USING (patient_id)
-        WHERE d.behdoc_id=$1 AND d.behandlung_id=$2 AND d.patient_id=$3 AND p.besitzer_id=$4",
-        [$vso_behdoc_id, $vso_behandlung_id, $vso_patient_id, $vso_besitzer_id]);
+	$db->query_params("Select behdoc_id,bezeichnung,memo,filename from  vs_behdoc where behdoc_id=$1", array($vso_behdoc_id));
   
   $behdoc_text=$db->fetch_row();  
   $n=$db->num_rows();            
-  if (!$behdoc_text) { http_response_code(404); exit; }
-  $berichtDatum = $behdoc_text[4];
   $behdoc_id=$behdoc_text[0];
 
 		$db->query_params("Select name,vorname,anrede,briefanrede,titel,strasse,plz,wohnort from vs_besitzer where besitzer_id=$1", array($vso_besitzer_id));
@@ -317,8 +311,6 @@ $strasse     = $bes_row[5];
 $plz         = $bes_row[6];
 $ort         = $bes_row[7];
 
-// Ein Bericht enthält nur die im Editor freigegebenen Adressdaten.
-if (!$berichtDatum) {
 //Adresse Besitzer
 $behdoc_druck->cell(60, 5, $anrede, 0, 3);
 if ($titel != "")
@@ -340,14 +332,8 @@ $behdoc_druck->cell(190, 12, "Kunden-Nr. " . $besitzer_id, 0, 1);
 
 $behdoc_druck->SetFont('FreeSans', '', 10);
 
-}
-else {
-    $behdoc_druck->SetFont('FreeSans', '', 10);
-    $behdoc_druck->Setxy(rand_links + 135, 82);
-    $behdoc_druck->cell(40, 10, $berichtDatum, 0, 1, "R");
-}
 //Mustertex
-$behdoc_druck->Setxy(rand_links, $berichtDatum ? 96 : 120);	// Y für Mustertext setzen
+$behdoc_druck->Setxy(rand_links,120);	// Y für Mustertext setzen
 $behdoc_druck->SetFont('FreeSans','',10);
 //$quittung->MultiCell(175,5,convert_html_to_text($mtext),"0","L");
 $behdoc_druck->writeHTMLCell(175,5,'','',$mtext);
@@ -362,7 +348,7 @@ $behdoc_druck->lastPage();
 //Dateiname=Rechnungnummer
 //2016-01-02 KM: kein Pfad im Dateinamen
 //$f_name =       "../../vsdata/rechnungen/".$r_rechnungnummer.".pdf";
-$f_name = $berichtDatum ? "Bericht_".$behdoc_id.".pdf" : "Dokument_".$bes_row[0]."_".$pat_row[0]."_".$behdoc_text[1].".pdf";
+$f_name =       "Dokument_".$bes_row[0]."_".$pat_row[0]."_".$behdoc_text[1].".pdf";
 ob_start();
 $behdoc_druck->Output($f_name,'I');
 ob_end_flush();

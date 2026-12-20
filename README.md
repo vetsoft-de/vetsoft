@@ -43,11 +43,6 @@ Die Module werden unter *Stammdaten → Verwaltung → Einstellungen*, Gruppe *S
 ein- und ausgeblendet. Was ohne Einrichtung bei einer neuen Installation sichtbar ist, steht in
 [INSTALL.md](INSTALL.md#nach-der-installation-erweiterungsmodule-einschalten).
 
-Die Bestandswarnung bei Medikamenten und Impfstoffen ist stets aktiv. Eine
-optionale Eingabesperre kann unter *Stammdaten → Verwaltung → Einstellungen →
-System → Lager* eingeschaltet werden; standardmäßig bleibt die Eingabe möglich.
-Details: [Lagerbestand und Eingabewarnung](docs/lagerbestand.md).
-
 ![Karteikarte mit Behandlungen](vs/hilfe/img/handbuch/03_karteikarte_kopf.png)
 
 ## Schnellstart
@@ -63,8 +58,8 @@ cd vetsoft
 
 Details, Bedienung und Updates in [INSTALL.md](INSTALL.md#docker-unter-linux-empfohlen).
 
-Ohne Docker gibt es Setup-Skripte, die alles direkt auf dem System einrichten (für Lern- und
-Testinstallationen):
+Ohne Docker gibt es Setup-Skripte, die alles direkt auf dem System einrichten (gut zum
+Ausprobieren oder für einen einzelnen Windows-Rechner):
 
 - **Linux:** `./setup-linux-native.sh`, Details in [LINUX-NATIVE.md](LINUX-NATIVE.md)
 - **Windows:** `.\setup-windows.ps1`, Details in [WINDOWS.md](WINDOWS.md)

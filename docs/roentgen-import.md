@@ -151,27 +151,9 @@ mit einem JPG direkt aus `.Img` (gleiche Pixel, gleiches Fenster 0,5–99,5 %, J
    `roentgen_ip<Nr>.png` eintragen. Der Importer bleibt bewusst auf DICOM beschränkt.
 7. **Freigabe und Job einrichten** (`einrichten.sh`, crontab), danach übernimmt der Job neue Aufnahmen.
 
-## Weasis prüfen
-
-Weasis 4.8.1 für Linux hat die pydicom-Testdatei `CT_small.dcm` unter
-dem Namen `Röntgen Test.dcm` über den kodierten Link geladen und die
-Serie im 2D-Betrachter angezeigt. Der Test lief auf einem virtuellen
-X-Server mit dem entpackten Debian-Paket. Die Option
-[`dicom:get -l`](https://weasis.org/en/basics/commands/) öffnet lokale Dateien.
-
-Der Link setzt eine Memozeile mit `DICOM: ` und einem absoluten lokalen
-Pfad voraus. Buchstaben, Zahlen, Leerzeichen, Unterstriche, Punkte,
-Kommas, Klammern, Plus und Bindestrich sind zulässig. Enthält der Pfad
-Anführungszeichen, Steuerzeichen oder einen Verzeichniswechsel über
-`..`, entfällt der Link. Das Memo bleibt erhalten.
-
-Am Arbeitsplatz einen Testdatensatz mit lokal lesbarer DICOM auswählen,
-den Link im Browser öffnen und die geladene Serie mit der Vorlage
-vergleichen. Damit werden zusätzlich die Registrierung des Protokolls
-und die Dateirechte der dort installierten Weasis-Version geprüft.
-
 ## Offene Punkte
 
+- „In Weasis öffnen“: bisher ist nur der Start von Weasis nachgewiesen, nicht das Laden des Bildes.
 - DICOM-Exporte, die vor dem 16.11.2026 mit `km2dicom.py` erzeugt wurden, sind noch als MONOCHROME2
   gekennzeichnet (siehe Graustufen) und bei Bedarf neu zu erzeugen.
 - Der Rechner mit der ImagePilot-Freigabe sollte im Router eine feste IP haben.

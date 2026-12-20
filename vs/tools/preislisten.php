@@ -58,10 +58,10 @@ $kategorien = [
             <p class="text-muted">Erzeugt ein PDF mit der aktuellen Preisliste der gewählten Kategorie (öffnet in einem neuen Tab).</p>
             <div class="row g-3">
                 <?php foreach ($kategorien as $k): ?>
-                <div class="col-lg-3 col-sm-6">
+                <div class="col-md-3 col-sm-6">
                     <a class="form-card d-block text-center text-decoration-none text-body" href="preislisten-druck.php?typ=<?php echo htmlspecialchars($k['typ']); ?>" target="_blank">
                         <i class="bi bi-<?php echo htmlspecialchars($k['icon']); ?>" style="font-size:2rem;"></i>
-                        <div class="mt-2 fw-500 text-break"><?php echo htmlspecialchars($k['label']); ?></div>
+                        <div class="mt-2 fw-500"><?php echo htmlspecialchars($k['label']); ?></div>
                     </a>
                 </div>
                 <?php endforeach; ?>

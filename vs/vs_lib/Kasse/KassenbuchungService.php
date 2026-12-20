@@ -144,8 +144,7 @@ final class KassenbuchungService
             $sql .= " AND kasse_id != $1";
             $params[] = $excludeId;
         }
-        // time_id hat Sekundenauflösung. Bei Gleichstand entscheidet die Anlagefolge.
-        $sql .= " ORDER BY time_id DESC, kasse_id DESC LIMIT 1";
+        $sql .= " ORDER BY time_id DESC LIMIT 1";
         $this->db->query_params($sql, $params);
         $row = $this->db->fetch_row();
         $this->db->free_result();
@@ -196,7 +195,7 @@ final class KassenbuchungService
         if (empty($row[2])) {
             return ['kann_stornieren' => false, 'storno_hinweis' => 'Diese Kassenabrechnung wurde noch nicht abgeschlossen.'];
         }
-        $db->query_params("SELECT 1 FROM vs_kasse WHERE storno <> '1' AND (time_id, kasse_id) > ($1, $2) LIMIT 1", [$row[1], $kasseId]);
+        $db->query_params("SELECT 1 FROM vs_kasse WHERE storno <> '1' AND time_id > $1 LIMIT 1", [$row[1]]);
         $hatSpaeteren = (bool)$db->fetch_row();
         $db->free_result();
         if ($hatSpaeteren) {

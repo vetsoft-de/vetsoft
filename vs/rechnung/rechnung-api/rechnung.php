@@ -27,37 +27,13 @@ if ($method === 'GET' && $action === 'list') {
     } elseif ($filter === 'storno') {
         $where[] = "storno_aktiv = '1'";
     }
-    $von = $_GET['von'] ?? '';
-    $bis = $_GET['bis'] ?? '';
-    foreach (['>=' => $von, '<=' => $bis] as $operator => $datum) {
-        if ($datum === '') continue;
-        if (!is_string($datum) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $teile)
-            || !checkdate((int)$teile[2], (int)$teile[3], (int)$teile[1])) {
-            api_fail(400, 'Ungültiges Rechnungsdatum');
-        }
-        $where[] = "rechnungdatum $operator \$$i";
-        $params[] = $datum;
-        $i++;
-    }
-    if ($bis !== '' && $von > $bis) {
-        api_fail(400, 'Das Enddatum liegt vor dem Startdatum.');
-    }
-    $suche = trim((string)($_GET['suche'] ?? ''));
-    if ($suche !== '') {
-        $where[] = "strpos(lower(concat_ws(' ', rechnungnummer, vorname, name)), lower(\$$i)) > 0";
-        $params[] = $suche;
-    }
+    // "alle": kein Zusatzfilter.
 
     $sql = "SELECT rechnung_id, rechnungnummer, rechnungdatum, besitzer_id, name, vorname, " .
         "COALESCE(offen, 0) AS offen, COALESCE(brutto, 0) AS brutto, zahlfrist, storno_aktiv " .
         "FROM vs_v_rechnung" .
         (count($where) ? " WHERE " . implode(' AND ', $where) : '') .
         " ORDER BY rechnung_id DESC";
-    // Ohne Seitenparameter bleibt die API für bestehende Aufrufer unverändert.
-    if (isset($_GET['seite'])) {
-        $params[] = (max(1, (int)$_GET['seite']) - 1) * 50;
-        $sql .= ' LIMIT 51 OFFSET $' . count($params);
-    }
     $db->query_params($sql, $params);
     $result = [];
     while ($row = $db->fetch_row()) {

@@ -14,6 +14,7 @@ const App26Alert = {
     template: `<div v-if="message" class="alert" :class="'alert-' + message.type" role="alert">
         <i class="bi" :class="message.type === 'success' ? 'bi-check-circle' : 'bi-exclamation-circle'"></i>
         <span style="white-space: pre-line;">{{ message.text }}</span>
+        <slot></slot>
         <button type="button" class="btn-close" @click="$emit('close')"></button>
     </div>`
 };

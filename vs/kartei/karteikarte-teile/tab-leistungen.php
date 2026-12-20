@@ -58,6 +58,7 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                                           title="Humanarzneimittel - tierärztliche Umwidmung/Kaskade fallbezogen prüfen">
                                                         <i class="bi bi-exclamation-triangle-fill"></i> Human
                                                     </span>
+                                                    <span v-if="r.lagerhinweis" class="badge text-bg-warning ms-1">Bestand prüfen</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -73,7 +74,7 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                                 </div>
                                                 <form v-if="humanUmwidmungForm" @submit.prevent="confirmHumanUmwidmung" @keydown.enter.window="onHumanUmwidmungEnter" class="border rounded-3 p-3 mt-2 bg-body">
                                                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                                        <h5 class="text-primary mb-0">Umwidmung dokumentieren</h5>
+                                                        <h5 class="text-primary mb-0">Arzneimittelabweichung dokumentieren</h5>
                                                         <div class="d-flex gap-2 flex-shrink-0">
                                                             <button type="button" class="btn btn-sm btn-outline-secondary"
                                                                     @click="cancelHumanUmwidmung">Abbrechen</button>
@@ -81,6 +82,13 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                                         </div>
                                                     </div>
                                                     <p class="text-muted small mb-2">Die Angaben sind vorausgefüllt und können angepasst oder leer gelassen werden.</p>
+                                                    <div v-if="allPreview?.tam_pruefung?.abweichung" class="alert alert-warning py-2 small">
+                                                        <strong>HI-Tier-Tierartabgleich:</strong>
+                                                        {{ allPreview.tam_pruefung.arzneimittel || 'Das zugeordnete Arzneimittel' }}
+                                                        ist für {{ allPreview.tam_pruefung.tierart }} nicht als Tierarzneimittel dieser Tierart gelistet.
+                                                        Gelistete Tierarten: {{ allPreview.tam_pruefung.gelistete_tierarten || 'keine' }}.
+                                                        Das ist ein Listenhinweis, keine automatische Zulassungsentscheidung. Bitte fachlich prüfen und begründen.
+                                                    </div>
                                                     <div class="mb-2">
                                                         <label for="umw-indikation" class="form-label mb-1">Indikation *</label>
                                                         <input type="text" class="form-control form-control-sm"
@@ -149,6 +157,13 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                                 <div v-if="allPreview.faktor_hinweis" class="fw-bold">{{ allPreview.faktor_hinweis }}</div>
                                                 <div v-if="allPreview.warnhinweis" class="text-danger fw-bold mt-1">
                                                     <i class="bi bi-exclamation-triangle-fill"></i> {{ allPreview.warnhinweis }}
+                                                </div>
+                                                <div v-if="allPreview.lagerhinweis" class="text-warning-emphasis fw-bold mt-1">
+                                                    <i class="bi bi-exclamation-triangle-fill"></i> {{ allPreview.lagerhinweis }}
+                                                    <a v-if="allPreview.lager_link" :href="allPreview.lager_link"
+                                                       target="_blank" rel="noopener" class="d-inline-block">
+                                                        Bestandskorrektur öffnen
+                                                    </a>
                                                 </div>
                                                 <div v-if="allPreview.dosierung" class="text-muted mt-1">
                                                     <i class="bi bi-capsule"></i> {{ allPreview.dosierung }}
@@ -329,6 +344,18 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                                             <i class="bi bi-printer"></i> Rezeptzusatz drucken
                                                         </a>
                                                     </div>
+                                                    <div class="col-12 mt-2">
+                                                        <div v-if="perms.can_edit" class="mb-2">
+                                                            <label class="form-label small mb-1">Optionale Praxisvorlage für Rezeptzusätze</label>
+                                                            <div class="d-flex gap-2"><textarea class="form-control form-control-sm" rows="2" v-model="humanrezeptVorlage" placeholder="Leer lassen, wenn kein Zusatztext verwendet wird"></textarea><button type="button" class="btn btn-sm btn-outline-secondary" @click="saveHumanrezeptVorlage">Vorlage speichern</button></div>
+                                                        </div>
+                                                        <button v-if="perms.can_insert" type="button" class="btn btn-sm btn-outline-primary" @click="newHumanrezept(p)">
+                                                            <i class="bi bi-prescription2"></i> Heimtier-Rezept anlegen
+                                                        </button>
+                                                        <a v-for="r in humanrezepteFuerPosition(p.id)" :key="r.id" class="btn btn-sm btn-outline-secondary ms-1" target="_blank" rel="noopener" :href="`./karteikarte-api.php?action=humanrezept/print/${r.id}`">
+                                                            Rezept {{ r.nummer }} · {{ r.arzneimittel }} drucken
+                                                        </a>
+                                                    </div>
                                                 </div>
                                             </td>
                                         </tr>
@@ -336,4 +363,98 @@ L=Leistung, I=Impfung, R=Fremdleistung, V=Verbrauchsmaterial, W=Waren, S=Standar
                                     </tbody>
                                 </table>
                                 </div>
+                                <section v-if="humanrezeptOpen" class="form-card mt-3">
+                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                                        <h5 class="mb-0">Heimtier-Rezepte für diese Behandlung</h5>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @click="humanrezeptOpen=false; humanrezeptForm=null; humanrezeptActiveItem=null">Schließen</button>
+                                    </div>
+                                    <p class="small text-muted">Rezepte können unabhängig von Medikamentenbestand und Behandlungsposition erstellt werden. Jede ausgewählte Arznei erhält wegen eigener Stärke, Menge und Dosierung ein separates Rezept.</p>
+                                    <div class="row g-3">
+                                        <div class="col-lg-6">
+                                            <strong>Medikamente dieser Behandlung</strong>
+                                            <div v-if="humanrezeptMedikamenteDerBehandlung().length" class="border rounded p-2 mt-2">
+                                                <div v-for="m in humanrezeptMedikamenteDerBehandlung()" :key="m.id" class="form-check">
+                                                    <input class="form-check-input" type="checkbox" :id="'rezept-med-' + m.id" :value="m.id" v-model.number="humanrezeptSelectedMedIds">
+                                                    <label class="form-check-label" :for="'rezept-med-' + m.id">{{ m.bezeichnung }} <span class="text-muted">({{ m.typ === 'A' ? 'Abgabe' : 'Anwendung' }})</span></label>
+                                                </div>
+                                                <button type="button" class="btn btn-sm btn-outline-primary mt-2" @click="queueHumanrezeptMedikamente">Auswahl zur Rezeptliste hinzufügen</button>
+                                            </div>
+                                            <p v-else class="small text-muted mt-2">In dieser Behandlung sind noch keine Medikamentenpositionen erfasst.</p>
+                                            <div class="input-group input-group-sm mt-3">
+                                                <input class="form-control" v-model="humanrezeptManualName" placeholder="Zusätzliches Arzneimittel manuell eingeben">
+                                                <button class="btn btn-outline-primary" type="button" @click="addManualHumanrezeptMedikament">Hinzufügen</button>
+                                            </div>
+                                            <div v-if="humanrezeptQueue.length" class="list-group list-group-flush mt-3">
+                                                <div v-for="item in humanrezeptQueue" :key="item.key" class="list-group-item d-flex align-items-center justify-content-between gap-2 px-0">
+                                                    <span>{{ item.arzneimittel }} <span v-if="item.erledigt" class="badge text-bg-success">archiviert</span></span>
+                                                    <button v-if="!item.erledigt" type="button" class="btn btn-sm btn-outline-primary" @click="newHumanrezept(item)">Rezept erfassen</button>
+                                                </div>
+                                            </div>
+                                            <div v-if="perms.can_edit" class="mt-3">
+                                                <label class="form-label small mb-1">Optionale Praxisvorlage</label>
+                                                <div class="d-flex gap-2"><textarea class="form-control form-control-sm" rows="2" v-model="humanrezeptVorlage" placeholder="Zusatztext für künftige Rezepte"></textarea><button type="button" class="btn btn-sm btn-outline-secondary" @click="saveHumanrezeptVorlage">Vorlage speichern</button></div>
+                                            </div>
+                                            <div v-if="humanrezepte.length" class="mt-3">
+                                                <strong>Archivierte Rezepte</strong>
+                                                <div v-for="r in humanrezepte" :key="r.id" class="mt-1">
+                                                    <a target="_blank" rel="noopener" :href="`./karteikarte-api.php?action=humanrezept/print/${r.id}`">Rezept {{ r.nummer }} · {{ r.arzneimittel }}</a>
+                                                    <div v-if="r.storniert_am" class="small text-danger">
+                                                        Storniert am {{ new Date(r.storniert_am).toLocaleString('de-DE') }}
+                                                        · Benutzer-ID {{ r.storniert_von }} · {{ r.stornogrund }}
+                                                    </div>
+                                                    <details v-else-if="perms.can_edit" class="small">
+                                                        <summary>Rezept stornieren</summary>
+                                                        <form @submit.prevent="storniereHumanrezept(r, $event.target.elements.grund.value)">
+                                                            <label class="form-label w-100">Stornogrund
+                                                                <textarea class="form-control form-control-sm" name="grund" required maxlength="1000"></textarea>
+                                                            </label>
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger" :disabled="humanrezeptStornoLaeuft">Storno bestätigen</button>
+                                                        </form>
+                                                    </details>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div v-if="humanrezeptForm" class="col-lg-6">
+                                            <form class="border rounded p-3" @submit.prevent="saveHumanrezept">
+                                                <h6>Tierärztliche Verschreibung</h6>
+                                                <p class="small text-muted">Papierausgabe mit Unterschriftsfeld. Das Rezept wird unveränderlich archiviert.</p>
+                                                <div class="form-check mb-2">
+                                                    <input id="heimtier-bestaetigt" class="form-check-input" type="checkbox" v-model="humanrezeptForm.heimtier_bestaetigt" required>
+                                                    <label class="form-check-label" for="heimtier-bestaetigt">Das Tier dient nicht der Gewinnung von Lebensmitteln.</label>
+                                                </div>
+                                                <div v-if="!humanrezeptPositionId" class="alert alert-warning small py-2">
+                                                    Freitext-Arzneimittel werden nicht automatisch gegen die BtM-Liste geprüft. Für Betäubungsmittel das amtliche Sonderformular verwenden.
+                                                    <div class="form-check mt-2"><input id="kein-btm-bestaetigt" class="form-check-input" type="checkbox" v-model="humanrezeptForm.kein_btm_bestaetigt" required><label class="form-check-label" for="kein-btm-bestaetigt">Ich habe geprüft, dass für dieses Arzneimittel kein BtM-Sonderformular erforderlich ist.</label></div>
+                                                </div>
+                                                <div class="row g-2">
+                                                    <div class="col-md-6"><label class="form-label">Tierhalter</label><input class="form-control" v-model="humanrezeptForm.tierhalter_name" required></div>
+                                                    <div class="col-md-6"><label class="form-label">Anschrift</label><input class="form-control" v-model="humanrezeptForm.tierhalter_anschrift" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Tier</label><input class="form-control" v-model="humanrezeptForm.tier_name" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Tierart</label><input class="form-control" v-model="humanrezeptForm.tierart" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Arzneimittel</label><input class="form-control" v-model="humanrezeptForm.arzneimittel" required></div>
+                                                    <div class="col-md-3"><label class="form-label">Stärke</label><input class="form-control" v-model="humanrezeptForm.staerke" required></div>
+                                                    <div class="col-md-3"><label class="form-label">Darreichungsform</label><input class="form-control" v-model="humanrezeptForm.darreichungsform" required></div>
+                                                    <div class="col-md-3"><label class="form-label">Menge</label><input class="form-control" v-model="humanrezeptForm.menge" required></div>
+                                                    <div class="col-md-3"><label class="form-label">Gültig bis</label><input type="date" class="form-control" v-model="humanrezeptForm.gueltig_bis" required></div>
+                                                    <div class="col-md-6"><label class="form-label">Dosierung pro Tier und Tag</label><textarea class="form-control" v-model="humanrezeptForm.dosierung" required></textarea></div>
+                                                    <div class="col-md-6"><label class="form-label">Anwendungsdauer</label><input class="form-control" v-model="humanrezeptForm.anwendungsdauer" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Ausstellungsdatum</label><input type="date" class="form-control" v-model="humanrezeptForm.ausgestellt_am" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Verschreibende Person</label><input class="form-control" v-model="humanrezeptForm.verschreibende_person" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Berufsbezeichnung</label><input class="form-control" v-model="humanrezeptForm.berufsbezeichnung" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Name der Praxis</label><input class="form-control" v-model="humanrezeptForm.praxis_name" required></div>
+                                                    <div class="col-md-4"><label class="form-label">Telefon der Praxis</label><input class="form-control" v-model="humanrezeptForm.praxis_telefon" required></div>
+                                                    <div class="col-12"><label class="form-label">Praxisanschrift</label><input class="form-control" v-model="humanrezeptForm.praxis_anschrift" required></div>
+                                                    <div class="col-md-6"><label class="form-label">Apotheke (optional)</label><input class="form-control" v-model="humanrezeptForm.apotheke"></div>
+                                                    <div class="col-md-6"><label class="form-label">Optionaler Praxis-Zusatztext</label><textarea class="form-control" v-model="humanrezeptForm.zusatztext"></textarea></div>
+                                                    <div class="col-12 form-check ms-2"><input id="rezeptur" class="form-check-input" type="checkbox" v-model="humanrezeptForm.rezeptur"><label class="form-check-label" for="rezeptur">Apothekenrezeptur</label></div>
+                                                    <template v-if="humanrezeptForm.rezeptur">
+                                                        <div class="col-md-6"><label class="form-label">Zusammensetzung</label><textarea class="form-control" v-model="humanrezeptForm.rezeptur_zusammensetzung" required></textarea></div>
+                                                        <div class="col-md-6"><label class="form-label">Gebrauchsanweisung</label><textarea class="form-control" v-model="humanrezeptForm.gebrauchsanweisung" required></textarea></div>
+                                                    </template>
+                                                </div>
+                                                <div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Archivieren und drucken</button><button class="btn btn-outline-secondary" type="button" @click="humanrezeptForm=null; humanrezeptActiveItem=null; humanrezeptPositionId=null">Abbrechen</button></div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </section>
                             </div>

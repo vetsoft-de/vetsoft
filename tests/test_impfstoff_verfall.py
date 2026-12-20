@@ -90,6 +90,7 @@ def test_vorschau_warnt_bei_abgelaufener_charge(api, autotest_impfung):
     assert code == 200, preview
     assert "abgelaufen" in preview["warnhinweis"]
     assert "AUTOTEST_VF" in preview["warnhinweis"]
+    assert preview["lager_link"] == f"../tools/lagerbestand.php?typ=impfung&item_id={impfung_id}"
 
 
 def test_vorschau_zeigt_bei_gueltiger_charge_nur_die_charge(api, autotest_impfung):
@@ -97,3 +98,25 @@ def test_vorschau_zeigt_bei_gueltiger_charge_nur_die_charge(api, autotest_impfun
     code, preview = api.get("kartei", f"karteikarte-api.php?action=behposition/all-preview&typ=I&id={impfung_id}&menge=1")
     assert code == 200, preview
     assert preview["warnhinweis"] == "Aktuelle Charge: AUTOTEST_VF"
+
+
+def test_verfall_ausbuchen_speichert_charge_und_verfalldatum(api, autotest_impfung):
+    gestern = (date.today() - timedelta(days=1)).isoformat()
+    impfung_id = autotest_impfung(gestern)
+    _in_gebrauch_nehmen(api, autotest_impfung, impfung_id)
+    hinweis = _verfall_ids(api)[impfung_id]
+    code, buchung = api.post_json("tools", "lagerbestand-api.php?action=ausbuchung/create", {
+        "typ": "impfung", "item_id": impfung_id, "menge": 1, "grund": "verfallen",
+        "charge": hinweis["charge"], "verfalldatum": hinweis["verfalldatum"],
+    })
+    assert code == 201, buchung
+    try:
+        assert buchung["datum"] == date.today().isoformat()
+        assert buchung["bestand_nachher"] == 0
+        code, protokoll = api.get("tools", f"lagerbestand-api.php?action=ausbuchung/list&typ=impfung&item_id={impfung_id}")
+        assert code == 200, protokoll
+        assert protokoll[0]["charge"] == hinweis["charge"]
+        assert protokoll[0]["verfalldatum"]  # DB-DateStyle unabhängig vom Formular
+    finally:
+        code, data = api.post_json("tools", f"lagerbestand-api.php?action=ausbuchung/rueckgaengig/{buchung['id']}", {})
+        assert code == 201, data

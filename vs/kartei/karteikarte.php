@@ -105,7 +105,12 @@ $db->close();
         </nav>
 
         <div class="container-fluid py-4">
-            <app-alert :message="message" @close="message = null"></app-alert>
+            <app-alert :message="message" @close="message = null">
+                <a v-for="(link, index) in message?.lagerLinks || []" :key="link"
+                   :href="link" target="_blank" rel="noopener" class="alert-link d-inline-block mx-2">
+                    Bestandskorrektur öffnen<span v-if="message.lagerLinks.length > 1"> ({{ index + 1 }})</span>
+                </a>
+            </app-alert>
 
             <app-loading v-if="loading" padding="py-5"></app-loading>
 
@@ -278,6 +283,10 @@ $db->close();
                                             @click="openSammelzahlung" title="Offene Behandlungen des Besitzers/Patienten direkt bezahlen (Kasse)">
                                         <i class="bi bi-cash-coin"></i> Sammelzahlung
                                     </button>
+                                    <button v-if="perms.can_insert" type="button" class="badge text-bg-success border-0"
+                                            @click="startHumanrezept" title="Heimtier-Rezept für diese Behandlung erstellen">
+                                        <i class="bi bi-prescription2"></i> Rezept erstellen
+                                    </button>
                                 </div>
                                 <span class="badge text-bg-secondary">Heute: {{ heuteAnzeige }}</span>
                             </div>
@@ -389,6 +398,16 @@ $db->close();
                     allPreviewSeq: 0,
                     humanUmwidmungForm: null,
                     humanUmwidmungItem: null,
+                    humanrezeptForm: null,
+                    humanrezeptPositionId: null,
+                    humanrezeptOpen: false,
+                    humanrezeptQueue: [],
+                    humanrezeptSelectedMedIds: [],
+                    humanrezeptManualName: '',
+                    humanrezeptActiveItem: null,
+                    humanrezepte: [],
+                    humanrezeptVorlage: '',
+                    humanrezeptStornoLaeuft: false,
                     umwidmungExpandedId: null,
                     laborusListe: [],
                     laborusForm: null,
@@ -739,6 +758,12 @@ $db->close();
                     this.cancelHumanUmwidmung();
                     this.umwidmungExpandedId = null;
                     this.allText = '';
+                    this.humanrezeptForm = null;
+                    this.humanrezeptPositionId = null;
+                    this.humanrezeptActiveItem = null;
+                    this.humanrezeptQueue = [];
+                    this.humanrezeptSelectedMedIds = [];
+                    this.humanrezeptOpen = false;
                 },
                 allText() {
                     this.allResults = [];

@@ -22,7 +22,35 @@ def _netto_aus_liste(api, behandlung_id, pos_id):
     return eintrag
 
 
-def test_nicht_verfuegbares_medikament_nicht_suchbar_oder_einfuegbar(api, scratch_besitzer, scratch_patient, scratch_behandlung):
+def test_bestandswarnung_bei_nullbestand_erlaubt_eingabe(api, scratch_besitzer, scratch_patient, scratch_behandlung):
+    code, med = api.post_json("stamm", "zentral-api.php?action=medikament/create", {
+        "bezeichnung": "AUTOTEST_LagerWarnung", "med_typ_id": 1524, "verfuegbar": "1",
+    })
+    assert code == 201, med
+    med_id = med["id"]
+    besitzer_id = scratch_besitzer()
+    patient_id = scratch_patient(besitzer_id)
+    behandlung_id = scratch_behandlung(patient_id)
+    code, result = api.get("kartei", f"karteikarte-api.php?action=behposition/all-search&text=MAUTOTEST_LagerWarnung")
+    assert code == 200, result
+    assert any(item["bezeichnung"] == "AUTOTEST_LagerWarnung" and item["lagerhinweis"] for item in result["items"]), result
+
+    code, preview = api.get("kartei", f"karteikarte-api.php?action=behposition/all-preview&typ=M&tp=0&id={med_id}&menge=1")
+    assert code == 200, preview
+    assert preview["lagerhinweis"]
+    assert preview["lager_link"] == f"../tools/lagerbestand.php?typ=medikament&item_id={med_id}"
+
+    code, data = api.post_json("kartei", "karteikarte-api.php?action=behposition/all-confirm", {
+        "behandlung_id": behandlung_id, "patient_id": patient_id,
+        "typ": "M", "tp": False, "menge": 1, "item_id": med_id,
+    })
+    assert code == 200, data
+    assert data["warnung"]
+    assert data["lager_links"] == [preview["lager_link"]]
+    api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")
+
+
+def test_verfuegbarkeitsflag_blockiert_eingabe_nicht(api, scratch_besitzer, scratch_patient, scratch_behandlung):
     code, med = api.post_json("stamm", "zentral-api.php?action=medikament/create", {
         "bezeichnung": "AUTOTEST_NichtVerfuegbar",
         "med_typ_id": 1524,
@@ -35,8 +63,8 @@ def test_nicht_verfuegbares_medikament_nicht_suchbar_oder_einfuegbar(api, scratc
             "kartei",
             "karteikarte-api.php?action=behposition/all-search&text=MAUTOTEST_NichtVerfuegbar",
         )
-        assert code == 422
-        assert med_id not in [item["id"] for item in treffer.get("items", [])]
+        assert code == 200, treffer
+        assert str(med_id) in [str(item["id"]) for item in treffer["items"]]
 
         besitzer_id = scratch_besitzer()
         patient_id = scratch_patient(besitzer_id)
@@ -46,7 +74,7 @@ def test_nicht_verfuegbares_medikament_nicht_suchbar_oder_einfuegbar(api, scratc
             "kartei",
             f"karteikarte-api.php?action=behposition/all-preview&typ=M&tp=0&id={med_id}&menge=1",
         )
-        assert code == 404
+        assert code == 200
 
         code, data = api.post_json("kartei", "karteikarte-api.php?action=behposition/all-confirm", {
             "behandlung_id": behandlung_id,
@@ -56,8 +84,7 @@ def test_nicht_verfuegbares_medikament_nicht_suchbar_oder_einfuegbar(api, scratc
             "menge": 1,
             "item_id": med_id,
         })
-        assert code == 422
-        assert "nicht mehr verfügbar" in data["error"]
+        assert code == 200, data
     finally:
         api.delete("stamm", f"zentral-api.php?action=medikament/delete/{med_id}")
 

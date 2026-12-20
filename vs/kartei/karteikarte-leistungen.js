@@ -12,6 +12,48 @@ const KarteiLeistungenMixin = {
             const data = await res.json();
             this.behpositionen = data.items;
             this.behpositionSumme = data.summe;
+            await this.loadHumanrezepte();
+        },
+        async loadHumanrezepte() {
+            if (!this.selectedBehandlung) return;
+            try {
+                const res = await this.apiFetch(`./karteikarte-api.php?action=humanrezept/list&behandlung_id=${this.selectedBehandlung.id}`);
+                const data = await res.json();
+                if (res.ok) this.humanrezepte = data;
+                const configRes = await this.apiFetch('./karteikarte-api.php?action=humanrezept/config');
+                const config = await configRes.json();
+                if (configRes.ok) this.humanrezeptVorlage = config.zusatzvorlage || '';
+            } catch (error) { this.humanrezepte = []; }
+        },
+        async saveHumanrezeptVorlage() {
+            try {
+                const res = await this.apiFetch('./karteikarte-api.php?action=humanrezept/config', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ zusatzvorlage: this.humanrezeptVorlage }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Vorlage konnte nicht gespeichert werden');
+                this.showMessage('Praxis-Zusatzvorlage gespeichert', 'success');
+            } catch (error) { this.showMessage(error.message, 'danger'); }
+        },
+        async storniereHumanrezept(rezept, grund) {
+            const fall = this.selectedBehandlung?.id;
+            if (!fall || this.humanrezeptStornoLaeuft || !grund.trim()) return;
+            this.humanrezeptStornoLaeuft = true;
+            try {
+                const res = await this.apiFetch(`./karteikarte-api.php?action=humanrezept/storno/${rezept.id}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ behandlung_id: fall, grund }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Storno fehlgeschlagen');
+                this.showMessage(`Rezept Nr. ${data.nummer} storniert`, 'success');
+                if (this.selectedBehandlung?.id === fall) await this.loadHumanrezepte();
+            } catch (error) {
+                this.showMessage(error.message, 'danger');
+            } finally {
+                this.humanrezeptStornoLaeuft = false;
+            }
         },
         // Wie loadBehpositionen(), aber fuer den periodischen
         // Hintergrund-Refresh: wenn dieselbe Karteikarte an einer
@@ -195,7 +237,8 @@ const KarteiLeistungenMixin = {
         },
         async chooseAllResult(item) {
             if (!this.allMeta || this.allConfirming || this.humanUmwidmungForm) return;
-            if (item.humanarzneimittel) {
+            const isMedication = ['M', 'A'].includes(this.allMeta.typ);
+            if (item.humanarzneimittel || isMedication) {
                 this.allSelectedIndex = this.allResults.indexOf(item);
                 const fall = this.selectedBehandlung.id;
                 clearTimeout(this.allPreviewTimer);
@@ -206,18 +249,27 @@ const KarteiLeistungenMixin = {
                     this.allConfirming = false;
                 }
                 if (this.selectedBehandlung?.id !== fall || this.allResults[this.allSelectedIndex] !== item) return;
-                if (!this.allPreview?.humanarzneimittel) {
+                const tamAbweichung = !!this.allPreview?.tam_pruefung?.abweichung;
+                if (!this.allPreview?.humanarzneimittel && !tamAbweichung) {
+                    if (!item.humanarzneimittel) {
+                        await this.confirmAllResult(item);
+                        return;
+                    }
                     this.showMessage('Präparat bitte erneut suchen und prüfen.', 'warning');
                     return;
                 }
                 this.humanUmwidmungItem = item;
                 this.humanUmwidmungForm = {
                     indikation: this.selectedBehandlung?.diagnose || '',
-                    begruendung: this.allPreview?.apothekenliste_text || '',
+                    begruendung: this.allPreview?.tam_pruefung?.abweichung
+                        ? `TAM-Listenhinweis: ${this.allPreview.tam_pruefung.arzneimittel || 'Arzneimittel'} ist für die Tierart ${this.allPreview.tam_pruefung.tierart} nicht als zugelassen gelistet. Fachliche Prüfung und Entscheidung dokumentieren.`
+                        : (this.allPreview?.apothekenliste_text || ''),
                     tierart: this.patient?.tierart || '',
                     gewicht: this.selectedBehandlung?.pat_gewicht || this.patient?.gewicht || '',
                     grundlage: [
-                        this.allPreview?.umwidmung_grundlage || 'Erklärung: Verschreibung gem. Art. 112 VO (EU) 2019/6 (Umwidmung)',
+                        this.allPreview?.tam_pruefung?.abweichung
+                            ? `HI-Tier TAM-Abgleich: ${this.allPreview.tam_pruefung.znr || ''} / ${this.allPreview.tam_pruefung.pid || ''}; gelistete Tierarten: ${this.allPreview.tam_pruefung.gelistete_tierarten || 'keine'}. Listenhinweis, keine automatische Zulassungsentscheidung.`
+                            : (this.allPreview?.umwidmung_grundlage || 'Erklärung: Verschreibung gem. Art. 112 VO (EU) 2019/6 (Umwidmung)'),
                         this.allPreview?.umwidmung_unterschrift || '',
                     ].filter(Boolean).join('\n\n'),
                     pruefdatum: new Date().toLocaleDateString('sv-SE'),
@@ -244,6 +296,104 @@ const KarteiLeistungenMixin = {
             if (!this.humanUmwidmungItem || this.allConfirming) return;
             await this.confirmAllResult(this.humanUmwidmungItem, this.humanUmwidmungForm);
         },
+        humanrezeptMedikamenteDerBehandlung() {
+            return (this.behpositionen || []).filter(p => ['M', 'A'].includes(p.typ));
+        },
+        startHumanrezept() {
+            this.activeTab = 'leistungen';
+            this.humanrezeptOpen = true;
+            this.humanrezeptForm = null;
+            this.humanrezeptPositionId = null;
+            this.humanrezeptActiveItem = null;
+            this.humanrezeptQueue = [];
+            this.humanrezeptSelectedMedIds = [];
+            this.humanrezeptManualName = '';
+        },
+        queueHumanrezeptMedikamente() {
+            const selected = new Set((this.humanrezeptSelectedMedIds || []).map(Number));
+            for (const p of this.humanrezeptMedikamenteDerBehandlung()) {
+                if (!selected.has(Number(p.id))) continue;
+                const key = `position-${p.id}`;
+                if (!this.humanrezeptQueue.some(item => item.key === key)) {
+                    this.humanrezeptQueue.push({ key, position_id: Number(p.id), arzneimittel: p.bezeichnung, erledigt: false });
+                }
+            }
+            this.humanrezeptSelectedMedIds = [];
+        },
+        addManualHumanrezeptMedikament() {
+            const name = (this.humanrezeptManualName || '').trim();
+            if (!name) return;
+            this.humanrezeptQueue.push({ key: `manual-${Date.now()}-${this.humanrezeptQueue.length}`, position_id: null, arzneimittel: name, erledigt: false });
+            this.humanrezeptManualName = '';
+        },
+        async newHumanrezept(p = null) {
+            const b = this.besitzer || {};
+            const patient = this.patient || {};
+            this.humanrezeptOpen = true;
+            this.humanrezeptActiveItem = p && p.key ? p : null;
+            this.humanrezeptPositionId = p ? (p.position_id ?? p.id ?? null) : null;
+            this.humanrezeptForm = {
+                arzneimittel: p ? (p.arzneimittel || p.bezeichnung || '') : '',
+                heimtier_bestaetigt: false,
+                kein_btm_bestaetigt: false,
+                ausgestellt_am: new Date().toLocaleDateString('sv-SE'),
+                gueltig_bis: '',
+                tierhalter_name: [b.titel, b.vorname, b.name].filter(Boolean).join(' '),
+                tierhalter_anschrift: [b.strasse, [b.plz, b.wohnort].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+                tier_name: patient.name || '', tierart: patient.tierart || '',
+                staerke: '', darreichungsform: '', menge: '', dosierung: '', anwendungsdauer: '',
+                verschreibende_person: '', berufsbezeichnung: 'Tierärztin / Tierarzt', praxis_name: '',
+                praxis_anschrift: '', praxis_telefon: '', apotheke: '',
+                rezeptur: false, rezeptur_zusammensetzung: '', gebrauchsanweisung: '', zusatztext: this.humanrezeptVorlage || '',
+            };
+            const form = this.humanrezeptForm;
+            const fall = this.selectedBehandlung?.id;
+            if (!fall) return;
+            const params = new URLSearchParams({
+                behandlung_id: fall,
+                behposition_id: this.humanrezeptPositionId || '',
+            });
+            try {
+                const res = await this.apiFetch(`./karteikarte-api.php?action=humanrezept/vorbelegung&${params}`);
+                if (!res.ok) throw new Error();
+                const defaults = await res.json();
+                if (this.humanrezeptForm !== form || this.selectedBehandlung?.id !== fall) return;
+                for (const [feld, wert] of Object.entries(defaults)) {
+                    if (form[feld] === '' && wert) form[feld] = wert;
+                }
+            } catch {
+                if (this.humanrezeptForm === form) {
+                    this.showMessage('Praxis- und Medikamentendaten konnten nicht vorausgefüllt werden.', 'warning');
+                }
+            }
+        },
+        async saveHumanrezept() {
+            if (!this.humanrezeptForm || !this.selectedBehandlung) return;
+            try {
+                const res = await this.apiFetch('./karteikarte-api.php?action=humanrezept/create', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...this.humanrezeptForm, behandlung_id: this.selectedBehandlung.id,
+                        patient_id: this.patientId, behposition_id: this.humanrezeptPositionId }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Rezept konnte nicht archiviert werden');
+                this.showMessage(`Rezept ${data.nummer} unveränderlich archiviert`, 'success');
+                window.open(`./karteikarte-api.php?action=humanrezept/print/${data.id}`, '_blank', 'noopener');
+                if (this.humanrezeptActiveItem) {
+                    const savedKey = this.humanrezeptActiveItem.key;
+                    this.humanrezeptQueue = this.humanrezeptQueue.map(item => item.key === savedKey ? { ...item, erledigt: true } : item);
+                }
+                this.humanrezeptForm = null;
+                this.humanrezeptPositionId = null;
+                this.humanrezeptActiveItem = null;
+                await this.loadHumanrezepte();
+            } catch (error) {
+                this.showMessage(error.message, 'danger');
+            }
+        },
+        humanrezepteFuerPosition(positionId) {
+            return this.humanrezepte.filter(r => Number(r.position_id) === Number(positionId));
+        },
         async confirmAllResult(item, umwidmung = null) {
             this.allConfirming = true;
             try {
@@ -262,8 +412,13 @@ const KarteiLeistungenMixin = {
                     })
                 });
                 const result = await res.json();
-                if (!res.ok) throw new Error(result.error || 'Fehler beim Übernehmen');
+                if (!res.ok) {
+                    this.showMessage(result.error || 'Fehler beim Übernehmen', result.lager_links?.length ? 'warning' : 'danger');
+                    this.message.lagerLinks = result.lager_links;
+                    return;
+                }
                 this.showMessage(result.warnung ? result.warnung : 'Position übernommen', result.warnung ? 'warning' : 'success');
+                this.message.lagerLinks = result.lager_links;
                 this.cancelHumanUmwidmung();
                 this.allText = '';
                 this.allResults = [];
@@ -303,6 +458,8 @@ const KarteiLeistungenMixin = {
                     typ: this.allMeta.typ,
                     tp: this.allMeta.tp ? 1 : 0,
                     id: item.id,
+                    patient_id: this.patientId,
+                    behandlung_id: this.selectedBehandlung?.id || '',
                     menge: this.allMeta.menge,
                     faktor: this.allFaktor || 1,
                 });

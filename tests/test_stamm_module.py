@@ -573,12 +573,21 @@ def test_umwidmung_pro_position_ohne_lagerzugang(
     payload = dict(behandlung_id=beh, patient_id=pat, typ=typ, tp=tp, menge=1, item_id=med)
     doc = dict(indikation="Test", begruendung="Testfall", grundlage="Testgrundlage",
                pruefdatum="2026-01-01", rechnung_text="Rechnung", beleg_text="Beleg")
-    for invalid in [None, dict(doc, begruendung=" "), dict(doc, pruefdatum="2026-02-31"),
+    for invalid in [None, dict(doc, pruefdatum="2026-02-31"),
                     dict(doc, gewicht=-1), dict(doc, beleg_text="x"*1001)]:
         code, result = api.post_json("kartei", base+"all-confirm", dict(payload, umwidmung=invalid))
         assert code == 422, result
     code, result = api.get("kartei", base + f"list&behandlung_id={beh}")
     assert code == 200 and result["items"] == [], result
+    # Die Dokumentation wird auch mit leeren optionalen Feldern gespeichert.
+    code, result = api.post_json("kartei", base + "all-confirm", dict(payload, umwidmung={}))
+    assert code == 200, result
+    code, result = api.get("kartei", base + f"list&behandlung_id={beh}")
+    assert code == 200 and len(result["items"]) == 1, result
+    optional = result["items"][0]
+    assert not optional["umwidmung"]["begruendung"]
+    code, result = api.delete("kartei", base + f"delete/{optional['id']}")
+    assert code == 200, result
     # Zwei Buchungen ohne Zugang, auch bei bereits negativem Bestand.
     for grund in ["erster Fall", "zweiter Fall"]:
         code, result = api.post_json("kartei", base+"all-confirm",

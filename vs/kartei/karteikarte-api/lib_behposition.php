@@ -5,6 +5,50 @@
 if (!defined('KARTEI26_API')) { http_response_code(404); exit; }
 
 require_once __DIR__ . '/../../vs_lib/umwidmung.php';
+require_once __DIR__ . '/../../vs_lib/tam_tierart.php';
+require_once __DIR__ . '/../../vs_lib/lagerbestand_lib.php';
+
+function behposition_lager_sperre_aktiv()
+{
+    return defined('lagerbestand_eingabe_sperren') && in_array(strtolower(trim((string)lagerbestand_eingabe_sperren)), ['1', 'ja', 'true'], true);
+}
+
+function behposition_lager_typ($typ): ?string
+{
+    return match ($typ) {
+        'M', 'A' => 'medikament',
+        'I' => 'impfung',
+        default => null,
+    };
+}
+
+function behposition_lager_link($typ, $id): string
+{
+    return '../tools/lagerbestand.php?' . http_build_query([
+        'typ' => behposition_lager_typ($typ),
+        'item_id' => (int)$id,
+    ]);
+}
+
+function behposition_lager_sperrantwort(string $hinweis, string $link): void
+{
+    http_response_code(422);
+    echo json_encode(['error' => $hinweis, 'lager_links' => [$link]], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+function behposition_lagerhinweis($db, $typ, $id, $menge, $tp = false)
+{
+    $lagerTyp = behposition_lager_typ($typ);
+    if ($lagerTyp === null) return null;
+    $bestand = lagerbestand_berechne($db, $lagerTyp, (int)$id);
+    if ($bestand === null) return null;
+    $verbrauch = lagerbestand_austragungsmenge($lagerTyp, $menge, $tp, $bestand['t_anteil']);
+    $rest = round($bestand['bestand'] - $verbrauch, 2);
+    if ($bestand['bestand'] > 0 && $rest > 0) return null;
+    return 'Achtung: Der berechnete Lagerbestand ist ' . number_format($bestand['bestand'], 2, ',', '.') .
+        ($rest < $bestand['bestand'] ? ' und reicht für diese Menge nicht aus.' : '.');
+}
 
 function validiere_umwidmung($werte)
 {
@@ -76,7 +120,7 @@ function behposition_sperr_status($db, $behandlungId)
 // Ruft je nach (bereits validiertem) typ/tp die passende, unveraenderte
 // insert_*()-Funktion aus behandlung_position_lib.php auf (fuer die Alles-
 // Erfassung, action=behposition/all-confirm).
-function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId, $behandlungId, &$positionId = null)
+function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId, $behandlungId, &$positionId = null, &$lagerLinks = [])
 {
     // Die Positions-Funktionen in behandlung_position_lib.php setzen diese Werte in SQL-Text
     // ein - hier auf Ganzzahlen festnageln.
@@ -92,20 +136,34 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
         case 'A':
             $nameColumn = $tp ? 't_bezeichnung' : 'bezeichnung';
             $db->query_params(
-                "SELECT 1 FROM vs_medikament WHERE medikament_id = $1 AND verfuegbar = '1' " .
+                "SELECT 1 FROM vs_medikament WHERE medikament_id = $1 " .
                 "AND $nameColumn IS NOT NULL AND btrim($nameColumn) <> '' FOR UPDATE",
                 [$id]
             );
-            if (!$db->fetch_row()) api_fail(422, 'Dieses Medikament ist nicht mehr verfügbar.');
+            if (!$db->fetch_row()) api_fail(422, 'Dieses Medikament ist nicht mehr vorhanden.');
             $db->free_result();
+            $hinweis = behposition_lagerhinweis($db, $typ, $id, $menge, $tp);
+            if ($hinweis !== null) {
+                $link = behposition_lager_link($typ, $id);
+                if (behposition_lager_sperre_aktiv()) behposition_lager_sperrantwort($hinweis, $link);
+                $lagerLinks[$link] = $link;
+            }
             $warnung = insert_medikament($db, $typ, $menge, $id, $tp, $patientId, $behandlungId, $positionId);
+            $warnung = $hinweis === null ? $warnung : ($warnung ? $warnung . "\n" . $hinweis : $hinweis);
             break;
         case 'I':
-            $db->query_params("SELECT 1 FROM vs_impfung WHERE impfung_id = $1 AND verfuegbar = '1' AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' FOR UPDATE", [$id]);
-            if (!$db->fetch_row()) api_fail(422, 'Dieser Impfstoff ist nicht mehr verfügbar.');
+            $db->query_params("SELECT 1 FROM vs_impfung WHERE impfung_id = $1 AND bezeichnung IS NOT NULL AND btrim(bezeichnung) <> '' FOR UPDATE", [$id]);
+            if (!$db->fetch_row()) api_fail(422, 'Dieser Impfstoff ist nicht mehr vorhanden.');
             $db->free_result();
+            $hinweis = behposition_lagerhinweis($db, 'I', $id, $menge, false);
+            if ($hinweis !== null) {
+                $link = behposition_lager_link($typ, $id);
+                if (behposition_lager_sperre_aktiv()) behposition_lager_sperrantwort($hinweis, $link);
+                $lagerLinks[$link] = $link;
+            }
             insert_impfung($db, 'I', $menge, $id, $patientId, $behandlungId);
-            $warnung = impfstoff_verfall_hinweis($db, $id);
+            $verfall = impfstoff_verfall_hinweis($db, $id);
+            $warnung = $hinweis === null ? $verfall : ($verfall ? $verfall . "\n" . $hinweis : $hinweis);
             break;
         case 'F':
             insert_futter($db, 'F', $menge, $id, $tp, $patientId, $behandlungId);
@@ -127,6 +185,20 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
                 AND (t.humanarzneimittel='1' OR t.zulassung ILIKE '%Mensch%') LIMIT 1", [$id]);
             if ($db->fetch_row()) api_fail(422, 'Standard enthält Humanarzneimittel. Bitte Positionen einzeln erfassen und Umwidmung prüfen.');
             $db->free_result();
+            if (behposition_lager_sperre_aktiv()) {
+                $db->query_params("SELECT typ, position_id, menge, tp FROM vs_stapos WHERE standard_id=$1 AND typ IN ('M','A','I')", [$id]);
+                $stdItems = [];
+                while ($stdItem = $db->fetch_row()) $stdItems[] = $stdItem;
+                $db->free_result();
+                foreach ($stdItems as $stdItem) {
+                    $stdType = $stdItem[0];
+                    $stdQty = (float)$stdItem[2] * (float)$menge;
+                    $stdHint = behposition_lagerhinweis($db, $stdType, (int)$stdItem[1], $stdQty, (bool)$stdItem[3]);
+                    if ($stdHint !== null) {
+                        behposition_lager_sperrantwort($stdHint, behposition_lager_link($stdType, $stdItem[1]));
+                    }
+                }
+            }
             $warnung = insert_standard($db, 'S', $menge, $id, $patientId, $behandlungId, $faktor);
             // Impfungen in der Standardbehandlung ebenso pruefen wie Einzelbuchungen
             $hinweise = $warnung ? [$warnung] : [];
@@ -137,6 +209,12 @@ function insert_position_by_typ($db, $typ, $menge, $id, $tp, $faktor, $patientId
             foreach ($impfIds as $impfId) {
                 $h = impfstoff_verfall_hinweis($db, $impfId);
                 if ($h) $hinweise[] = $h;
+                $lh = behposition_lagerhinweis($db, 'I', $impfId, $menge, false);
+                if ($lh) {
+                    $hinweise[] = $lh;
+                    $link = behposition_lager_link('I', $impfId);
+                    $lagerLinks[$link] = $link;
+                }
             }
             $warnung = $hinweise ? implode(' ', $hinweise) : null;
             break;
@@ -287,7 +365,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
                 "COALESCE(t.apothekenliste_text, ''), COALESCE(t.bezeichnung, ''), " .
                 "COALESCE(t.wirkstoffe, '') " .
                 "FROM vs_medikament m LEFT JOIN vs_med_typ t ON t.med_typ_id = m.med_typ_id " .
-                "WHERE m.medikament_id = $1 AND m.verfuegbar = '1'",
+                "WHERE m.medikament_id = $1",
                 [$id]
             );
             $row = $db->fetch_row();
@@ -304,6 +382,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
                 $m = ceil($m);
                 if ($m < $minMenge) $m = $minMenge;
             }
+            $out['lagerhinweis'] = behposition_lagerhinweis($db, 'M', $id, $m, $tp);
             $out['mwst_pct'] = $mwstA;
             $out['preis_brutto'] = (float)$row[1] * $m * (1 + $mwstA / 100);
             if ($row[2] !== '' && $row[2] !== null) $out['warnhinweis'] = $row[2];
@@ -319,7 +398,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
                 "COALESCE(t.apothekenliste_text, ''), COALESCE(t.bezeichnung, ''), " .
                 "COALESCE(t.wirkstoffe, '') " .
                 "FROM vs_medikament m LEFT JOIN vs_med_typ t ON t.med_typ_id = m.med_typ_id " .
-                "WHERE m.medikament_id = $1 AND m.verfuegbar = '1'",
+                "WHERE m.medikament_id = $1",
                 [$id]
             );
             $row = $db->fetch_row();
@@ -327,6 +406,7 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
             if (!$row) return null;
             $out['bezeichnung'] = $row[0];
             $out['humanarzneimittel'] = ist_humanarzneimittel($row[5], $row[4]);
+            $out['lagerhinweis'] = behposition_lagerhinweis($db, 'A', $id, $menge, false);
             $out['apothekenliste_text'] = (string)$row[6];
             $out['medikament'] = (string)$row[0];
             $out['wirkstoff'] = (string)$row[8];
@@ -350,11 +430,12 @@ function build_all_preview($db, $storedTyp, $tp, $id, $menge, $faktor)
             break;
 
         case 'I':
-            $db->query_params("SELECT bezeichnung, preis, memo, charge FROM vs_impfung WHERE impfung_id = $1 AND verfuegbar = '1'", [$id]);
+            $db->query_params("SELECT bezeichnung, preis, memo, charge FROM vs_impfung WHERE impfung_id = $1", [$id]);
             $row = $db->fetch_row();
             $db->free_result();
             if (!$row) return null;
             $out['bezeichnung'] = $row[0];
+            $out['lagerhinweis'] = behposition_lagerhinweis($db, 'I', $id, $menge, false);
             $out['mwst_pct'] = $mwstA;
             $out['preis_brutto'] = (float)$row[1] * $menge * (1 + $mwstA / 100);
             if ($row[3] !== '' && $row[3] !== null) $out['warnhinweis'] = 'Aktuelle Charge: ' . $row[3];

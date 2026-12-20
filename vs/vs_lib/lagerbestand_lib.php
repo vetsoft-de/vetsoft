@@ -27,7 +27,7 @@ function lagerbestand_lager_map($typ)
     return $map[$typ] ?? null;
 }
 
-function lagerbestand_berechne($db, $typ, $itemId, $bisDatum = null)
+function lagerbestand_berechne($db, $typ, $itemId, $bisDatum = null, int $bestandsGenauigkeit = 2)
 {
     $map = lagerbestand_lager_map($typ);
     if (!$map) return null;
@@ -99,7 +99,7 @@ function lagerbestand_berechne($db, $typ, $itemId, $bisDatum = null)
     return [
         'zugang' => round($zugang, 2),
         'abgang' => round($abgang, 2),
-        'bestand' => round($zugang - $abgang - $ausbuchung, 2),
+        'bestand' => round($zugang - $abgang - $ausbuchung, $bestandsGenauigkeit),
         't_anteil' => round($tAnteil, 6),
     ];
 }

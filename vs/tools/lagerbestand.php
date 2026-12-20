@@ -174,16 +174,15 @@ $db->close();
                             <label class="form-label">Einkaufspreis (€)</label>
                             <input type="number" step="0.01" class="form-control" v-model.number="zugangForm.preis">
                         </div>
-                        <template v-if="typ === 'impfung'">
-                            <div class="col-md-2">
-                                <label class="form-label">Charge</label>
-                                <input type="text" class="form-control" v-model="zugangForm.charge">
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label">Verfalldatum</label>
-                                <input type="date" class="form-control" v-model="zugangForm.verfalldatum">
-                            </div>
-                        </template>
+                        <div class="col-md-2">
+                            <label for="zugang-charge" class="form-label">Charge</label>
+                            <input id="zugang-charge" class="form-control" v-model="zugangForm.charge"
+                                   :maxlength="typ === 'medikament' ? 100 : 20">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="zugang-verfall" class="form-label">Verfalldatum</label>
+                            <input id="zugang-verfall" type="date" class="form-control" v-model="zugangForm.verfalldatum">
+                        </div>
                         <div class="col-12">
                             <div v-if="typ === 'medikament'" class="d-flex gap-3 small">
                                 <span class="text-muted">Einkaufspreis am Medikament:</span>
@@ -223,15 +222,15 @@ $db->close();
                             <thead>
                                 <tr>
                                     <th>Datum</th><th>Menge</th><th>Lieferant</th><th>Memo</th>
-                                    <th>EK</th><th v-if="typ === 'impfung'">Charge</th><th v-if="typ === 'impfung'">Verfalldatum</th><th></th>
+                                    <th>EK</th><th>Charge</th><th>Verfalldatum</th><th></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr v-for="z in zugaenge" :key="z.id">
                                     <td>{{ z.datum }}</td><td>{{ z.menge }}</td><td>{{ z.lieferant }}</td><td>{{ z.memo }}</td>
                                     <td>{{ (z.preis || 0).toFixed(2) }} €</td>
-                                    <td v-if="typ === 'impfung'">{{ z.charge }}</td>
-                                    <td v-if="typ === 'impfung'">{{ z.verfalldatum }}</td>
+                                    <td>{{ z.charge }}</td>
+                                    <td>{{ z.verfalldatum }}</td>
                                     <td class="text-end">
                                         <button v-if="perms.can_edit" class="btn btn-sm btn-outline-secondary" @click="editZugang(z)"><i class="bi bi-pencil"></i></button>
                                         <button v-if="perms.can_delete" class="btn btn-sm btn-outline-danger" @click="deleteZugang(z)"><i class="bi bi-trash2"></i></button>
@@ -242,40 +241,49 @@ $db->close();
                     </div>
                 </div>
 
-                <div class="form-card mb-4">
+                <div class="form-card mb-4" ref="ausbuchungBereich">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h5 class="mb-0">Manuelle Ausbuchung</h5>
                         <button v-if="perms.can_insert" type="button" class="btn btn-sm btn-warning"
-                                @click="newAusbuchung">
+                                @click="newAusbuchung()">
                             <i class="bi bi-box-arrow-down"></i> Ausbuchen
                         </button>
                     </div>
                     <form v-if="ausbuchungForm" @submit.prevent="saveAusbuchung" class="row g-3 align-items-end">
                         <div class="col-md-2">
-                            <label class="form-label">Datum *</label>
-                            <input type="date" class="form-control" v-model="ausbuchungForm.datum" required>
+                            <label for="ausbuchung-datum" class="form-label">Datum</label>
+                            <input id="ausbuchung-datum" type="date" class="form-control" v-model="ausbuchungForm.datum">
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Menge *</label>
-                            <input type="number" step="0.001" min="0.001" class="form-control"
-                                   v-model.number="ausbuchungForm.menge" required>
+                            <label for="ausbuchung-menge" class="form-label">Menge *</label>
+                            <input id="ausbuchung-menge" ref="ausbuchungMenge" type="number" step="0.001" min="0.001"
+                                   class="form-control" v-model.number="ausbuchungForm.menge" required>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">Grund *</label>
-                            <select class="form-select" v-model="ausbuchungForm.grund" required>
+                            <label for="ausbuchung-grund" class="form-label">Grund *</label>
+                            <select id="ausbuchung-grund" class="form-select" v-model="ausbuchungForm.grund" required>
                                 <option value="">Grund wählen</option>
                                 <option>Nichtverkauf</option>
                                 <option>verfallen</option>
                                 <option>beschädigt</option>
+                                <option>entsorgt</option>
+                                <option>zurückgerufen</option>
                                 <option>historische Altlast</option>
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">Memo</label>
-                            <input type="text" class="form-control" v-model="ausbuchungForm.memo"
-                                   placeholder="Optional">
+                            <label for="ausbuchung-charge" class="form-label">Charge</label>
+                            <input id="ausbuchung-charge" class="form-control" v-model="ausbuchungForm.charge" maxlength="100">
                         </div>
-                        <div class="col-md-2 d-flex gap-2">
+                        <div class="col-md-2">
+                            <label for="ausbuchung-verfall" class="form-label">Verfalldatum</label>
+                            <input id="ausbuchung-verfall" type="date" class="form-control" v-model="ausbuchungForm.verfalldatum">
+                        </div>
+                        <div class="col-md-8">
+                            <label for="ausbuchung-memo" class="form-label">Memo</label>
+                            <input id="ausbuchung-memo" class="form-control" v-model="ausbuchungForm.memo" maxlength="500">
+                        </div>
+                        <div class="col-md-4 d-flex gap-2">
                             <button type="submit" class="btn btn-warning btn-sm" :disabled="savingAusbuchung">Ausbuchen</button>
                             <button type="button" class="btn btn-secondary btn-sm" @click="ausbuchungForm = null">Abbrechen</button>
                         </div>
@@ -290,19 +298,24 @@ $db->close();
 
                     <div v-if="ausbuchungen.length" class="table-responsive">
                         <table class="table table-sm mt-3 mb-0">
-                            <thead><tr><th>Datum</th><th>Menge</th><th>Grund</th><th>Memo</th><th></th></tr></thead>
+                            <thead><tr><th>Datum</th><th>Menge</th><th>Grund</th><th>Charge / Verfall</th><th>Memo</th><th>Erfasst von / am</th><th></th></tr></thead>
                             <tbody>
                                 <tr v-for="a in ausbuchungen" :key="a.id">
                                     <td>{{ a.datum }}</td>
-                                    <td>{{ a.menge }}</td>
-                                    <td>{{ a.grund }}</td>
+                                    <td>{{ a.gegenbuchung_fuer ? '+' : '−' }}{{ Math.abs(a.menge) }}</td>
+                                    <td>
+                                        {{ a.grund }}
+                                        <small class="d-block text-muted">#{{ a.id }}</small>
+                                    </td>
+                                    <td>{{ [a.charge, a.verfalldatum].filter(Boolean).join(' / ') }}</td>
                                     <td>{{ a.memo }}</td>
+                                    <td>{{ a.user_kurz }}<small class="d-block text-muted">{{ a.angelegt_am }}</small></td>
                                     <td class="text-end">
-                                        <button v-if="perms.can_delete" type="button"
-                                                class="btn btn-sm btn-outline-danger"
-                                                title="Abgangsbuchung löschen"
-                                                @click="deleteAusbuchung(a)">
-                                            <i class="bi bi-trash2"></i>
+                                        <span v-if="a.gegenbuchung_id" class="small text-muted">Korrigiert durch #{{ a.gegenbuchung_id }}</span>
+                                        <button v-else-if="perms.can_delete && !a.gegenbuchung_fuer" type="button"
+                                                class="btn btn-sm btn-outline-secondary" :disabled="savingAusbuchung"
+                                                @click="undoAusbuchung(a)">
+                                            Rückgängig
                                         </button>
                                     </td>
                                 </tr>
@@ -419,6 +432,12 @@ $db->close();
                     }
                 },
                 itemWaehlen(opt) {
+                    if (String(opt.value) !== String(this.itemId)) {
+                        this.bilanz = null;
+                        this.ausbuchungen = [];
+                        this.ausbuchungForm = null;
+                        this.letzteAusbuchung = null;
+                    }
                     this.itemId = opt.value;
                     this.itemSuche = opt.label;
                     this.itemTreffer = [];
@@ -443,7 +462,9 @@ $db->close();
                 async loadZugaenge() {
                     const params = new URLSearchParams({ typ: this.typ, item_id: this.itemId });
                     const res = await this.apiFetch(`./lagerbestand-api.php?action=zugang/list&${params}`);
-                    this.zugaenge = await res.json();
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Zugänge');
+                    this.zugaenge = data;
                 },
                 async loadAusbuchungen() {
                     const params = new URLSearchParams({ typ: this.typ, item_id: this.itemId });
@@ -452,13 +473,19 @@ $db->close();
                     if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Ausbuchungen');
                     this.ausbuchungen = data;
                 },
-                newAusbuchung() {
+                newAusbuchung(verfall = null) {
                     this.ausbuchungForm = {
-                        datum: this.ende,
-                        menge: this.bilanz ? Math.max(0, this.bilanz.bestand) : 1,
-                        grund: '',
+                        datum: isoDaysAgo(0),
+                        menge: '',
+                        grund: verfall ? 'verfallen' : '',
                         memo: '',
+                        charge: verfall?.charge || '',
+                        verfalldatum: verfall?.verfalldatum || '',
                     };
+                    this.$nextTick(() => {
+                        this.$refs.ausbuchungBereich?.scrollIntoView({ block: 'center' });
+                        this.$refs.ausbuchungMenge?.focus({ preventScroll: true });
+                    });
                 },
                 async saveAusbuchung() {
                     this.savingAusbuchung = true;
@@ -485,18 +512,21 @@ $db->close();
                         this.savingAusbuchung = false;
                     }
                 },
-                async deleteAusbuchung(a) {
+                async undoAusbuchung(a) {
+                    this.savingAusbuchung = true;
                     try {
-                        const res = await this.apiFetch(`./lagerbestand-api.php?action=ausbuchung/delete/${a.id}`, {
-                            method: 'DELETE',
+                        const res = await this.apiFetch(`./lagerbestand-api.php?action=ausbuchung/rueckgaengig/${a.id}`, {
+                            method: 'POST',
                         });
                         const data = await res.json();
-                        if (!res.ok) throw new Error(data.error || 'Fehler beim Löschen');
+                        if (!res.ok) throw new Error(data.error || 'Fehler bei der Gegenbuchung');
                         this.letzteAusbuchung = null;
-                        this.showMessage('Abgangsbuchung gelöscht', 'success');
+                        this.showMessage(`Gegenbuchung #${data.id} erstellt`, 'success');
                         await this.loadBilanz();
                     } catch (error) {
                         this.showMessage(error.message, 'danger');
+                    } finally {
+                        this.savingAusbuchung = false;
                     }
                 },
                 newZugang() {
@@ -557,10 +587,16 @@ $db->close();
                     if (typ !== 'medikament' && typ !== 'impfung') return;
                     this.typ = typ;
                     if (!itemId) return;
-                    this.itemId = itemId;
                     const opt = (this.lookups[this.typ] || []).find(entry => String(entry.value) === String(itemId));
-                    if (opt) this.itemSuche = opt.label;
+                    if (!opt) return;
+                    this.itemWaehlen(opt);
                     await this.loadBilanz();
+                    if (params.get('ausbuchung') === 'verfall' && this.bilanz && this.perms.can_insert) {
+                        this.newAusbuchung({
+                            charge: params.get('charge'),
+                            verfalldatum: params.get('verfalldatum'),
+                        });
+                    }
                 });
             }
         }).component('app-alert', App26Alert).mount('#app');

@@ -1,18 +1,29 @@
-# Vetsoft Office – Open-Source-Praxissoftware für Tierarztpraxen
+# Vetsoft Office – kostenlose Open-Source-Tierarztsoftware für Tierarztpraxen
 
 **Vom Wartezimmer bis zur Rechnung. Vom Gewichtsverlauf bis zur Kliniküberweisung.**
 
-Vetsoft Office verbindet digitale Patientenakten, Terminplanung,
-Medikamentenlager und Abrechnung in einer deutschsprachigen Browser-Anwendung.
-Die Software ist frei lizenziert und lässt sich auf dem eigenen Server betreiben.
+Vetsoft Office ist eine kostenlose Open-Source-Praxissoftware für die deutschsprachige
+Tierarztpraxis. Sie verbindet digitale Patientenakten, Terminplanung, Medikamentenlager
+und Abrechnung inklusive E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung.
+Die Basissoftware ist lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo.
+Für den Praxisbetrieb wird Linux mit Docker empfohlen; Lern- und Testinstallationen
+sind auch nativ unter Linux und Windows möglich. Optionale externe Dienste können Kosten verursachen.
+Vetsoft wird seit über 20 Jahren in Tierarztpraxen eingesetzt und wurde 2026 modernisiert.
 
 **[Mit Beispieldaten ausprobieren](#schnellstart)** ·
 [Video-Rundgang](#vetsoft-in-aktion) ·
 [Neue Praxisfunktionen](#neu-für-den-praxisalltag) ·
 [Installation für den Praxisbetrieb](INSTALL.md)
 
-*Free practice management software for veterinary clinics (German user interface).
-Licensed under the GNU GPL, version 2 or later.*
+**Veterinary practice management software**
+
+Vetsoft Office is free, open-source, self-hosted veterinary practice management software
+with a German user interface. It includes electronic patient records, scheduling,
+medication inventory, billing and invoicing. The backend uses PHP and PostgreSQL.
+Licensed under the GNU GPL, version 2 or later.
+
+[Official project website / Offizielle Projektseite](https://www.vetsoft.de/) ·
+[Historisches Projekt auf SourceForge](https://sourceforge.net/projects/vetsoft/)
 
 ![Startbildschirm der Lernversion](vs/hilfe/img/handbuch/01_startbildschirm.png)
 
@@ -165,4 +176,4 @@ Copyright © 2005–2013 Dr. Norbert Klumpp, © seit 2013 Dirk Walter, Klaus Mun
 Markus Angeli und weitere Mitwirkende. Mitgelieferte Fremdbibliotheken (z. B. TinyMCE,
 TCPDF, FPDI) stehen unter ihren eigenen Lizenzen, siehe die jeweiligen Ordner.
 
-[Projektseite von Vetsoft Office](http://www.vetsoft.de/)
+[Projektseite von Vetsoft Office](https://www.vetsoft.de/)

@@ -18,36 +18,36 @@ Licensed under the GNU GPL, version 2 or later.*
 
 ## Neu für den Praxisalltag
 
-Diese Funktionen und Erweiterungen zeigt der Testkunden-Stand. Die verlinkten
-Anleitungen und Screenshots beziehen sich auf diesen Stand.
-[Zum Testkunden-Stand](https://github.com/vetsoft-de/vetsoft/tree/codex/testkunden-nach-22c7e63)
+Diese Funktionen und Erweiterungen gehören zur neuen Version. Die verlinkten
+Anleitungen und Screenshots zeigen die neue Version.
+[Zur neuen Version](https://github.com/vetsoft-de/vetsoft/tree/2bfecbc04ea839f335d9fa341b0a329a4972844c)
 
 - **Kliniküberweisungen und Berichte aus der Patientenakte.** Zeitraum und Inhalte
   auswählen, den Entwurf bearbeiten und als PDF ausgeben oder bei der Behandlung
   ablegen. Es gibt Vorlagen für Kliniküberweisungen, Versicherungsberichte und
-  Labor-/Diagnoseberichte. [Berichte aus der Patientenhistorie](https://github.com/vetsoft-de/vetsoft/blob/codex/testkunden-nach-22c7e63/vs/hilfe/handbuch.html#bericht-aus-historie)
+  Labor-/Diagnoseberichte. [Berichte aus der Patientenhistorie](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#bericht-aus-historie)
 - **Heimtier-Rezepte direkt aus der Behandlung.** Arzneimittel aus der Behandlung
   übernehmen oder frei erfassen, Besitzer- und Praxisexemplar drucken und das
   Rezept später im Archiv wieder aufrufen. Auch ein Storno mit Begründung bleibt
-  dort nachvollziehbar. [Heimtier-Rezepte](https://github.com/vetsoft-de/vetsoft/blob/codex/testkunden-nach-22c7e63/docs/humanarzneimittel-rezept.md)
+  dort nachvollziehbar. [Heimtier-Rezepte](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/docs/humanarzneimittel-rezept.md)
 - **Umwidmungen am konkreten Fall dokumentieren.** Die Dokumentation bleibt an
   der Medikamentenposition auffindbar. Rechnung und Beleg haben jeweils eigene
-  Hinweistexte. [Umwidmung erfassen und ausgeben](https://github.com/vetsoft-de/vetsoft/blob/codex/testkunden-nach-22c7e63/vs/hilfe/handbuch.html#humanarzneimittel-fallbeschreibung)
+  Hinweistexte. [Umwidmung erfassen und ausgeben](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#humanarzneimittel-fallbeschreibung)
 - **Medikamentenlager mit Chargen, Verfall und Teilmengen.** Die Erfassung warnt
   bei zu geringem Bestand und kann die Eingabe auf Wunsch sperren. Abgelaufene
   oder beschädigte Ware lässt sich ausbuchen und bei Bedarf nachvollziehbar
-  gegenbuchen. [Lagerbestand](https://github.com/vetsoft-de/vetsoft/blob/codex/testkunden-nach-22c7e63/docs/lagerbestand.md)
+  gegenbuchen. [Lagerbestand](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/docs/lagerbestand.md)
 - **Doppelte Präparate gezielt zusammenführen.** Das Migrationstool schlägt
   passende Einträge vor. Die Praxis prüft jede Zusammenführung einzeln.
   Vorhandene Abgabeeinheiten und die zugehörigen Vorgänge bleiben erhalten.
-  [Präparate bereinigen](https://github.com/vetsoft-de/vetsoft/blob/codex/testkunden-nach-22c7e63/vs/hilfe/handbuch.html#migrationstool)
+  [Präparate bereinigen](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#migrationstool)
 - **Rechnungsübersicht mit Filtern und Druckvorschau.** Rechnungen nach Suchbegriff,
   Status und Zeitraum finden und beide Drucklayouts vor der Buchung prüfen.
 - **Gewichtsverlauf auf einen Klick.** Die Patientenkarte zeigt Freigänger-Kennzeichen,
   Chipnummer und das letzte Messdatum. Ein Klick aufs Gewicht öffnet die Kurve
-  mit der Veränderung zur vorherigen Messung. [Gewichtshistorie](https://github.com/vetsoft-de/vetsoft/blob/codex/testkunden-nach-22c7e63/vs/hilfe/handbuch.html#gewichtshistorie)
+  mit der Veränderung zur vorherigen Messung. [Gewichtshistorie](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#gewichtshistorie)
 
-[Screenshot einer bearbeitbaren Kliniküberweisung](https://github.com/vetsoft-de/vetsoft/blob/codex/testkunden-nach-22c7e63/vs/hilfe/img/handbuch/04c_bericht_entwurf.png)
+[Screenshot einer bearbeitbaren Kliniküberweisung](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/img/handbuch/04c_bericht_entwurf.png)
 
 ## Von der Anmeldung bis zum Tagesabschluss
 

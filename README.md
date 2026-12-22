@@ -52,6 +52,7 @@ Die Basisversion deckt den Praxisalltag ohne Zusatzgeräte und Zusatzverträge a
 | Patienten und Behandlungen | Besitzer- und Patientensuche, Krankengeschichte, Diagnosen, Leistungen und Gebühren, Medikamente und Impfungen, Befunde, Röntgen und Dokumente in der Karteikarte |
 | Empfang und Terminplanung | Wartezimmer, Terminkalender mit Abwesenheiten, Aufgaben, Impferinnerungen, Serienbriefe |
 | Rechnungen und Zahlungen | Rechnungen nach Suchbegriff, Status und Zeitraum finden, zwei Drucklayouts vor der Buchung prüfen, PDF und E-Rechnung (ZUGFeRD/XRechnung), Mailversand, Sammelrechnungen, Zahlungen und Storno |
+| Umsatzsteuer | Monatliche und benutzerdefinierte Vorbereitungsübersicht nach Ist-Versteuerung, aufgeteilt nach den praxiskonfigurierten Steuersätzen A/B, mit CSV-Export |
 | Kasse und Verwaltung | Kasse, Kassenbuch und Umsatzlisten, Bestellungen, Leistungs- und Medikamentenkatalog, Textbausteine, Wissensdatenbank, Benutzer und Rechte |
 
 ## Vetsoft in Aktion

@@ -1,5 +1,17 @@
 # Projektfortschritt
 
+## 22.12.2026 – UStVA-Vorbereitung
+
+Unter `Abrechnung -> Umsatzsteuervoranmeldung` steht eine vorbereitende
+Umsatzsteuerauswertung zur Verfügung. Sie wertet positive und negative
+Zahlungsbeträge (`vs_bezahlt`) nach Zahlungdatum aus und verwendet für A und B
+die in `vs_config` hinterlegten Steuersätze. Die Seite zeigt Brutto, Netto und
+Umsatzsteuer je Satz sowie einen CSV-Export. Die amtliche ELSTER-Übermittlung
+und Formularfelder sind bewusst nicht enthalten.
+
+Die Seite und API sind durch die Berechtigung `can_view_umsatz` geschützt.
+Anwenderdokumentation und Menüpunkt wurden aktualisiert.
+
 ## 19.12.2026 – Wunschliste Punkt 4: Heimtier-Rezepte (erledigt)
 
 Die Praxis hat den Storno eines archivierten Rezepts und das anschließende

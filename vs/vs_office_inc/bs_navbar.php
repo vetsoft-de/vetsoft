@@ -121,6 +121,7 @@ echo
                 <li><a class="dropdown-item" href="../tools/kasse.php" target="_blank">Kassenabrechnungen</a></li>
                 ' . $vs_dsfinvk_menu . '
                 <li><a class="dropdown-item" href="../tools/umsatzbilanz.php" target="_blank">Ums&auml;tze - Bilanzierung - ab 2026</a></li>
+                <li><a class="dropdown-item" href="../tools/ustva.php" target="_blank">Umsatzsteuervoranmeldung</a></li>
               </ul>
         </li>
         <li class="nav-item dropdown">

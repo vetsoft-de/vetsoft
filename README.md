@@ -1,16 +1,18 @@
-# Vetsoft Office – kostenlose Open-Source-Tierarztsoftware für Tierarztpraxen
+# Vetsoft Office – Tierarzt Software kostenlos und Open Source
 
 **Vom Wartezimmer bis zur Rechnung. Vom Gewichtsverlauf bis zur Kliniküberweisung.**
 
-Vetsoft Office ist eine kostenlose Open-Source-Praxissoftware für die deutschsprachige
-Tierarztpraxis. Sie verbindet digitale Patientenakten, Terminplanung, Medikamentenlager
-und Abrechnung inklusive E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung.
-Die Basissoftware ist lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo.
-Für den Praxisbetrieb wird Linux mit Docker empfohlen; Lern- und Testinstallationen
-sind auch nativ unter Linux und Windows möglich. Optionale externe Dienste können Kosten verursachen.
+Wer Tierarzt Software kostenlos sucht, findet in Vetsoft Office eine kostenlose
+Open-Source-Praxissoftware für die deutschsprachige Tierarztpraxis. Sie verbindet
+digitale Patientenakten, Terminplanung, Medikamentenlager und Abrechnung inklusive
+E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung. Die Basissoftware ist
+lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo. Für den Praxisbetrieb
+wird Linux mit Docker empfohlen; Lern- und Testinstallationen sind auch nativ unter
+Linux und Windows möglich. Optionale externe Dienste können Kosten verursachen.
 Vetsoft wird seit über 20 Jahren in Tierarztpraxen eingesetzt und wurde 2026 modernisiert.
 
 **[Mit Beispieldaten ausprobieren](#schnellstart)** ·
+[Tierarzt Software kostenlos: Funktionen und Installation](https://www.vetsoft.de/Hp/) ·
 [Video-Rundgang](#vetsoft-in-aktion) ·
 [Neue Praxisfunktionen](#neu-für-den-praxisalltag) ·
 [Installation für den Praxisbetrieb](INSTALL.md)

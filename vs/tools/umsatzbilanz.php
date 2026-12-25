@@ -22,7 +22,7 @@ $db->close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Umsätze - Bilanzierung - VS-Office</title>
+    <title>Umsätze - Steuerberater-Export - VS-Office</title>
     <link rel="stylesheet" href="../node_modules/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="../node_modules/bootstrap-icons/font/bootstrap-icons.css">
     <link rel="stylesheet" href="../vs_office_inc/app.css">
@@ -37,9 +37,9 @@ $db->close();
         <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom">
             <div class="container-fluid">
                 <h1 class="navbar-brand mb-0">
-                    <i class="bi bi-graph-up"></i> Umsätze - Bilanzierung
-                    <small class="text-muted" style="font-size: 0.6em;">ab 2026</small>
-                    <a href="../hilfe/handbuch.html#umsaetze-bilanzierung" target="_blank" class="text-muted ms-2" style="font-size: 0.85rem;" title="Hilfe zum Thema"><i class="bi bi-question-circle"></i></a>
+                    <i class="bi bi-graph-up"></i> Umsätze – Steuerberater-Export
+                    <small class="text-muted" style="font-size: 0.6em;">bezahlt und unbezahlt</small>
+                    <a href="../hilfe/handbuch.html#datenaustausch" target="_blank" class="text-muted ms-2" style="font-size: 0.85rem;" title="Hilfe zum Thema"><i class="bi bi-question-circle"></i></a>
                 </h1>
             </div>
         </nav>

@@ -54,6 +54,9 @@ Anleitungen und Screenshots zeigen die neue Version.
   [Präparate bereinigen](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#migrationstool)
 - **Rechnungsübersicht mit Filtern und Druckvorschau.** Rechnungen nach Suchbegriff,
   Status und Zeitraum finden und beide Drucklayouts vor der Buchung prüfen.
+- **Umsatzsteuer-Übersicht für Ist und Soll.** Steuerbare Umsätze nach dem
+  eingestellten Verfahren überblicken, nach Steuersatz prüfen und als CSV an die
+  Steuerberatung weitergeben. Eine amtliche ELSTER-Übermittlung ist nicht enthalten.
 - **Gewichtsverlauf auf einen Klick.** Die Patientenkarte zeigt Freigänger-Kennzeichen,
   Chipnummer und das letzte Messdatum. Ein Klick aufs Gewicht öffnet die Kurve
   mit der Veränderung zur vorherigen Messung. [Gewichtshistorie](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#gewichtshistorie)

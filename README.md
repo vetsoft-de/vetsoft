@@ -1,27 +1,41 @@
-# Vetsoft Office – Open-Source-Praxissoftware für Tierarztpraxen
+# Vetsoft Office – Tierarzt Software kostenlos und Open Source
 
 **Vom Wartezimmer bis zur Rechnung. Vom Gewichtsverlauf bis zur Kliniküberweisung.**
 
-Vetsoft Office verbindet digitale Patientenakten, Terminplanung, Rezepte,
-Medikamentenlager und Abrechnung in einer deutschsprachigen Browser-Anwendung.
-Die Software ist frei lizenziert und lässt sich auf dem eigenen Server betreiben.
+Wer Tierarzt Software kostenlos sucht, findet in Vetsoft Office eine kostenlose
+Open-Source-Praxissoftware für die deutschsprachige Tierarztpraxis. Sie verbindet
+digitale Patientenakten, Terminplanung, Medikamentenlager und Abrechnung inklusive
+E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung. Die Basissoftware ist
+lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo. Für den Praxisbetrieb
+wird Linux mit Docker empfohlen; Lern- und Testinstallationen sind auch nativ unter
+Linux und Windows möglich. Optionale externe Dienste können Kosten verursachen.
+Vetsoft wird seit über 20 Jahren in Tierarztpraxen eingesetzt und wurde 2026 modernisiert.
 
 **[Mit Beispieldaten ausprobieren](#schnellstart)** ·
+[Tierarzt Software kostenlos: Funktionen und Installation](https://www.vetsoft.de/Hp/) ·
 [Video-Rundgang](#vetsoft-in-aktion) ·
 [Neue Praxisfunktionen](#neu-für-den-praxisalltag) ·
 [Installation für den Praxisbetrieb](INSTALL.md)
 
-*Free practice management software for veterinary clinics (German user interface).
-Licensed under the GNU GPL, version 2 or later.*
+**Veterinary practice management software**
+
+Vetsoft Office is free, open-source, self-hosted veterinary practice management software
+with a German user interface. It includes electronic patient records, scheduling,
+medication inventory, billing and invoicing. The backend uses PHP and PostgreSQL.
+Licensed under the GNU GPL, version 2 or later.
+
+[Official project website / Offizielle Projektseite](https://www.vetsoft.de/) ·
+[Historisches Projekt auf SourceForge](https://sourceforge.net/projects/vetsoft/)
 
 ![Startbildschirm der Lernversion](vs/hilfe/img/handbuch/01_startbildschirm.png)
 
 ## Neu für den Praxisalltag
 
 - **Kliniküberweisungen und Berichte aus der Patientenakte.** Zeitraum und Inhalte
-  auswählen, den Entwurf bearbeiten und als PDF ausgeben oder bei der Behandlung
-  ablegen. Es gibt Vorlagen für Kliniküberweisungen, Versicherungsberichte und
-  Labor-/Diagnoseberichte. [Berichte aus der Patientenhistorie](vs/hilfe/handbuch.html#bericht-aus-historie)
+  auswählen, den Entwurf bearbeiten und als PDF, bearbeitbares Word-Dokument oder
+  Text ausgeben oder bei der Behandlung ablegen. Es gibt Vorlagen für
+  Kliniküberweisungen, Versicherungsberichte und Labor-/Diagnoseberichte.
+  [Berichte aus der Patientenhistorie](vs/hilfe/handbuch.html#bericht-aus-historie)
 - **Heimtier-Rezepte direkt aus der Behandlung.** Arzneimittel aus der Behandlung
   übernehmen oder frei erfassen, Besitzer- und Praxisexemplar drucken und das
   Rezept später im Archiv wieder aufrufen. Auch ein Storno mit Begründung bleibt
@@ -37,6 +51,11 @@ Licensed under the GNU GPL, version 2 or later.*
   passende Einträge vor. Die Praxis prüft jede Zusammenführung einzeln.
   Vorhandene Abgabeeinheiten und die zugehörigen Vorgänge bleiben erhalten.
   [Präparate bereinigen](vs/hilfe/handbuch.html#migrationstool)
+- **Rechnungsübersicht mit Filtern und Druckvorschau.** Rechnungen nach Suchbegriff,
+  Status und Zeitraum finden und beide Drucklayouts vor der Buchung prüfen.
+- **Umsatzsteuer-Übersicht für Ist und Soll.** Steuerbare Umsätze nach dem
+  eingestellten Verfahren überblicken, nach Steuersatz prüfen und als CSV an die
+  Steuerberatung weitergeben. Eine amtliche ELSTER-Übermittlung ist nicht enthalten.
 - **Gewichtsverlauf auf einen Klick.** Die Patientenkarte zeigt Freigänger-Kennzeichen,
   Chipnummer und das letzte Messdatum. Ein Klick aufs Gewicht öffnet die Kurve
   mit der Veränderung zur vorherigen Messung. [Gewichtshistorie](vs/hilfe/handbuch.html#gewichtshistorie)
@@ -52,7 +71,7 @@ Die Basisversion deckt den Praxisalltag ohne Zusatzgeräte und Zusatzverträge a
 | Patienten und Behandlungen | Besitzer- und Patientensuche, Krankengeschichte, Diagnosen, Leistungen und Gebühren, Medikamente und Impfungen, Befunde, Röntgen und Dokumente in der Karteikarte |
 | Empfang und Terminplanung | Wartezimmer, Terminkalender mit Abwesenheiten, Aufgaben, Impferinnerungen, Serienbriefe |
 | Rechnungen und Zahlungen | Rechnungen nach Suchbegriff, Status und Zeitraum finden, zwei Drucklayouts vor der Buchung prüfen, PDF und E-Rechnung (ZUGFeRD/XRechnung), Mailversand, Sammelrechnungen, Zahlungen und Storno |
-| Umsatzsteuer | Monatliche und benutzerdefinierte Vorbereitungsübersicht nach Ist-Versteuerung, aufgeteilt nach den praxiskonfigurierten Steuersätzen A/B, mit CSV-Export |
+| Umsatzsteuer | Monatliche und benutzerdefinierte Übersicht für Ist- und Soll-Versteuerung, aufgeteilt nach den praxiskonfigurierten Steuersätzen A/B, mit CSV-Export |
 | Kasse und Verwaltung | Kasse, Kassenbuch und Umsatzlisten, Bestellungen, Leistungs- und Medikamentenkatalog, Textbausteine, Wissensdatenbank, Benutzer und Rechte |
 
 ## Vetsoft in Aktion
@@ -160,4 +179,4 @@ Copyright © 2005–2013 Dr. Norbert Klumpp, © seit 2013 Dirk Walter, Klaus Mun
 Markus Angeli und weitere Mitwirkende. Mitgelieferte Fremdbibliotheken (z. B. TinyMCE,
 TCPDF, FPDI) stehen unter ihren eigenen Lizenzen, siehe die jeweiligen Ordner.
 
-[Projektseite von Vetsoft Office](http://www.vetsoft.de/)
+[Projektseite von Vetsoft Office](https://www.vetsoft.de/)

@@ -120,7 +120,14 @@ echo
                 <li><a class="dropdown-item" href="../tools/kassenbewegung.php" target="_blank">Kassenbewegungen</a></li>
                 <li><a class="dropdown-item" href="../tools/kasse.php" target="_blank">Kassenabrechnungen</a></li>
                 ' . $vs_dsfinvk_menu . '
-                <li><a class="dropdown-item" href="../tools/umsatzbilanz.php" target="_blank">Ums&auml;tze - Bilanzierung - ab 2026</a></li>
+              </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          Steuern
+              </a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="../tools/umsatzbilanz.php" target="_blank">Ums&auml;tze &ndash; Steuerberater-Export</a></li>
                 <li><a class="dropdown-item" href="../tools/ustva.php" target="_blank">Umsatzsteuervoranmeldung</a></li>
               </ul>
         </li>

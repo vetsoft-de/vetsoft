@@ -1,10 +1,9 @@
 <?php
 /*
  *      ustva-api.php
- *      JSON- und CSV-Ausgabe fuer die Vorbereitungsseite zur UStVA.
- *      Basis ist die Ist-Versteuerung: positive und negative Zahlungsbetrage
- *      aus vs_bezahlt werden nach Zahlungdatum und Praxis-Steuersatz A/B
- *      ausgewertet. Die Datei ersetzt keine amtliche UStVA.
+ *      JSON- und CSV-Ausgabe fuer die vorbereitende Umsatzsteueruebersicht.
+ *      Die Versteuerungsart wird aus der Praxiseinstellung gelesen und nicht
+ *      je Abfrage gewaehlt. Eine amtliche UStVA wird nicht uebermittelt.
  */
 
 ini_set('display_errors', 0);
@@ -15,18 +14,16 @@ header('Content-Type: application/json; charset=utf-8');
 include_once "../vs_lib/vs_db_objects.php";
 include_once "../vs_lib/api_common.php";
 include_once "../vs_lib/bs_form_objects.php";
+include_once "../vs_lib/Steuer/Umsatzsteuer.php";
 include_once "../vs_office_inc/config.inc.php";
+
+use Vetsoft\Steuer\Umsatzsteuer;
 
 function ustva_gueltiges_datum(string $datum): bool
 {
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $datum)) return false;
     $d = DateTime::createFromFormat('!Y-m-d', $datum);
     return $d && $d->format('Y-m-d') === $datum;
-}
-
-function ustva_satz(float $value): float
-{
-    return round($value, 2);
 }
 
 try {
@@ -49,6 +46,12 @@ try {
         api_fail(405, 'Nur GET-Anfragen sind erlaubt');
     }
 
+    $konfigurationswert = defined('versteuerung') ? (string)constant('versteuerung') : '';
+    $modus = Umsatzsteuer::versteuerungAusConfig($konfigurationswert);
+    if ($modus === null) {
+        api_fail(409, 'Die Versteuerungsart ist in den Einstellungen nicht eindeutig festgelegt');
+    }
+
     $von = (string)($_GET['von'] ?? '');
     $bis = (string)($_GET['bis'] ?? '');
     if (!ustva_gueltiges_datum($von) || !ustva_gueltiges_datum($bis)) {
@@ -58,48 +61,21 @@ try {
         api_fail(422, 'Das Enddatum liegt vor dem Startdatum');
     }
 
-    $satzA = ustva_satz((float)ctp(defined('A') ? constant('A') : '19'));
-    $satzB = ustva_satz((float)ctp(defined('B') ? constant('B') : '7'));
-
-    $db->query_params(
-        "SELECT COALESCE(SUM(brutto_a), 0), COALESCE(SUM(brutto_b), 0) " .
-        "FROM vs_bezahlt WHERE datum >= $1 AND datum <= $2",
-        [$von, $bis]
-    );
-    $row = $db->fetch_row();
-    $db->free_result();
-
-    $bruttoA = round((float)($row[0] ?? 0), 2);
-    $bruttoB = round((float)($row[1] ?? 0), 2);
-
-    $zeilen = [];
-    foreach ([['satz' => $satzA, 'label' => "Steuersatz {$satzA}% (A)", 'brutto' => $bruttoA],
-              ['satz' => $satzB, 'label' => "Steuersatz {$satzB}% (B)", 'brutto' => $bruttoB]] as $base) {
-        $brutto = round($base['brutto'], 2);
-        $netto = round($brutto / (1 + $base['satz'] / 100), 2);
-        $steuer = round($brutto - $netto, 2);
-        $zeilen[] = [
-            'satz' => $base['satz'],
-            'label' => $base['label'],
-            'brutto' => $brutto,
-            'netto' => $netto,
-            'steuer' => $steuer,
-        ];
-    }
-
-    $summe = [
-        'brutto' => round(array_sum(array_column($zeilen, 'brutto')), 2),
-        'netto' => round(array_sum(array_column($zeilen, 'netto')), 2),
-        'steuer' => round(array_sum(array_column($zeilen, 'steuer')), 2),
-    ];
+    $satzA = round((float)ctp(defined('A') ? constant('A') : '19'), 2);
+    $satzB = round((float)ctp(defined('B') ? constant('B') : '7'), 2);
+    $werte = Umsatzsteuer::werteAusDb($db, $modus, $von, $bis);
+    $ergebnis = Umsatzsteuer::aufbereiten($modus, $werte['brutto_a'], $werte['brutto_b'], $satzA, $satzB);
 
     if ($action === 'uebersicht') {
         echo json_encode([
             'von' => $von,
             'bis' => $bis,
-            'grundlage' => 'ist',
-            'zeilen' => $zeilen,
-            'summe' => $summe,
+            'modus' => $ergebnis['modus'],
+            'modus_label' => $ergebnis['modus_label'],
+            'grundlage' => $ergebnis['grundlage'],
+            'grundlage_label' => $ergebnis['grundlage_label'],
+            'zeilen' => $ergebnis['zeilen'],
+            'summe' => $ergebnis['summe'],
         ], JSON_UNESCAPED_UNICODE);
     } elseif ($action === 'export') {
         $db->close();
@@ -107,12 +83,16 @@ try {
         header('Content-Disposition: attachment; filename="UStVA-' . $von . '-bis-' . $bis . '.csv"');
         $fp = fopen('php://output', 'w');
         fputs($fp, "\xEF\xBB\xBF");
-        fputcsv($fp, ['Zeitraum von', 'Zeitraum bis', 'Grundlage', 'Steuersatz', 'Bezeichnung', 'Brutto', 'Netto', 'Umsatzsteuer'], ';');
-        foreach ($zeilen as $zeile) {
+        fputcsv($fp, [
+            'Zeitraum von', 'Zeitraum bis', 'Versteuerungsart', 'Grundlage',
+            'Steuersatz', 'Bezeichnung', 'Brutto', 'Netto', 'Umsatzsteuer',
+        ], ';');
+        foreach ($ergebnis['zeilen'] as $zeile) {
             fputcsv($fp, [
                 $von,
                 $bis,
-                'Ist-Versteuerung',
+                $ergebnis['modus_label'],
+                $ergebnis['grundlage_label'],
                 str_replace('.', ',', (string)$zeile['satz']),
                 $zeile['label'],
                 str_replace('.', ',', number_format($zeile['brutto'], 2, '.', '')),

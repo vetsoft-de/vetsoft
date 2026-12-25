@@ -914,7 +914,7 @@ neu" in der <a href="#benutzerverwaltung">Benutzerverwaltung</a>).</p>
 <li><strong>Impfstoffe</strong> werden genauso erfasst (Typ = Impfung);
   zusätzlich sind Charge und Verfalldatum anzugeben — ohne Charge ist die
   Bilanz nicht korrekt.</li>
-<li>Nicht verwechseln mit <em>Abrechnung → Umsätze – Bilanzierung</em>: Das
+<li>Nicht verwechseln mit <em>Steuern → Umsätze – Steuerberater-Export</em>: Das
   ist die Umsatzübersicht für den Steuerberater (siehe
   <a href="#datenaustausch">Datenaustausch</a>) und hat mit dem
   Apothekenbestand nichts zu tun.</li>
@@ -1512,22 +1512,40 @@ oder Finanzamt. Sie erfordert die Berechtigung <em>Umsatz einsehen</em>.</p>
 <h3 id="datenaustausch">10.11 Datenaustausch</h3>
 <p>Der Datenaustausch mit Steuerberater/Buchhaltung geschieht über zwei
 grundsätzliche Wege: <strong>Zahlungseingänge</strong> (siehe oben) und
-<strong>Bilanzierung</strong> — Letztere gibt es in zwei unterschiedlichen
-Ausprägungen, je nachdem was bilanziert werden soll.</p>
-<p><em>Umsätze &ndash; Bilanzierung</em> (unter <em>Abrechnung</em>) listet für
+den <strong>Steuerberater-Export</strong>. Außerdem gibt es die kaufmännische
+Bestandsbilanz für Medikamente und Impfstoffe.</p>
+<p><em>Umsätze &ndash; Steuerberater-Export</em> (früher
+<em>Umsätze &ndash; Bilanzierung</em>) steht unter <em>Steuern</em> und listet für
 einen wählbaren Zeitraum alle Behandlungen — bezahlte <strong>und</strong>
 unbezahlte — tageweise auf, aufgeschlüsselt nach Leistung, Apotheke
 7&nbsp;%/16&nbsp;%, Bar, Karte und noch offenem Betrag; auch hier lässt
 sich die Exportliste per Kopieren/Einfügen weiterverwenden. Sie dient,
-anders als die reinen Zahlungseingänge, als Grundlage für die
-Erstellung eines Jahresabschlusses (Bilanz).</p>
-<p>Eine ganz andere, gleichnamige <em>Bilanzierung</em> findet sich unter
+anders als die reinen Zahlungseingänge, als Grundlage für die Buchhaltung
+und die Erstellung eines Jahresabschlusses durch die Steuerberatung. Ob der
+Gewinn per Einnahmen-Überschuss-Rechnung oder Bilanz ermittelt wird, ist davon
+unabhängig und keine Einstellung in Vetsoft.</p>
+<p>Eine ganz andere <em>Bilanzierung</em> findet sich unter
 <em>Extras &rarr; Bilanzierung</em>: <strong>Medikament-</strong> und
 <strong>Impfstoff-Bilanz</strong> stellen für ein gewähltes Präparat und einen
 Zeitraum Zugänge (Einkauf, unter <em>…-Zugänge</em> erfasst) den Abgängen aus
 Behandlungen gegenüber und errechnen den rechnerischen Restbestand —
 das ist die unter <a href="#stammdaten">Stammdaten</a> erwähnte
 "Bilanzierung des Apothekenbestands", keine Finanzbuchhaltungs-Funktion.</p>
+<h3 id="ustva-vorbereitung">10.11.1 Umsatzsteuervoranmeldung</h3>
+<p>Unter <em>Steuern &rarr; Umsatzsteuervoranmeldung</em> lässt sich ein Monat
+oder ein anderer Zeitraum auswerten. Die Seite trennt die steuerpflichtigen
+Beträge nach den Praxiseinstellungen A und B und zeigt jeweils Brutto, Netto
+und Umsatzsteuer. Ein CSV-Download enthält die Versteuerungsart und dient zur
+Weitergabe an die Steuerberatung oder zur Plausibilisierung.</p>
+<p>Die Versteuerungsart wird unter <em>Stammdaten &rarr; Verwaltung &rarr;
+Einstellungen</em> in der Gruppe <em>System:Kasse</em> festgelegt. Bei
+<strong>Ist-Versteuerung</strong> verwendet die Übersicht die vereinnahmten
+Zahlungen. Bei <strong>Soll-Versteuerung</strong> verwendet sie dieselben
+positiven Behandlungsumsätze wie der Steuerberater-Export. Einen zusätzlichen
+Umschalter auf der Seite gibt es bewusst nicht.</p>
+<p>Die Ansicht bereitet die Werte nur vor. Sie erstellt keine amtliche
+Umsatzsteuervoranmeldung und übermittelt nichts an ELSTER. Sie erfordert die
+Berechtigung <em>Umsatz einsehen</em>.</p>
 <h3 id="tse">10.12 TSE</h3>
 <p>Seit April 2021 besteht für Barzahlsysteme die Pflicht, eine TSE
 (Technische Sicherheitseinrichtung) zu besitzen — entweder über
@@ -1563,13 +1581,6 @@ bestätigt hat (Ausnahme: "Trotz TSE-Fehler buchen").</p>
 Handbuch abgelöst: alle ca. 90 kontextsensitiven Hilfe-Links im Code
 (inkl. dem Navbar-Menüpunkt) zeigen jetzt hierher. Die Datei
 <code>help.html</code> selbst wurde inzwischen aus dem Repository entfernt.</p>
-<p><strong>Beim Nachrecherchieren im Code gefunden, aber nicht behoben</strong>
-(außerhalb des Handbuchs, daher hier nur vermerkt):</p>
-<ul>
-<li>Der Menüpunkt <em>Abrechnung &rarr; Umsätze - Bilanzierung - ab 2026</em>
-  verlinkt auf <code>tools/umsatz_bilanz_2026.php</code> — diese Datei
-  existiert nicht im Repo. Der Menüpunkt führt aktuell ins Leere.</li>
-</ul>
 <p><strong>In dieser Runde bewusst nur mit "Erscheint in Kürze" markiert</strong>
 (in der nächsten Überarbeitungsrunde ausführlich beschreiben):</p>
 <ul>

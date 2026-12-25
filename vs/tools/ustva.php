@@ -1,9 +1,8 @@
 <?php
 /*
  *      ustva.php
- *      Vorbereitende Umsatzsteuervoranmeldung auf Basis der Ist-Zahlungen.
- *      Keine amtliche Übermittlung: Die Seite zeigt eine prüfbare Übersicht
- *      und einen CSV-Export für Steuerberater bzw. weitere Abgleiche.
+ *      Vorbereitende Umsatzsteueruebersicht fuer Ist- und Soll-Versteuerung.
+ *      Die massgebliche Versteuerungsart kommt aus den Praxiseinstellungen.
  */
 
 include_once "../vs_office_inc/config.inc.php";
@@ -36,6 +35,7 @@ $db->close();
                 <h1 class="navbar-brand mb-0">
                     <i class="bi bi-calculator"></i> Umsatzsteuervoranmeldung
                 </h1>
+                <span v-if="modusLabel" class="badge text-bg-primary">{{ modusLabel }}</span>
             </div>
         </nav>
 
@@ -44,7 +44,8 @@ $db->close();
 
             <div class="alert alert-warning" role="alert">
                 <strong>Vorbereitungsansicht.</strong> Diese Seite erstellt noch keine amtliche UStVA und übermittelt nichts an ELSTER.
-                Berechnungsgrundlage ist die Ist-Versteuerung über Zahlungseingänge und Stornierungen im gewählten Zeitraum.
+                <span v-if="modusLabel">{{ modusLabel }}: {{ grundlageLabel }}.</span>
+                Die Versteuerungsart wird aus den Praxiseinstellungen gelesen.
             </div>
 
             <div class="row g-2 align-items-end mb-3">
@@ -60,7 +61,7 @@ $db->close();
                     <button class="btn btn-outline-secondary" type="button" @click="vorigerMonat" title="Voriger Monat">
                         <i class="bi bi-chevron-left"></i>
                     </button>
-                    <button class="btn btn-outline-secondary" type="button" @click="aktuellerMonat" title="Aktueller Monat">
+                    <button class="btn btn-outline-secondary" type="button" @click="aktuellerMonat">
                         Aktueller Monat
                     </button>
                     <button class="btn btn-outline-secondary" type="button" @click="naechsterMonat" title="Nächster Monat">
@@ -81,7 +82,7 @@ $db->close();
             <div v-else-if="!zeitraumFehler" class="row g-4">
                 <div class="col-lg-8">
                     <div class="form-card">
-                        <h5 class="mb-3">Steuerübersicht</h5>
+                        <h5 class="mb-3">Steuerübersicht<span v-if="modusLabel"> – {{ modusLabel }}</span></h5>
                         <div class="table-responsive">
                             <table class="table table-sm table-hover align-middle">
                                 <thead>
@@ -115,7 +116,7 @@ $db->close();
                 <div class="col-lg-4">
                     <div class="stat-card mb-3">
                         <div class="stat-value">{{ euro(summe.brutto) }}</div>
-                        <div class="stat-label">Steuerpflichtige Umsätze brutto</div>
+                        <div class="stat-label">{{ grundlageLabel || 'Steuerpflichtige Umsätze brutto' }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-value">{{ euro(summe.steuer) }}</div>
@@ -155,6 +156,8 @@ $db->close();
                     bis: monatsende(),
                     zeilen: [],
                     summe: {brutto: 0, netto: 0, steuer: 0},
+                    modusLabel: '',
+                    grundlageLabel: '',
                     loading: false,
                     message: null,
                     monatsOffset: 0,
@@ -183,6 +186,8 @@ $db->close();
                         if (!res.ok) throw new Error(data.error || 'Fehler beim Laden');
                         this.zeilen = data.zeilen;
                         this.summe = data.summe;
+                        this.modusLabel = data.modus_label;
+                        this.grundlageLabel = data.grundlage_label;
                     } catch (error) {
                         this.showMessage(error.message, 'danger');
                     } finally {
@@ -208,7 +213,7 @@ $db->close();
             mounted() {
                 this.load();
             },
-        }).component('app-alert', App26Alert).mount('#app');
+        }).component('app-alert', App26Alert).component('app-loading', App26Loading).mount('#app');
     </script>
 </body>
 </html>

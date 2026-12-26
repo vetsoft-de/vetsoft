@@ -354,7 +354,11 @@ Patienten und Zeitraum; enthaltene Daten sind nachvollziehbar und fehlende
 Angaben werden nicht erfunden.
 
 **Umsetzung:** In der Karteikarte stehen alle drei Vorlagen als bearbeitbare
-Entwürfe mit A4-Druckvorschau sowie PDF- und Text-Download bereit. Der
+Entwürfe mit A4-Druckvorschau sowie PDF-, DOCX- und Text-Download bereit. Das
+DOCX enthält Titel, Abschnitts- und Behandlungsüberschriften sowie
+Feldbezeichnungen als Formatvorlagen und lässt sich in LibreOffice Writer oder
+Microsoft Word weiterbearbeiten. Die Anschrift ist als eigener Adressblock
+abgesetzt. Der
 Zeitraum gilt einschließlich beider
 Grenzen, für Behandlungen nach Behandlungstag und für Labor nach Befunddatum.
 Behandlungs- und Labor-IDs verweisen auf die Herkunft. Freitextübernahme

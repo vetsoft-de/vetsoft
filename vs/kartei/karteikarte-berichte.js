@@ -130,6 +130,36 @@ const KarteiBerichteMixin = {
                 bericht.laedt = false;
             }
         },
+        async berichtDocx() {
+            const bericht = this.bericht;
+            if (!bericht?.text?.trim() || bericht.laedt) return;
+            bericht.laedt = true;
+            bericht.fehler = '';
+            try {
+                const res = await this.apiFetch('./karteikarte-api.php?action=bericht/docx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: bericht.text }),
+                });
+                if (!res.ok) {
+                    let data = {};
+                    try { data = await res.json(); } catch (_) {}
+                    throw new Error(data.error || 'Das Word-Dokument konnte nicht erstellt werden.');
+                }
+                const dokument = await res.blob();
+                if (this.bericht !== bericht || this.patientId !== bericht.patientId) return;
+                if (dokument.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                    throw new Error('Das Word-Dokument konnte nicht erstellt werden.');
+                }
+                const url = URL.createObjectURL(dokument);
+                this.downloadBerichtDatei(url, 'docx');
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (error) {
+                bericht.fehler = error.message;
+            } finally {
+                bericht.laedt = false;
+            }
+        },
         downloadBericht() {
             const url = URL.createObjectURL(new Blob([this.bericht.text], { type: 'text/plain;charset=utf-8' }));
             this.downloadBerichtDatei(url, 'txt');

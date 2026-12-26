@@ -1,11 +1,21 @@
 <?php
 if (!defined('KARTEI26_API')) { http_response_code(404); exit; }
 
-if ($method === 'POST' && $action === 'pdf') {
+if ($method === 'POST' && in_array($action, ['pdf', 'docx'], true)) {
     $daten = json_decode(file_get_contents('php://input'), true);
     $text = $daten['text'] ?? null;
     if (!is_string($text) || trim($text) === '' || strlen($text) > 500000) {
         api_fail(422, 'Bitte einen Bericht mit höchstens 500 KB Text eingeben.');
+    }
+
+    if ($action === 'docx') {
+        require_once __DIR__ . '/lib_bericht_docx.php';
+        $datei = vs_bericht_docx_erstellen($text);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        header('Content-Disposition: attachment; filename="Bericht.docx"');
+        header('Cache-Control: no-store');
+        echo $datei;
+        return;
     }
 
     require_once __DIR__ . '/../../vendor/autoload.php';
@@ -113,7 +123,12 @@ foreach (['tierart' => 'Tierart', 'rasse' => 'Rasse', 'geschlecht' => 'Geschlech
 if ($besitzerdaten) {
     $feld('Tierhalter/in', $verbinden([$patient['titel'], $patient['vorname'], $patient['name']]));
     if ($vorlage !== 'labor') {
-        $feld('Anschrift', $verbinden([$patient['strasse'], $verbinden([$patient['plz'], $patient['wohnort']])], ', '));
+        $anschrift = $verbinden([$patient['strasse'], $verbinden([$patient['plz'], $patient['wohnort']])], ', ');
+        if ($anschrift !== '') {
+            $zeilen[] = '';
+            $feld('Anschrift', $anschrift);
+            $zeilen[] = '';
+        }
     }
     if ($vorlage === 'klinik') {
         $feld('Telefon', $verbinden([$patient['telefon_1'], $patient['telefon_mobil']], ' / '));

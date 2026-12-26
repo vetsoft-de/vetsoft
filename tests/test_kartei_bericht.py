@@ -8,7 +8,8 @@ def _entwurf(api, patient, vorlage="klinik", von="2026-01-03", bis="2026-01-05",
 
 
 def test_bericht_vorlagen_zeitraum_und_patient(api, scratch_besitzer, scratch_patient, scratch_behandlung):
-    halter = scratch_besitzer(name="AUTOTEST_BerichtHalter")
+    halter = scratch_besitzer(name="AUTOTEST_BerichtHalter", strasse="Berichtstraße 7",
+                              plz="12345", wohnort="Berichtort")
     patient = scratch_patient(halter, name="AUTOTEST_BerichtTier", geburtstag="2020-03-04")
     fremdpatient = scratch_patient(halter, name="AUTOTEST_AnderesTier")
     start = scratch_behandlung(patient, datum="2026-01-03", diagnose="AUTOTEST_ErsteDiagnose",
@@ -64,6 +65,7 @@ def test_bericht_vorlagen_zeitraum_und_patient(api, scratch_besitzer, scratch_pa
             assert ("AUTOTEST_BerichtLeistung" in text) == (vorlage != "labor")
             assert ("AUTOTEST_InterneNotiz" in text) == bool(notizen)
             assert ("AUTOTEST_LaborImZeitraum" in text) == bool(laboranzahl)
+            assert ("\n\nAnschrift: Berichtstraße 7, 12345 Berichtort\n\n" in text) == (vorlage != "labor")
             for ausgeschlossen in ("ZuFrueh", "ZuSpaet", "FremdeDiagnose", "LaborFremd", "LaborAusserhalb", "42,37", "42.37"):
                 assert ausgeschlossen not in text
 
@@ -116,6 +118,74 @@ def test_pdf_verwendet_bearbeiteten_text_und_verlangt_einen_entwurf(http_session
     assert antwort.headers["Content-Type"] == "application/pdf"
     assert antwort.headers["Cache-Control"] == "no-store"
     assert antwort.content.startswith(b"%PDF-")
+    assert http_session.post(url, json={"text": " "}).status_code == 422
+    assert http_session.post(url, json={"text": "a" * 500001}).status_code == 422
+
+
+def test_docx_ist_strukturiert_bearbeitbar_und_verlangt_einen_entwurf(http_session):
+    import io
+    import zipfile
+    import xml.etree.ElementTree as ET
+    from conftest import BASE_URL
+
+    url = f"{BASE_URL}/kartei/karteikarte-api.php?action=bericht/docx"
+    entwurf = (
+        "Labor-/Diagnosebericht\n\n"
+        "Berichtsdatum: 12.04.2026\n"
+        "Anschrift: Musterweg 12, 12345 Musterort\n"
+        "Anlass: <Befund & Verlauf>\n\n"
+        "Behandlungen und Diagnosen\n\n"
+        "03.01.2026 · Behandlung #17\n"
+        "Diagnose: <Befund & Verlauf>\n\n"
+        "Behandlungsnotiz aus der Karteikarte\n"
+        "Vom Tierhalter ergänzter Text.\n\n"
+        "Dokumentierte Laborbefunde\n"
+    )
+    antwort = http_session.post(url, json={"text": entwurf})
+    assert antwort.status_code == 200
+    assert antwort.headers["Content-Type"] == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    assert antwort.headers["Content-Disposition"] == 'attachment; filename="Bericht.docx"'
+    assert antwort.headers["Cache-Control"] == "no-store"
+    assert antwort.content.startswith(b"PK\x03\x04")
+
+    with zipfile.ZipFile(io.BytesIO(antwort.content)) as paket:
+        assert paket.testzip() is None
+        assert set(paket.namelist()) == {
+            "[Content_Types].xml", "_rels/.rels", "word/_rels/document.xml.rels",
+            "word/document.xml", "word/styles.xml",
+        }
+        for name in paket.namelist():
+            ET.fromstring(paket.read(name))
+        dokument = ET.fromstring(paket.read("word/document.xml"))
+
+    w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    absaetze = dokument.findall(f".//{w}body/{w}p")
+
+    def text(absatz):
+        return "".join(t.text or "" for t in absatz.findall(f".//{w}t"))
+
+    def stil(absatz):
+        element = absatz.find(f"./{w}pPr/{w}pStyle")
+        return element.get(f"{w}val") if element is not None else ""
+
+    assert [text(p) for p in absaetze] == [
+        "Labor-/Diagnosebericht", "Berichtsdatum: 12.04.2026",
+        "Anschrift: Musterweg 12, 12345 Musterort", "Anlass: <Befund & Verlauf>",
+        "Behandlungen und Diagnosen", "03.01.2026 · Behandlung #17", "Diagnose: <Befund & Verlauf>",
+        "Behandlungsnotiz aus der Karteikarte", "Vom Tierhalter ergänzter Text.",
+        "Dokumentierte Laborbefunde",
+    ]
+    assert [stil(p) for p in absaetze] == [
+        "Title", "", "Address", "", "Heading1", "Heading2", "", "Heading3", "", "Heading1",
+    ]
+    # Feldbezeichnungen sind ein eigener, fett formatierter Textlauf; der vom
+    # Anwender ergänzte Wert bleibt normaler Text.
+    feld = next(p for p in absaetze if text(p) == "Diagnose: <Befund & Verlauf>")
+    laeufe = feld.findall(f"./{w}r")
+    assert [text(r) for r in laeufe] == ["Diagnose:", " <Befund & Verlauf>"]
+    assert laeufe[0].find(f"./{w}rPr/{w}b") is not None
+    assert laeufe[1].find(f"./{w}rPr/{w}b") is None
+
     assert http_session.post(url, json={"text": " "}).status_code == 422
     assert http_session.post(url, json={"text": "a" * 500001}).status_code == 422
 

@@ -59,6 +59,7 @@
             <textarea id="bericht-text" ref="berichtText" v-model="bericht.text" class="form-control" rows="16"
                       aria-describedby="bericht-hinweis" :readonly="bericht.laedt"></textarea>
             <p id="bericht-hinweis" class="form-text">Prüfe und ergänze den Entwurf vor der Weitergabe. Beim Schließen wird er verworfen.</p>
+            <p class="form-text">Das <strong>bearbeitbare Dokument (.docx)</strong> enthält Titel, Abschnitte und Feldbezeichnungen als bearbeitbare Formatvorlagen. Sie können es in LibreOffice Writer oder Microsoft Word überarbeiten und dort später als PDF exportieren.</p>
             <p v-if="bericht.fehler" class="text-danger" role="alert">{{ bericht.fehler }}</p>
             <p v-if="bericht.laedt" class="text-muted" role="status">Bitte warten …</p>
             <div class="d-flex flex-wrap gap-2 mt-3">
@@ -66,6 +67,7 @@
                         @click="berichtSpeichern" :disabled="bericht.laedt || !bericht.text.trim()">Als Behandlungsdokument speichern</button>
                 <button type="button" class="btn btn-outline-primary" @click="berichtPdf(true)" :disabled="bericht.laedt || !bericht.text.trim()">Druckvorschau</button>
                 <button type="button" class="btn btn-outline-secondary" @click="berichtPdf(false)" :disabled="bericht.laedt || !bericht.text.trim()">PDF herunterladen</button>
+                <button type="button" class="btn btn-outline-secondary" @click="berichtDocx" :disabled="bericht.laedt || !bericht.text.trim()">Bearbeitbares Dokument (.docx)</button>
                 <button type="button" class="btn btn-outline-secondary" @click="downloadBericht" :disabled="bericht.laedt || !bericht.text.trim()">Text herunterladen</button>
                 <button type="button" class="btn btn-outline-secondary" @click="$refs.berichtDialog.close()">Schließen</button>
             </div>

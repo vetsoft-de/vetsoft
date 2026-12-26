@@ -1,5 +1,13 @@
 # Projektfortschritt
 
+## 23.12.2026 – Abnahme im Praxisbetrieb bestätigt
+
+Die zuvor genannten Abnahmepunkte sind erfüllt. Vetsoft wird nach
+bestätigtem Stand bei mindestens drei Kunden im Praxisbetrieb eingesetzt.
+Damit sind die in älteren Abschnitten noch als offen formulierten
+Praxisprüfungen erledigt. Die Einträge bleiben als Darstellung des jeweils
+damaligen Arbeitsstands erhalten.
+
 ## 22.12.2026 – UStVA-Vorbereitung
 
 Unter `Abrechnung -> Umsatzsteuervoranmeldung` steht eine vorbereitende

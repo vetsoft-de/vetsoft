@@ -22,6 +22,9 @@ kleinen Linux-Server, alternativ unter Windows über WSL2 (siehe
 
 - Windows 10 oder 11
 - Internetverbindung (beim ersten Lauf werden ca. 400 MB geladen)
+- Microsoft Visual C++ Redistributable (x64), falls PostgreSQL bei
+  `initdb` oder beim Start Schwierigkeiten meldet:
+  https://aka.ms/vs/17/release/vc_redist.x64.exe
 - **Keine** Administratorrechte nötig — im Gegenteil: das Skript
   verweigert bewusst den Start als Administrator, weil PostgreSQL sich
   weigert, seine Datenbank unter einem Administrator-Konto anzulegen.
@@ -56,6 +59,18 @@ ist"), einmalig für dieses Fenster erlauben:
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
+
+Wer sämtliche Skripte für das eigene Windows-Benutzerkonto ohne
+Einzelauswahl ausführen möchte, kann die Prüfungen dauerhaft
+deaktivieren:
+
+```powershell
+Set-ExecutionPolicy Bypass -Scope CurrentUser -Force
+```
+
+Das gilt nur für den aktuellen Benutzer. Die eingeschränkte Einstellung
+`-Scope Process` reicht für einen einzelnen Aufruf aus und ist
+sicherer, wenn dies gewünscht wird.
 
 ## Bedienung
 
@@ -207,6 +222,12 @@ beendet. `.\setup-windows.ps1 -Stop` und danach neu starten.
 **Die Seite bleibt weiß oder zeigt einen Datenbankfehler.** Meist läuft
 PostgreSQL nicht — `windows-runtime\logs\postgres.log` prüfen, im Zweifel
 `.\setup-windows.ps1 -Stop` und danach neu starten.
+
+**`initdb` schlägt fehl oder PostgreSQL meldet eine fehlende
+Visual-C++-Runtime.** Microsoft Visual C++ Redistributable für x64
+vorab installieren:
+https://aka.ms/vs/17/release/vc_redist.x64.exe
+Danach `.\setup-windows.ps1` erneut ausführen.
 
 **"PostgreSQL hat sich sofort wieder beendet" mit `lock file "postmaster.pid"
 already exists` im Log.** Ein vorheriger Lauf ist nach dem PostgreSQL-Start

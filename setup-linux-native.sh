@@ -363,6 +363,9 @@ if [ ! -f "${CONFIG_INC}" ]; then
 else
     info "config.inc.php vorhanden, bleibt unveraendert."
 fi
+if [ "${CONFIG_INC_CREATED}" = "1" ]; then
+    chmod 600 "${CONFIG_INC}"
+fi
 
 # vs_db_objects_inc.php zeigt in der Vorlage auf den Docker-Service
 # "postgres-praxis" - hier auf die lokale Instanz umschreiben. War
@@ -414,6 +417,7 @@ cat > "${DB_INC}" <<EOF
   }
 ?>
 EOF
+chmod 600 "${DB_INC}"
 ok "vs_db_objects_inc.php auf ${DB_HOST}:${DB_PORT} gesetzt."
 
 # ---------------------------------------------------------------------

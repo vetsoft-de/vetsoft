@@ -176,6 +176,20 @@ entpacken, im entpackten Ordner ein PowerShell-Fenster öffnen
 .\setup-windows.ps1
 ```
 
+Falls PowerShell Skriptausführungen sperrt, für das aktuelle Fenster
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` setzen.
+Wer diese Prüfung für alle Skripte des eigenen Benutzerkontos dauerhaft
+überspringen möchte:
+
+```powershell
+Set-ExecutionPolicy Bypass -Scope CurrentUser -Force
+```
+
+Schlägt PostgreSQL bei der Datenbankinitialisierung (`initdb`) wegen
+fehlender Laufzeitbibliotheken fehl, zuerst das
+[Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)
+installieren und das Setup danach erneut starten.
+
 Details und wie man alles wieder rückgängig macht: [WINDOWS.md](WINDOWS.md).
 
 Beide Skripte sind idempotent (ein erneuter Lauf richtet nichts doppelt

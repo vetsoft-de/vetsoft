@@ -1,5 +1,8 @@
 # Vetsoft Office unter Linux ausprobieren (ohne Docker)
 
+Ein Installationstest mit Ubuntu 26.04 im Incus-Systemcontainer ist in
+[docs/linux-native-incus-test.md](docs/linux-native-incus-test.md) dokumentiert.
+
 Schlankes Setup **ohne Docker**: ein einziges Bash-Skript installiert
 fehlende Pakete über `apt` (nginx, PHP-FPM, PostgreSQL, Composer,
 Node.js), legt die Beispieldatenbank an, startet die Anwendung und

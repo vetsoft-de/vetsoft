@@ -1,5 +1,30 @@
 # Projektfortschritt
 
+## 26.12.2026 – Integrationsstand im Testkunden-Branch
+
+Die offenen Änderungen sind ausschließlich im Branch
+`codex/testkunden-nach-22c7e63` zusammengeführt. `main` blieb unverändert.
+
+- Die vollständige Umsatzsteuerauswertung für Ist- und Soll-Versteuerung
+  ersetzt die frühere Vorbereitung für Zahlungseingänge. Sie verwendet die
+  zentrale Steuerklasse, prüft A und B, schützt Seite und API über die
+  Umsatzberechtigung und exportiert die Versteuerungsart als CSV.
+- Berichte können zusätzlich als strukturiertes DOCX heruntergeladen werden.
+  LibreOffice Writer und Microsoft Word öffnen den Titel, die Überschriften,
+  einzelnen Behandlungs- und Befundabschnitte und Feldbezeichnungen als
+  bearbeitbare Formatvorlagen. Die Anschrift bildet einen abgesetzten
+  Adressblock.
+- Die offene 3.6-Dokumentation ist samt native Linux-Test und Hinweisen zur
+  sicheren Erzeugung der Konfigurationsdateien übernommen.
+- Die noch fehlenden Praxisbeschreibungen aus dem lokalen Altbranch wurden
+  aktualisiert. Nicht übernommen wurden dessen überholte Implementierungen,
+  Tests und Schema-Hilfsdatei; der Testkunden-Branch enthält dafür bereits
+  die neueren Fassungen.
+
+Die gezielten Berichtstests bestehen. Das DOCX wurde zusätzlich in
+LibreOffice Writer geöffnet und als A4-PDF exportiert. Der freigegebene
+Testkundenstand bleibt von der Veröffentlichung auf `main` getrennt.
+
 ## 23.12.2026 – Abnahme im Praxisbetrieb bestätigt
 
 Die zuvor genannten Abnahmepunkte sind erfüllt. Vetsoft wird nach

@@ -1,5 +1,34 @@
 # Projektfortschritt
 
+## 29.12.2026 – Rückrufbrett „Heute dran“
+
+In der Karteikarte kann aus der aktuellen Behandlung ein Rückruf mit
+Fälligkeitsdatum und Grund angelegt werden. Offene Rückrufe werden am
+Patienten und optional an der ursprünglichen Behandlung geführt. Die
+Karteikarte zeigt die offenen Einträge für das Tier und einen Zähler am
+Knopf; die Startseite zeigt offene Rückrufe im Bereich „Heute dran“.
+
+Die neue Seite **Kartei → Rückrufe · Heute dran** ordnet Rückrufe nach
+überfällig, heute, sieben Tage und später. Einträge können mit optionalem
+Ergebnis erledigt, als nicht erreicht abgeschlossen, auf ein anderes Datum
+vertagt und wieder geöffnet werden. Abschluss, Bearbeiter und Verlauf bleiben
+nachvollziehbar; die letzten 100 abgeschlossenen Einträge stehen im Archiv.
+Lesen, Anlegen, Ändern und Löschen werden über die bestehenden
+Benutzerrechte getrennt geschützt.
+
+Schema und Indizes liegen in
+`vs/tools/sql/2026-12-29_rueckruf.sql`. Die Anwendungsdokumentation steht in
+[Rückrufe und Nachkontrollen](docs/rueckruf.md), im Handbuch unter 4.12 und in
+der Rollout-Anleitung.
+
+Sechs Regressionstests prüfen die Anmeldepflicht, Anlage und Behandlungsbezug,
+die Abweisung einer fremden Behandlung, Abschließen und Wiederöffnen,
+Vertagen mit Konfliktschutz, „Nicht erreicht“ und Löschen. Die PHP-Syntaxprüfung aller
+geänderten Seiten und `git diff --check` bestanden. In Chromium wurden Anlage
+über die Karteikarte, Sichtbarkeit auf Startseite und Rückrufbrett, Abschluss
+mit Ergebnis, Archiv und die mobile Breite von 390 px ohne Seitenüberlauf
+geprüft; JavaScript-Fehler traten nicht auf.
+
 ## 26.12.2026 – Integrationsstand im Testkunden-Branch
 
 Die offenen Änderungen sind ausschließlich im Branch

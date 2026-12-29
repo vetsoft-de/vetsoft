@@ -56,6 +56,26 @@
     margin-right: 0.5rem;
 }
 
+.kartei-rueckruf-liste {
+    display: grid;
+    gap: .35rem;
+}
+.kartei-rueckruf-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .65rem;
+    padding: .45rem .6rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .45rem;
+    background: #f8fbfb;
+}
+.kartei-rueckruf-grund {
+    min-width: 11rem;
+    flex: 1 1 16rem;
+    overflow-wrap: anywhere;
+}
+
 /* HTML-Dokumenttext (Sandbox-iframe, Hoehe per fitBehdocFrame) */
 .behdoc-html {
     display: block;

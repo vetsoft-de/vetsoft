@@ -105,6 +105,7 @@ echo
                 ' . $vs_tablet_menu . '
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../kartei/offene-behandlungen.php" target="_blank">Offene Behandlungen</a></li>
+                <li><a class="dropdown-item" href="../tools/rueckruf.php" target="_blank">Rückrufe · Heute dran</a></li>
                 <li><a class="dropdown-item" href="../rechnung/rechnung.php">Rechnungen</a></li>
               </ul>
         </li>

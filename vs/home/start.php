@@ -81,6 +81,10 @@ $chat_user_refresh = chat_user_refresh;
         .vs_start26_verfall { border-left: 4px solid var(--bs-danger); }
         .vs_start26_verfall .vs_dash_panel_icon { color: var(--bs-danger); }
         .vs_start26_verfall .vs_dash_panel_row .date.vs_start26_verfall_bald { color: #b45309; font-weight: 600; }
+        .vs_start26_rueckruf { border-left: 4px solid var(--vs-accent); }
+        .vs_start26_rueckruf .vs_dash_panel_icon { color: var(--vs-accent); }
+        .vs_start26_rueckruf .vs_dash_panel_row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+        .vs_start26_rueckruf .vs_dash_panel_row .date { font-weight: 600; }
         .vs_start26_tile.is-new::after {
             content: "neu"; position: absolute; top: -0.5rem; right: -0.4rem;
             background: var(--vs-accent-2); color: #fff; font-size: 0.62rem; font-weight: 700;
@@ -230,6 +234,19 @@ $chat_user_refresh = chat_user_refresh;
 
             <div class="vs_start26_tierlabel" style="margin-top: 1.6rem;">Zu erledigen</div>
             <div class="row g-3">
+                <div class="col-12">
+                    <div class="vs_dash_panel vs_start26_rueckruf">
+                        <div class="vs_dash_panel_title"><i class="bi bi-alarm vs_dash_panel_icon"></i> Heute dran · Rückrufe</div>
+                        <template v-if="rueckrufeOffen.length > 0">
+                            <a v-for="r in rueckrufeOffen.slice(0, 6)" :key="r.id" class="vs_dash_panel_row" :href="'../tools/rueckruf.php?rueckruf_id=' + r.id" target="_blank">
+                                <span><strong>{{ r.patient_name }}</strong> <template v-if="r.besitzer_name"> · {{ r.besitzer_name }}, {{ r.besitzer_vorname }}</template> · {{ r.grund }}</span>
+                                <span class="date" :class="{ 'text-danger': r.faellig_am < today, 'text-primary': r.faellig_am === today }">{{ rueckrufDatumText(r.faellig_am) }}</span>
+                            </a>
+                            <a class="vs_dash_panel_row fw-semibold" href="../tools/rueckruf.php" target="_blank"><span>Alle offenen Rückrufe anzeigen</span><span>→</span></a>
+                        </template>
+                        <div v-else class="vs_dash_empty"><i class="bi bi-check-circle vs_dash_empty_icon"></i> Keine offenen Rückrufe</div>
+                    </div>
+                </div>
                 <div class="col-lg-6">
                     <div class="vs_dash_panel">
                         <div class="vs_dash_panel_title"><i class="bi bi-list-check vs_dash_panel_icon"></i> Aufgaben</div>
@@ -325,6 +342,8 @@ $chat_user_refresh = chat_user_refresh;
                     todos: [],
                     bestellungen: [],
                     lagerVerfall: [],
+                    rueckrufe: [],
+                    today: TODAY,
                     chatHtml: '',
                     onlineUsersHtml: '',
                     chatInput: '',
@@ -360,6 +379,9 @@ $chat_user_refresh = chat_user_refresh;
                 bestellungenOffen() {
                     return this.bestellungen.filter(b => b.status < 1);
                 },
+                rueckrufeOffen() {
+                    return [...this.rueckrufe].sort((a, b) => a.faellig_am.localeCompare(b.faellig_am) || a.id - b.id);
+                },
                 onlineUserCount() {
                     const rows = (this.onlineUsersHtml.match(/<tr>/g) || []).length;
                     return Math.max(rows - 1, 0);
@@ -391,20 +413,29 @@ $chat_user_refresh = chat_user_refresh;
                     const [y, m, d] = iso.split('-');
                     return `${d}.${m}.`;
                 },
+                rueckrufDatumText(iso) {
+                    const tage = Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(this.today + 'T00:00:00Z')) / 86400000);
+                    if (tage < 0) return tage === -1 ? 'gestern' : `${Math.abs(tage)} Tage überfällig`;
+                    if (tage === 0) return 'heute';
+                    if (tage === 1) return 'morgen';
+                    return this.formatKurzDatum(iso);
+                },
                 async loadHero() {
                     this.now = new Date();
-                    const [t, w, td, b, v] = await Promise.allSettled([
+                    const [t, w, td, b, v, rr] = await Promise.allSettled([
                         this.apiFetch(`../tools/termin-api.php?action=termin/list&von=${TODAY}&bis=${TODAY}`),
                         this.apiFetch('../tools/wartezimmer-api.php?action=wartezimmer/list'),
                         this.apiFetch('../tools/todo-api.php?action=todo/list'),
                         this.apiFetch('../tools/bestellung-api.php?action=bestellung/list'),
                         this.apiFetch('../tools/lagerbestand-api.php?action=verfall/alle'),
+                        this.apiFetch('../tools/rueckruf-api.php?action=rueckruf/list&status=offen'),
                     ]);
                     if (t.status === 'fulfilled' && t.value.ok) this.termineHeute = await t.value.json();
                     if (w.status === 'fulfilled' && w.value.ok) this.wartezimmer = await w.value.json();
                     if (td.status === 'fulfilled' && td.value.ok) this.todos = await td.value.json();
                     if (b.status === 'fulfilled' && b.value.ok) this.bestellungen = await b.value.json();
                     if (v.status === 'fulfilled' && v.value.ok) this.lagerVerfall = await v.value.json();
+                    if (rr.status === 'fulfilled' && rr.value.ok) this.rueckrufe = await rr.value.json();
                     this.loadingHero = false;
                 },
                 scrollChatToBottom() {

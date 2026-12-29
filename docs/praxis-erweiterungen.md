@@ -10,9 +10,9 @@ eigener Freigabeschritt. Verbindlich für Installation und Abnahme ist die
 Vor einem Update eine Sicherung erstellen und die Änderungen auf einer Kopie
 prüfen. Die SQL-Dateien werden über das Migrationstool oder mit der jeweiligen
 Eigentümerrolle in jeder verwendeten Datenbank in der Reihenfolge der
-Rollout-Anleitung ausgeführt. Die dort aufgeführten 13 Schritte umfassen
+Rollout-Anleitung ausgeführt. Die dort aufgeführten 14 Schritte umfassen
 Modulschalter, Umwidmung, Heimtier-Rezepte, Lagerausbuchungen, Bestandssperre,
-Minusbestandskorrektur, Berichtsdatum und die Umwidmungshistorie. Der
+Minusbestandskorrektur, Berichtsdatum, die Umwidmungshistorie und Rückrufe. Der
 Gewichtsverlauf benötigt keine eigene Migration.
 
 Nach einem Code-Update die PHP-Abhängigkeiten im Verzeichnis `vs/` aus
@@ -30,6 +30,9 @@ neu laden.
   mit Zeitpunkt und Benutzer in der Historie erkennbar.
 - Heimtier-Rezepte können aus einer Medikamentenposition oder frei erstellt,
   gespeichert, gedruckt und mit Begründung storniert werden.
+- Aus einer Behandlung können Rückrufe und Nachkontrollen entstehen. Das
+  Rückrufbrett ordnet sie nach Fälligkeit und hält Ergebnis, Bearbeiter und
+  Verlauf fest. Die Startseite zeigt die nächsten offenen Einträge.
 - Die drei Berichtsvorlagen übernehmen nur die ausgewählten Daten aus dem
   Behandlungszeitraum. Der bearbeitete Entwurf kann als PDF, Text oder
   strukturiertes DOCX ausgegeben und als Behandlungsdokument gespeichert
@@ -69,6 +72,9 @@ neu laden.
 5. In der Rechnungsübersicht Suche, Status, Zeitraum und beide Vorschauen
    prüfen. Die Umsatzsteuerübersicht mit einem bekannten Zeitraum für Ist und
    Soll vergleichen und den CSV-Export kontrollieren.
+6. Aus einer Behandlung einen Rückruf anlegen, auf der Startseite und im
+   Rückrufbrett öffnen, abschließen, vertagen, erneut öffnen und das Ergebnis
+   im Archiv prüfen.
 
 Die automatisierten Prüfungen liegen unter [tests](../tests/README.md). Vor
 einer Freigabe sind die vollständige Testsuite und die Prüfungen auf einer
@@ -86,6 +92,9 @@ Produktivdatenbank.
 - Das DOCX enthält den aktuellen Entwurf. Änderungen, die später in Word oder
   LibreOffice Writer vorgenommen werden, werden nicht in die Karteikarte
   zurückgeschrieben.
+- Rückrufe versenden keine Nachrichten und legen keine Termine oder
+  Behandlungen automatisch an. Sie bleiben von der allgemeinen Aufgabenliste
+  getrennt.
 
 Die offenen Grenzen der Geräte-, TSE- und Praxisprüfung werden im
 [Projektfortschritt](../FORTSCHRITT.md) und in der

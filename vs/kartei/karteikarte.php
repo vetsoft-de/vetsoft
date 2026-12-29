@@ -291,11 +291,17 @@ $db->close();
                                             @click="startHumanrezept" title="Heimtier-Rezept für diese Behandlung erstellen">
                                         <i class="bi bi-prescription2"></i> Rezept erstellen
                                     </button>
+                                    <button v-if="perms.can_insert" type="button" class="btn btn-sm btn-outline-primary"
+                                            @click="toggleRueckruf" title="Nachkontrolle oder Rückruf aus dieser Behandlung vormerken">
+                                        <i class="bi bi-alarm"></i> Rückruf<span v-if="patientRueckrufe.length" class="badge rounded-pill text-bg-primary ms-1">{{ patientRueckrufe.length }}</span>
+                                    </button>
                                 </div>
                                 <span class="badge text-bg-secondary">Heute: {{ heuteAnzeige }}</span>
                             </div>
 
 <?php include __DIR__ . '/karteikarte-teile/sammelzahlung.php'; ?>
+
+<?php include __DIR__ . '/karteikarte-teile/rueckruf.php'; ?>
 
 <?php include __DIR__ . '/karteikarte-teile/tab-behandlungen.php'; ?>
 
@@ -329,6 +335,7 @@ $db->close();
     <script src="karteikarte-leistungen.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-leistungen.js') ?: time(); ?>"></script>
     <script src="karteikarte-labor.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-labor.js') ?: time(); ?>"></script>
     <script src="karteikarte-zahlung.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-zahlung.js') ?: time(); ?>"></script>
+    <script src="karteikarte-rueckruf.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-rueckruf.js') ?: time(); ?>"></script>
     <script src="karteikarte-patient.js?v=<?php echo @filemtime(__DIR__ . '/karteikarte-patient.js') ?: time(); ?>"></script>
     <script>
         const { createApp } = Vue;
@@ -352,7 +359,7 @@ $db->close();
             mixins: [
                 app26Mixin,
                 KarteiBehandlungenMixin, KarteiBerichteMixin, KarteiDokumenteMixin, KarteiRoentgenMixin,
-                KarteiLeistungenMixin, KarteiLaborMixin, KarteiZahlungMixin, KarteiPatientMixin,
+                KarteiLeistungenMixin, KarteiLaborMixin, KarteiZahlungMixin, KarteiRueckrufMixin, KarteiPatientMixin,
             ],
             data() {
                 return {
@@ -416,6 +423,10 @@ $db->close();
                     humanrezepte: [],
                     humanrezeptVorlage: '',
                     humanrezeptStornoLaeuft: false,
+                    rueckrufOpen: false,
+                    rueckrufForm: null,
+                    patientRueckrufe: [],
+                    rueckrufSaving: false,
                     umwidmungExpandedId: null,
                     laborusListe: [],
                     laborusForm: null,
@@ -739,6 +750,7 @@ $db->close();
                         if (this.patientId) {
                             await this.loadPatient();
                             await this.loadBehandlungen();
+                            await this.loadPatientRueckrufe();
                         } else if (this.besitzerId) {
                             await this.loadBesitzer();
                             // Wie kartei.php::a_karte_show_behandlung in der
@@ -759,6 +771,7 @@ $db->close();
                                 history.replaceState({}, '', url);
                                 await this.loadPatient();
                                 await this.loadBehandlungen();
+                                await this.loadPatientRueckrufe();
                             }
                         } else {
                             throw new Error('patient_id oder besitzer_id fehlt in der URL');
@@ -789,6 +802,8 @@ $db->close();
                     this.humanrezeptQueue = [];
                     this.humanrezeptSelectedMedIds = [];
                     this.humanrezeptOpen = false;
+                    this.rueckrufOpen = false;
+                    this.rueckrufForm = null;
                 },
                 allText() {
                     const seq = ++this.allSearchSeq;

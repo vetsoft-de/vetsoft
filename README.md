@@ -4,12 +4,13 @@
 
 Wer Tierarzt Software kostenlos sucht, findet in Vetsoft Office eine kostenlose
 Open-Source-Praxissoftware für die deutschsprachige Tierarztpraxis. Sie verbindet
-digitale Patientenakten, Terminplanung, Medikamentenlager und Abrechnung inklusive
-E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung. Die Basissoftware ist
-lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo. Für den Praxisbetrieb
-wird Linux mit Docker empfohlen; Lern- und Testinstallationen sind auch nativ unter
-Linux und Windows möglich. Optionale externe Dienste können Kosten verursachen.
-Vetsoft wird seit über 20 Jahren in Tierarztpraxen eingesetzt und wurde 2026 modernisiert.
+digitale Patientenakten, Terminplanung, Rückrufe, Medikamentenlager und Abrechnung
+inklusive E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung. Die
+Basissoftware ist lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo.
+Für den Praxisbetrieb wird Linux mit Docker empfohlen; Lern- und Testinstallationen
+sind auch nativ unter Linux und Windows möglich. Optionale externe Dienste können
+Kosten verursachen. Vetsoft wird seit über 20 Jahren in Tierarztpraxen eingesetzt
+und wurde 2026 modernisiert.
 
 **[Mit Beispieldaten ausprobieren](#schnellstart)** ·
 [Tierarzt Software kostenlos: Funktionen und Installation](https://www.vetsoft.de/Hp/) ·
@@ -31,9 +32,15 @@ Licensed under the GNU GPL, version 2 or later.
 
 ## Neu für den Praxisalltag
 
+- **Rückrufe und Nachkontrollen zuverlässig im Blick.** Aus einer Behandlung einen
+  Rückruf mit Fälligkeitsdatum und Grund anlegen. Die Karteikarte zeigt die offenen
+  Einträge des Tieres, die Startseite bündelt sie unter *Heute dran*. Das
+  Rückrufbrett ordnet nach überfällig, heute, sieben Tage und später; Erledigen,
+  Nicht erreicht, Vertagen und Wiederöffnen bleiben mit Ergebnis, Bearbeiter und
+  Verlauf nachvollziehbar. [Rückrufe und Nachkontrollen](docs/rueckruf.md)
 - **Kliniküberweisungen und Berichte aus der Patientenakte.** Zeitraum und Inhalte
-  auswählen, den Entwurf bearbeiten und als PDF, bearbeitbares Word-Dokument oder
-  Text ausgeben oder bei der Behandlung ablegen. Es gibt Vorlagen für
+  auswählen, den Entwurf bearbeiten und als PDF, bearbeitbares Word-Dokument
+  (DOCX) oder Text ausgeben oder bei der Behandlung ablegen. Es gibt Vorlagen für
   Kliniküberweisungen, Versicherungsberichte und Labor-/Diagnoseberichte.
   [Berichte aus der Patientenhistorie](vs/hilfe/handbuch.html#bericht-aus-historie)
 - **Heimtier-Rezepte direkt aus der Behandlung.** Arzneimittel aus der Behandlung
@@ -53,9 +60,13 @@ Licensed under the GNU GPL, version 2 or later.
   [Präparate bereinigen](vs/hilfe/handbuch.html#migrationstool)
 - **Rechnungsübersicht mit Filtern und Druckvorschau.** Rechnungen nach Suchbegriff,
   Status und Zeitraum finden und beide Drucklayouts vor der Buchung prüfen.
-- **Umsatzsteuer-Übersicht für Ist und Soll.** Steuerbare Umsätze nach dem
-  eingestellten Verfahren überblicken, nach Steuersatz prüfen und als CSV an die
-  Steuerberatung weitergeben. Eine amtliche ELSTER-Übermittlung ist nicht enthalten.
+- **Steuern und Buchhaltung klar getrennt.** Die Umsatzsteuer-Übersicht zeigt
+  steuerbare Umsätze nach Ist- oder Soll-Versteuerung und den Steuersätzen A/B
+  samt CSV-Export. Für die Übergabe an die Buchhaltung stehen das
+  ADDISON-Buchhaltungsjournal, getrennte Zahlungseingangs-Exporte für DATEV EXTF
+  und Lexware sowie frei konfigurierbare CSV-Exportprofile bereit. Eine amtliche
+  ELSTER-Übermittlung ist nicht enthalten; die Exporte sind kein vollständig
+  ausgeglichener Buchungsstapel. [Steuern und Buchhaltung](docs/konzept-steuern-buchhaltung.md)
 - **Gewichtsverlauf auf einen Klick.** Die Patientenkarte zeigt Freigänger-Kennzeichen,
   Chipnummer und das letzte Messdatum. Ein Klick aufs Gewicht öffnet die Kurve
   mit der Veränderung zur vorherigen Messung. [Gewichtshistorie](vs/hilfe/handbuch.html#gewichtshistorie)
@@ -68,10 +79,10 @@ Die Basisversion deckt den Praxisalltag ohne Zusatzgeräte und Zusatzverträge a
 
 | Bereich | Was Vetsoft Office bietet |
 |---|---|
-| Patienten und Behandlungen | Besitzer- und Patientensuche, Krankengeschichte, Diagnosen, Leistungen und Gebühren, Medikamente und Impfungen, Befunde, Röntgen und Dokumente in der Karteikarte |
-| Empfang und Terminplanung | Wartezimmer, Terminkalender mit Abwesenheiten, Aufgaben, Impferinnerungen, Serienbriefe |
+| Patienten und Behandlungen | Besitzer- und Patientensuche, Krankengeschichte, Diagnosen, Leistungen und Gebühren, Medikamente und Impfungen, Befunde, Röntgen und Dokumente in der Karteikarte; Gewichtsverlauf, Heimtier-Rezepte, Umwidmungen sowie bearbeitbare Berichte und Kliniküberweisungen als PDF, DOCX oder Text |
+| Empfang und Terminplanung | Wartezimmer, Terminkalender mit Abwesenheiten, Rückrufbrett mit Nachkontrollen, Aufgaben, Impferinnerungen, Serienbriefe |
 | Rechnungen und Zahlungen | Rechnungen nach Suchbegriff, Status und Zeitraum finden, zwei Drucklayouts vor der Buchung prüfen, PDF und E-Rechnung (ZUGFeRD/XRechnung), Mailversand, Sammelrechnungen, Zahlungen und Storno |
-| Umsatzsteuer | Monatliche und benutzerdefinierte Übersicht für Ist- und Soll-Versteuerung, aufgeteilt nach den praxiskonfigurierten Steuersätzen A/B, mit CSV-Export |
+| Steuern und Buchhaltung | Umsatzsteuer-Übersicht für Ist- und Soll-Versteuerung mit CSV-Export sowie getrennte Exportwege für ADDISON-Journal, DATEV EXTF, Lexware und eigene CSV-Profile |
 | Kasse und Verwaltung | Kasse, Kassenbuch und Umsatzlisten, Bestellungen, Leistungs- und Medikamentenkatalog, Textbausteine, Wissensdatenbank, Benutzer und Rechte |
 
 ## Vetsoft in Aktion

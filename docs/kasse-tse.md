@@ -5,8 +5,8 @@ Modul läuft die Kasse der Basisversion unverändert, es wird nur nichts signier
 (`tse_id` leer, siehe Konfiguration). Übersicht aller Module:
 [ARCHITEKTUR.md](../ARCHITEKTUR.md#erweiterungsmodule).
 
-**Ein- und Ausblenden:** Schalter `modul_tse` (Einstellungen → System → Module) für den Menüpunkt
-DSFinV-K-Export. Bei „automatisch“ erscheint er, wenn eine `tse_id` eingetragen ist.
+**Ein- und Ausblenden:** Schalter `modul_tse` (Einstellungen → System → Module) für den
+DSFinV-K-Export in *Kasse und TSE*. Bei „automatisch“ erscheint er, wenn eine `tse_id` eingetragen ist.
 
 Weitere Doku zu diesem Modul:
 

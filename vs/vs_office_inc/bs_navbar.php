@@ -92,7 +92,7 @@ echo
       </li>
       <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          Karteikarte' . $vs_tablet_badge . '
+          Kartei' . $vs_tablet_badge . '
               </a>
               <ul class="dropdown-menu">
                 <li><a class="dropdown-item" href="../kartei/kartei-suchen.php" target="_blank">Karteikarte suchen</a></li>
@@ -103,20 +103,9 @@ echo
                 <li><a class="dropdown-item" href="../kartei/besitzerkarte.php" target="_blank">Neue Karteikarte</a></li>
                 <li><a class="dropdown-item" href="../kartei/patientenkarte.php" target="_blank">Patientenkarte</a></li>
                 ' . $vs_tablet_menu . '
-              </ul>
-        </li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          Abrechnung
-              </a>
-              <ul class="dropdown-menu">
+                <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../kartei/offene-behandlungen.php" target="_blank">Offene Behandlungen</a></li>
-                <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../rechnung/rechnung.php">Rechnungen</a></li>
-                <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../tools/zahlung-abgabe.php" target="_blank">Zahlungseing&auml;nge</a></li>
-                <li><a class="dropdown-item" href="../tools/kassenbewegung.php" target="_blank">Kassenbewegungen</a></li>
-                <li><a class="dropdown-item" href="../tools/kasse.php" target="_blank">Kassenabrechnungen</a></li>
               </ul>
         </li>
         <li class="nav-item dropdown">
@@ -132,8 +121,6 @@ echo
                 <li><a class="dropdown-item" href="../tools/exportprofile.php" target="_blank">CSV-Exportprofile</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../tools/kasse-tse-uebersicht.php" target="_blank">Kasse und TSE</a></li>
-                <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="../admin/admin.php" target="_blank">Einstellungen (nur Sysadmin)</a></li>
               </ul>
         </li>
         <li class="nav-item dropdown">
@@ -141,9 +128,9 @@ echo
           Extras
               </a>
               <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="../tools/wartezimmer.php" target="_blank">Wartezimmer</a></li>
                 <li><a class="dropdown-item" href="../tools/todo.php" target="_blank">Aufgaben</a></li>
                 <li><a class="dropdown-item" href="../tools/bestellung.php" target="_blank">Bestellungen</a></li>
-                <li><a class="dropdown-item" href="../tools/wartezimmer.php" target="_blank">Wartezimmer</a></li>
                 <li><a class="dropdown-item" href="../tools/termin.php" target="_blank">Terminkalender</a></li>
                 ' . $vs_worklist_menu . '
                 <li><a class="dropdown-item" href="../tools/impferinnerung.php" target="_blank">Impferinnerungen</a></li>
@@ -154,20 +141,10 @@ echo
                 ' . $vs_scilvip_menu . '
                 ' . $vs_roentgen_import_menu . '
                 ' . $vs_hit_tam_menu . '
-                <li><a class="dropdown-item" href="../tools/weblinks.php" target="_blank">Weblinks</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../tools/preislisten.php" target="_blank">Preislisten drucken</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <!--Untermenue -->
-                <li><a class="dropdown-item">
-                Bilanzierung
-                      </a>
-                      <ul class="dropdown-menu dropdown-submenu">
-                        <li><a class="dropdown-item" href="../tools/lagerbestand.php" target="_blank">Lagerbestand</a></li>
-                      </ul>
-                  </li>
-                <!--Untermenue Ende-->
-                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="../tools/lagerbestand.php" target="_blank">Bilanzierung/Lagerbestand</a></li>
               </ul>
         </li>
         <li class="nav-item dropdown">
@@ -348,14 +325,16 @@ echo
 // Den Menüpunkt der geöffneten Seite markieren, auch in Untermenüs.
 (() => {
     const nav = document.querySelector(".vs-main-nav");
-    const path = location.pathname.replace("/kartei/karteikarte.php", "/kartei/kartei-suchen.php");
+    const path = location.pathname
+        .replace("/kartei/karteikarte.php", "/kartei/kartei-suchen.php")
+        .replace(/\/tools\/(?:kasse|kassenbewegung|dsfinvk)\.php$/, "/tools/kasse-tse-uebersicht.php");
     const current = Array.from(nav.querySelectorAll(".navbar-nav a[href]"))
         .find(link => !link.hash && link.getAttribute("href") !== "#" && link.pathname === path);
     current?.closest(".nav-item")?.querySelector(".nav-link")?.classList.add("active");
 })();
 
 // Zaehler offener Notdienst-Tablet-Anmeldungen (kartei/aufnahme-eingang.php)
-// am Menuepunkt "Karteikarte" - damit neue Anmeldungen auch auffallen, wenn
+// am Menuepunkt "Kartei" - damit neue Anmeldungen auch auffallen, wenn
 // die Eingangsseite gerade nicht offen ist.
 (function () {
     if (!document.querySelector(".vs-aufnahme-badge")) return; // Modul Tablet nicht aktiv

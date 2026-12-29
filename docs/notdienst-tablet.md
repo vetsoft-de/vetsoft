@@ -5,7 +5,7 @@ Nur für Praxen mit Kiosk-Tablet für Neukund:innen. Übersicht aller Module:
 
 **Ein- und Ausblenden:** Schalter `modul_tablet` (Einstellungen → System → Module). Bei „automatisch“ erscheinen
 Menüpunkt und Zähler erst, wenn ein Tablet angelegt ist. Für das erste Tablet den Schalter auf „an“ setzen, dann
-unter *Karteikarte → Tablet-Aufnahmen* das Gerät anlegen.
+unter *Kartei → Tablet-Aufnahmen* das Gerät anlegen.
 
 Neukund:innen erfassen Besitzer- und Tierdaten selbst auf einem
 Kiosk-Tablet, die Praxis übernimmt sie per Klick (seit 2026-10-04).
@@ -24,7 +24,7 @@ Kiosk-Tablet, die Praxis übernimmt sie per Klick (seit 2026-10-04).
 - **Praxis-Seite:** `kartei/aufnahme-eingang.php` + `-api.php`
   (Eingangskorb, Dublettensuche über Name/Telefon/Mail, Übernahme
   optional mit Wartezimmer-Eintrag; Geräteverwaltung nur für Sysadmins).
-  Badge im Navbar-Menü „Karteikarte“ (`aufnahme/count`, Polling alle
+  Badge im Navbar-Menü „Kartei“ (`aufnahme/count`, Polling alle
   60 s).
 - **Gemeinsame Anlage-Logik:** `kartei/kartei-anlage.php`
   (`kartei_besitzer_anlegen()`/`kartei_patient_anlegen()`), genutzt von

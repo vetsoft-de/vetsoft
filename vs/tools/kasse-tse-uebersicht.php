@@ -45,8 +45,9 @@ $darf_umsatz = $can_view_umsatz === '1';
 
     <main class="container-fluid py-4">
         <div class="alert alert-info" role="note">
-            Die tägliche Kassenarbeit bleibt unter <strong>Abrechnung → Kassenbewegungen</strong> und
-            <strong>Abrechnung → Kassenabrechnungen</strong>. Hier stehen die zugehörigen Nachweise und Exporte.
+            Kassenbewegungen und Kassenabrechnungen sind zusätzlich über die Startkacheln erreichbar.
+            Beide Seiten öffnen Sie auch über die Schaltflächen unten; hier stehen außerdem die
+            zugehörigen Nachweise und Exporte.
         </div>
 
         <div class="row g-4">

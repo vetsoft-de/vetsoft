@@ -11,14 +11,14 @@ Mehrfach angelegte Präparate werden zur Zusammenführung vorgeschlagen. Jede Zu
 
 ## Patientenkarte: Kennzeichen und Gewichtsverlauf
 
-**Menü:** Karteikarte → Karteikarte suchen → Patient  
+**Menü:** Kartei → Karteikarte suchen → Patient<br>
 **Handbuch:** Kapitel 4.4 und 4.5
 
 Im Patientenkopf sind wichtige Angaben schneller zu erkennen: **Freigänger** kennzeichnet ein Tier mit Auslauf im Freien. **Chip/Transponder** zeigt die Kennnummer zur Identifikation des Tieres. Ein Klick auf das Gewicht öffnet den Verlauf mit Messdatum und Veränderung gegenüber der vorherigen Messung.
 
 ## Humanarzneimittel und Umwidmung
 
-**Menü:** Stammdaten → Medikamente → Präparat; Karteikarte → Behandlung → Leistungen  
+**Menü:** Stammdaten → Medikamente → Präparat; Kartei → Behandlung → Leistungen<br>
 **Handbuch:** Kapitel 6.1.2 sowie 7.1 und 7.2
 
 Im Präparat wird **Humanarzneimittel = ja** gesetzt. Zu prüfen sind außerdem Art, Tierarten/Zulassung, Wirkstoff sowie die getrennten Vorlagen für den Rechnungshinweis, den Beleghinweis und den Standardtext der Apothekenliste. Der allgemeine **Hinweis** an der Abgabeeinheit ist ein interner Warntext.
@@ -42,16 +42,16 @@ Unter **Meldungen** werden die betroffenen Behandlungspositionen für das gewäh
 
 ## Abrechnung und Umsatzsteuer
 
-**Menü:** Abrechnung → Rechnungen; Steuern → Umsatzsteuervoranmeldung<br>
+**Menü:** Kartei → Rechnungen; Steuern & Buchhaltung → Umsatzsteuervoranmeldung<br>
 **Handbuch:** Kapitel 10.11.1
 
 Die Rechnungsübersicht lässt sich nach Suchbegriff, Status und Zeitraum filtern. Beide Drucklayouts können vor der Buchung als Vorschau geöffnet werden.
 
-Unter **Steuern → Umsatzsteuervoranmeldung** kann die Praxis einen Monat oder einen anderen Zeitraum auswerten. Die Übersicht folgt der eingestellten Ist- oder Soll-Versteuerung und zeigt die steuerpflichtigen Beträge nach den Praxissteuersätzen A und B. Der CSV-Export eignet sich zur Weitergabe an die Steuerberatung. Die Ansicht übermittelt nichts an ELSTER und ersetzt keine Prüfung durch die Steuerberatung.
+Unter **Steuern & Buchhaltung → Umsatzsteuervoranmeldung** kann die Praxis einen Monat oder einen anderen Zeitraum auswerten. Die Übersicht folgt der eingestellten Ist- oder Soll-Versteuerung und zeigt die steuerpflichtigen Beträge nach den Praxissteuersätzen A und B. Der CSV-Export eignet sich zur Weitergabe an die Steuerberatung. Die Ansicht übermittelt nichts an ELSTER und ersetzt keine Prüfung durch die Steuerberatung.
 
 ## Berichte, Rezepte und Lager
 
-**Menü:** Karteikarte → Behandlung → Dokumente → Bericht oder Beleg erstellen; Extras → Bilanzierung → Lagerbestand  
+**Menü:** Kartei → Behandlung → Dokumente → Bericht oder Beleg erstellen; Extras → Bilanzierung/Lagerbestand<br>
 **Handbuch:** Kapitel 4.8.1 sowie 6.1.4 und 6.1.5
 
 **Rezepte ausstellen:** Für eine Medikamentenposition der aktuellen Behandlung kann die Praxis einen Rezeptentwurf erstellen. Datum, Rezeptnummer, Apotheke und Anwendung lassen sich ergänzen. Nach fachlicher Prüfung wird das Rezept gespeichert und als PDF ausgedruckt. So können Rezepte direkt aus der Karteikarte heraus für den Tierhalter ausgestellt werden. Auch ein Abgabebeleg lässt sich auf diesem Weg erstellen. Die Praxis verantwortet die Vollständigkeit und Eignung des fertigen Rezepts.

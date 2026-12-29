@@ -1,6 +1,6 @@
 # Konzept: Steuern und Buchhaltung unter einem Menü
 
-Stand 29.12.2026. Stufe 1 ist umgesetzt.
+Stand 29.12.2026. Stufe 1 und die Menübereinigung sind umgesetzt.
 
 ## Ziel
 
@@ -15,7 +15,7 @@ Grundlage sind. Einen zweiten Schalter für dieselbe Einstellung gibt es nicht.
 
 ## Ausgangslage vor Stufe 1
 
-Die zusammengehörigen Aufgaben liegen derzeit an drei Stellen:
+Die zusammengehörigen Aufgaben lagen vor der Umstellung an drei Stellen:
 
 1. Die Einstellungen `versteuerung` und `tse_stichtag` stehen in der Verwaltung
    in der Gruppe `System:Kasse`.
@@ -24,7 +24,7 @@ Die zusammengehörigen Aufgaben liegen derzeit an drei Stellen:
    wird inzwischen direkt beim Export gewählt; der alte Wert wird nicht mehr
    gelesen und durch eine Migration aus den Einstellungsgruppen entfernt. Die
    Zeile mit dem bisherigen Wert bleibt für ein mögliches Zurückrollen erhalten.
-3. Die Ergebnisse stehen verteilt unter `Steuern` und `Abrechnung`.
+3. Die Ergebnisse standen verteilt unter `Steuern` und `Abrechnung`.
 
 | Ort | Inhalt | Maßgebliche Angaben |
 |---|---|---|
@@ -34,7 +34,7 @@ Die zusammengehörigen Aufgaben liegen derzeit an drei Stellen:
 | Abrechnung → DSFinV-K-Export | Export der TSE-Belege und Kassenabschlüsse | Die beim jeweiligen Vorgang gespeicherte Beleglogik zählt. Eine spätere Änderung der Einstellungen schreibt vorhandene Belege nicht um. `exp_format` ist nicht beteiligt. |
 | Wartungsskripte für Zahlungseingänge mit TSE-Status und Verfahrensdokumentation | Nachweise für Steuerberatung und Finanzamt | Die Versteuerungsart wird dokumentiert. Die Beträge werden dadurch nicht zwischen Ist und Soll umgestellt. Die Dateien haben derzeit keinen Menüpunkt. |
 
-## Empfohlene Navigation
+## Navigation
 
 Der bisherige Menüpunkt `Steuern` wird zum Dach **Steuern & Buchhaltung**:
 
@@ -46,10 +46,9 @@ Steuern & Buchhaltung
   Buchhaltungsexport (Zahlungseingänge)
   CSV-Exportprofile
   Kasse und TSE
-  Einstellungen
 ```
 
-Die Übersicht ist die neue Startseite. Der Menüpunkt `Kasse und TSE` führt zu
+Die Übersicht ist die Einstiegsseite. Der Menüpunkt `Kasse und TSE` führt zu
 einer kompakten Seite mit den vorhandenen Aufgaben:
 
 - Kassenabrechnungen ansehen und abschließen
@@ -57,10 +56,17 @@ einer kompakten Seite mit den vorhandenen Aufgaben:
 - Zahlungseingänge mit TSE-Signatur als Nachweis bereitstellen
 - Verfahrensdokumentation bereitstellen
 
-Die tägliche Arbeit bleibt unter `Abrechnung`: Rechnungen, Tagesliste der
-Zahlungseingänge, Kennzeichnung gebuchter Zeiträume, Kassenbewegungen und
-Kassenabrechnungen. Der `DSFinV-K-Export` zieht aus `Abrechnung` in den neuen
-Bereich um. Die Seite `Buchhaltungsexport` öffnet die vorhandene
+Rechnungen und offene Behandlungen stehen seit der Menübereinigung unter
+`Kartei`; ein eigener Menüpunkt `Abrechnung` existiert nicht mehr. Die
+Tagesliste der Zahlungseingänge und die Kennzeichnung gebuchter Zeiträume sind
+über die Startkachel `Umsatz / Exportlisten` sowie über den Buchhaltungsexport
+erreichbar. Kassenbewegungen und Kassenabrechnungen stehen über `Kasse und TSE`
+bereit; zusätzlich sind sie über die Startkacheln `Kassenbewegungen` und
+`Kasse / Tagesabrechnung` erreichbar.
+Der `DSFinV-K-Export` ist
+ebenfalls über `Kasse und TSE` erreichbar. Die Einstellungen werden nur noch
+unter `Stammdaten → Verwaltung` geführt; für Administratoren bleibt der Link
+auf der Übersichtsseite erhalten. Die Seite `Buchhaltungsexport` öffnet die vorhandene
 Zahlungseingangsseite mit aktivem Export-Tab. Der frühere Export-Tab der Seite
 `Umsätze (Behandlungen)` wird nicht mehr im Menü geführt. Seine Aufgabe
 übernimmt der eigene Menüpunkt `Buchhaltungsjournal (ADDISON)`. Die alte Seite

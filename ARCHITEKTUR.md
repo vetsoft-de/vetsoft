@@ -287,14 +287,14 @@ Die Tests dazu stehen in `tests/test_module.py`.
 
 | Modul (`modul_…`) | Wofür | Erkennung bei „automatisch“ | Blendet aus | Doku |
 |---|---|---|---|---|
-| **TSE und DSFinV-K** (`tse`) | Kassensicherung nach KassenSichV, DSFinV-K, Steuerberater-Übersicht, Verfahrensdokumentation der Kasse | `tse_id` eingetragen | Menü DSFinV-K-Export. Ohne `tse_id` signiert die Kasse ohnehin nichts | [docs/kasse-tse.md](docs/kasse-tse.md), [docs/tse-nachreichen.md](docs/tse-nachreichen.md), [docs/steuerberater-uebersicht.md](docs/steuerberater-uebersicht.md), [docs/verfahrensdokumentation.md](docs/verfahrensdokumentation.md) |
+| **TSE und DSFinV-K** (`tse`) | Kassensicherung nach KassenSichV, DSFinV-K, Steuerberater-Übersicht, Verfahrensdokumentation der Kasse | `tse_id` eingetragen | DSFinV-K-Export in Kasse und TSE. Ohne `tse_id` signiert die Kasse ohnehin nichts | [docs/kasse-tse.md](docs/kasse-tse.md), [docs/tse-nachreichen.md](docs/tse-nachreichen.md), [docs/steuerberater-uebersicht.md](docs/steuerberater-uebersicht.md), [docs/verfahrensdokumentation.md](docs/verfahrensdokumentation.md) |
 | **Vet-ABC/Reflovet** (`labor_geraete`) | Schnelleingabe der Gerätewerte | keine (bleibt aus); die Migration schaltet es an, wenn es schon Laborwerte gibt | Knöpfe im Reiter Labor | [docs/laborgeraete.md](docs/laborgeraete.md) |
 | **scil vIP** (`scilvip`) | Laborauftrag per SOAP, Ergebnisse über Freigabe | `scilviphost` eingetragen | Knopf im Reiter Labor, Menü und Startkachel „Ergebnisse einlesen“ | [docs/scilvip.md](docs/scilvip.md), [docs/scilvip-cifs-mount.md](docs/scilvip-cifs-mount.md) |
-| **Fremdlabor LDT** (`ldt`) | LDT-Dateien vom Einsendelabor | keine (bleibt aus); Migration wie bei `labor_geraete` | Menü und Startkachel „LDT-Datei einlesen“ | [docs/laborgeraete.md](docs/laborgeraete.md) |
+| **Fremdlabor LDT** (`ldt`) | LDT-Dateien vom Einsendelabor | keine (bleibt aus); Migration wie bei `labor_geraete` | Menü „LDT-Datei einlesen“ | [docs/laborgeraete.md](docs/laborgeraete.md) |
 | **Röntgenbilder-Import** (`roentgen`) | Bilder aus ImagePilot bzw. DentVet in die Karteikarte | `vsdata/roentgen` vorhanden (legt `einrichten.sh` an) | Menü Röntgenbilder-Import | [docs/roentgen-import.md](docs/roentgen-import.md), [docs/dentvet-import.md](docs/dentvet-import.md) |
 | **Röntgen-Worklist** (`roentgen_worklist`) | Aufträge per GDT ans Röntgengerät | es gibt Worklist-Einträge | Menü Röntgen-Worklist | – |
 | **Antibiotika-Meldung** (`hit_tam`) | Meldepflicht HI-Tier/TAMG | `hit_bnr` eingetragen oder schon gemeldet | Menü Antibiotika-Meldung | [docs/antibiotika-meldung.md](docs/antibiotika-meldung.md), [docs/hit-tam-datenbank.md](docs/hit-tam-datenbank.md) |
-| **Notdienst-Tablet** (`tablet`) | Neukund:innen erfassen ihre Daten selbst | ein Tablet ist angelegt | Menü Tablet-Aufnahmen, Zähler am Menü Karteikarte samt Abfrage | [docs/notdienst-tablet.md](docs/notdienst-tablet.md) |
+| **Notdienst-Tablet** (`tablet`) | Neukund:innen erfassen ihre Daten selbst | ein Tablet ist angelegt | Menü Tablet-Aufnahmen, Zähler am Menü Kartei samt Abfrage | [docs/notdienst-tablet.md](docs/notdienst-tablet.md) |
 
 Der **Röntgen-Reiter der Karteikarte** gehört bewusst zur Basis und bleibt
 immer sichtbar (Entscheidung 28.11.2026): Er dokumentiert jede Aufnahme,

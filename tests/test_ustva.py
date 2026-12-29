@@ -35,6 +35,8 @@ def test_ustva_folgt_ist_und_soll_aus_der_praxis_konfiguration(api_umsatz, verst
     assert ist["modus"] == "ist"
     assert ist["modus_label"] == "Ist-Versteuerung"
     assert ist["grundlage"] == "vereinnahmte_entgelte"
+    assert "tatsächliche Zahlungseingänge" in ist["hinweis"]
+    assert "Kassenbewegungen" in ist["hinweis"]
 
     versteuerung("soll")
     code, soll = api_umsatz.get("tools", f"ustva-api.php?action=ustva/uebersicht&{bereich}")
@@ -42,6 +44,8 @@ def test_ustva_folgt_ist_und_soll_aus_der_praxis_konfiguration(api_umsatz, verst
     assert soll["modus"] == "soll"
     assert soll["modus_label"] == "Soll-Versteuerung"
     assert soll["grundlage"] == "vereinbarte_entgelte"
+    assert "Behandlungsumsätze" in soll["hinweis"]
+    assert "Zahlungen und Kassenbewegungen werden nicht zusätzlich angesetzt" in soll["hinweis"]
 
     # Die Soll-Auswertung muss dieselben erzeugten Umsatzzeilen verwenden wie
     # der Steuerberater-Export. Transaktionen einschliesslich Zahlungen und
@@ -99,11 +103,45 @@ def test_ustva_ist_durch_umsatzberechtigung_geschuetzt(api):
 def test_steuern_sind_unter_einem_hauptpunkt_gruppiert(http_session_umsatz):
     html = http_session_umsatz.get(f"{BASE_URL}/tools/ustva.php").text
     treffer = re.search(
-        r"<a class=\"nav-link dropdown-toggle\"[^>]*>\s*Steuern\s*</a>.*?<ul class=\"dropdown-menu\">(.*?)</ul>",
+        r"<a class=\"nav-link dropdown-toggle\"[^>]*>\s*Steuern &amp; Buchhaltung\s*</a>.*?<ul class=\"dropdown-menu\">(.*?)</ul>",
         html,
         flags=re.S,
     )
-    assert treffer, "Menuegruppe Steuern fehlt"
+    assert treffer, "Menuegruppe Steuern & Buchhaltung fehlt"
     gruppe = treffer.group(1)
-    assert "../tools/umsatzbilanz.php" in gruppe
+    assert "../tools/steuern-uebersicht.php" in gruppe
+    assert "../tools/buchhaltungsjournal.php" in gruppe
     assert "../tools/ustva.php" in gruppe
+    assert "../tools/zahlung-abgabe.php?tab=export" in gruppe
+    assert "../tools/exportprofile.php" in gruppe
+    assert "../tools/kasse-tse-uebersicht.php" in gruppe
+
+
+def test_uebersicht_zeigt_steuerrahmen_und_direkte_einstiege(http_session_umsatz, versteuerung):
+    versteuerung("soll")
+    r = http_session_umsatz.get(f"{BASE_URL}/tools/steuern-uebersicht.php")
+    assert r.status_code == 200
+    html = r.text
+    assert "Aktueller Rahmen der Praxis" in html
+    assert "Soll-Versteuerung" in html
+    assert "TSE-Stichtag" in html
+    assert "Journal (ADDISON) oder Zahlungseingänge (DATEV/Lexware)" in html
+    assert "../tools/buchhaltungsjournal.php" in html
+    assert "../tools/exportprofile.php" in html
+    assert "../tools/zahlung-abgabe.php?tab=export" in html
+    assert "../tools/kasse-tse-uebersicht.php" in html
+    assert "Kassenbewegungen sind keine steuerpflichtigen Praxisumsätze" in html
+    assert "Teilausgabe: keine unbezahlten Behandlungserlöse und keine Kassenbewegungen" in html
+
+
+def test_ustva_seite_erklaert_die_datenbasis_je_versteuerungsart(http_session_umsatz):
+    html = http_session_umsatz.get(f"{BASE_URL}/tools/ustva.php").text
+    assert "v-if=\"hinweis\"" in html
+    assert "{{ hinweis }}" in html
+
+
+def test_kasse_und_tse_buendelt_die_vorhandenen_aufgaben(http_session_umsatz):
+    html = http_session_umsatz.get(f"{BASE_URL}/tools/kasse-tse-uebersicht.php").text
+    assert "Kassenabrechnungen" in html
+    assert "Kassenbewegungen" in html
+    assert "DSFinV-K-Export" in html

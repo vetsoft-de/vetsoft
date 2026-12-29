@@ -31,8 +31,6 @@ $vs_tablet_menu = $vs_tablet_aktiv
 $vs_tablet_badge = $vs_tablet_aktiv
     ? ' <span class="badge rounded-pill text-bg-danger vs-aufnahme-badge" title="Offene Tablet-Anmeldungen" hidden></span>'
     : '';
-$vs_dsfinvk_menu = $vs_menu_modul('tse',
-    '<li><a class="dropdown-item" href="../tools/dsfinvk.php" target="_blank">DSFinV-K-Export</a></li>');
 $vs_worklist_menu = $vs_menu_modul('roentgen_worklist',
     '<li><a class="dropdown-item" href="../kartei/roe_worklist.php" target="_blank">Röntgen-Worklist</a></li>');
 $vs_ldt_menu = $vs_menu_modul('ldt',
@@ -119,16 +117,23 @@ echo
                 <li><a class="dropdown-item" href="../tools/zahlung-abgabe.php" target="_blank">Zahlungseing&auml;nge</a></li>
                 <li><a class="dropdown-item" href="../tools/kassenbewegung.php" target="_blank">Kassenbewegungen</a></li>
                 <li><a class="dropdown-item" href="../tools/kasse.php" target="_blank">Kassenabrechnungen</a></li>
-                ' . $vs_dsfinvk_menu . '
               </ul>
         </li>
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          Steuern
+          Steuern &amp; Buchhaltung
               </a>
               <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="../tools/umsatzbilanz.php" target="_blank">Ums&auml;tze &ndash; Steuerberater-Export</a></li>
+                <li><a class="dropdown-item" href="../tools/steuern-uebersicht.php" target="_blank">Übersicht</a></li>
+                <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="../tools/ustva.php" target="_blank">Umsatzsteuervoranmeldung</a></li>
+                <li><a class="dropdown-item" href="../tools/buchhaltungsjournal.php" target="_blank">Buchhaltungsjournal (ADDISON, Standard)</a></li>
+                <li><a class="dropdown-item" href="../tools/zahlung-abgabe.php?tab=export" target="_blank">Buchhaltungsexport (Zahlungseing&auml;nge)</a></li>
+                <li><a class="dropdown-item" href="../tools/exportprofile.php" target="_blank">CSV-Exportprofile</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="../tools/kasse-tse-uebersicht.php" target="_blank">Kasse und TSE</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="../admin/admin.php" target="_blank">Einstellungen (nur Sysadmin)</a></li>
               </ul>
         </li>
         <li class="nav-item dropdown">

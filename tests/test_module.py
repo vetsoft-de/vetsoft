@@ -43,11 +43,14 @@ def modul_schalter(api_umsatz):
 
 def seiten(session):
     navbar = session.get(f"{BASE_URL}/kartei/kartei-suchen.php").text
+    # Der DSFinV-K-Export gehoert seit der Neuordnung zu "Kasse und TSE".
+    # Die dortige Sichtbarkeit entscheidet deshalb zusaetzlich zur Navbar.
+    kasse_tse = session.get(f"{BASE_URL}/tools/kasse-tse-uebersicht.php").text
     kartei = session.get(f"{BASE_URL}/kartei/karteikarte.php").text
     start = session.get(f"{BASE_URL}/home/start.php").text
     m = re.search(r"const VS_MODULE = (\{.*?\});", kartei)
     assert m, "VS_MODULE fehlt in karteikarte.php"
-    return navbar, json.loads(m.group(1)), start
+    return navbar + kasse_tse, json.loads(m.group(1)), start
 
 
 def test_alle_module_aus(http_session_umsatz, modul_schalter):

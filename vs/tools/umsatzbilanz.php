@@ -22,7 +22,7 @@ $db->close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Umsätze - Steuerberater-Export - VS-Office</title>
+    <title>Umsätze (Behandlungen) - VS-Office</title>
     <link rel="stylesheet" href="../node_modules/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="../node_modules/bootstrap-icons/font/bootstrap-icons.css">
     <link rel="stylesheet" href="../vs_office_inc/app.css">
@@ -37,8 +37,8 @@ $db->close();
         <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom">
             <div class="container-fluid">
                 <h1 class="navbar-brand mb-0">
-                    <i class="bi bi-graph-up"></i> Umsätze – Steuerberater-Export
-                    <small class="text-muted" style="font-size: 0.6em;">bezahlt und unbezahlt</small>
+                    <i class="bi bi-graph-up"></i> Umsätze (Behandlungen)
+                    <small class="text-muted" style="font-size: 0.6em;">bezahlt und unbezahlt · für die Steuerberatung</small>
                     <a href="../hilfe/handbuch.html#datenaustausch" target="_blank" class="text-muted ms-2" style="font-size: 0.85rem;" title="Hilfe zum Thema"><i class="bi bi-question-circle"></i></a>
                 </h1>
             </div>
@@ -81,7 +81,7 @@ $db->close();
                     <a class="nav-link" :class="{active: tab === 'tagesuebersicht'}" href="#" @click.prevent="tab = 'tagesuebersicht'">Tagesübersicht</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" :class="{active: tab === 'export'}" href="#" @click.prevent="tab = 'export'; loadBilanz()">Bilanzierungs-Export</a>
+                    <a class="nav-link" :class="{active: tab === 'export'}" href="#" @click.prevent="tab = 'export'; loadBilanz()">Buchungszeilen</a>
                 </li>
             </ul>
 
@@ -182,11 +182,17 @@ $db->close();
                 <div class="col-12">
                     <div class="form-card">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="mb-0">Soll/Haben-Export für den Steuerberater</h5>
+                            <h5 class="mb-0">Buchungszeilen (Soll/Haben) – ADDISON-Profil</h5>
                             <button class="btn btn-outline-primary" @click="downloadCsv">
                                 <i class="bi bi-download"></i> CSV herunterladen
                             </button>
                         </div>
+                        <p class="small text-muted">
+                            „Soll“ und „Haben“ sind hier die beiden Buchungsseiten. Sie haben nichts mit
+                            Ist- oder Soll-Versteuerung zu tun. Das Buchhaltungsformat wird nur beim
+                            Zahlungsexport gewählt. Für das vollständige Journal steht auch der eigene
+                            Menüpunkt <a href="buchhaltungsjournal.php">Buchhaltungsjournal</a> bereit.
+                        </p>
 
                         <div v-if="loadingBilanz" class="text-center py-4"><div class="loading-spinner"></div></div>
                         <div v-else-if="bilanzItems.length === 0" class="empty-state">

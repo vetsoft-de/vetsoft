@@ -914,7 +914,7 @@ neu" in der <a href="#benutzerverwaltung">Benutzerverwaltung</a>).</p>
 <li><strong>Impfstoffe</strong> werden genauso erfasst (Typ = Impfung);
   zusätzlich sind Charge und Verfalldatum anzugeben — ohne Charge ist die
   Bilanz nicht korrekt.</li>
-<li>Nicht verwechseln mit <em>Steuern → Umsätze – Steuerberater-Export</em>: Das
+<li>Nicht verwechseln mit <em>Steuern &amp; Buchhaltung → Buchhaltungsjournal (ADDISON)</em>: Das
   ist die Umsatzübersicht für den Steuerberater (siehe
   <a href="#datenaustausch">Datenaustausch</a>) und hat mit dem
   Apothekenbestand nichts zu tun.</li>
@@ -1440,9 +1440,20 @@ der einzelnen Rechnung: Tab <em>Tagesliste</em> zeigt für einen wählbaren
 Zeitraum je Tag und Zahlweise die Anzahl und Summe der Zahlungen; ein
 Klick auf eine Zeile öffnet rechts die Detailliste mit den einzelnen
 Behandlungen (inkl. Sprung zurück zur jeweiligen Karteikarte). Tab
-<em>Buchhaltungsexport</em> erzeugt DATEV- bzw. Lexware-Exporte (Split oder
-Einzel) direkt auf dieser Seite. Tab <em>Buchungszeitraum</em> erlaubt es,
-einen Zeitraum pauschal als gebucht bzw. nicht gebucht zu markieren.</p>
+<em>Buchhaltungsexport</em> erzeugt direkt auf dieser Seite einen
+DATEV-EXTF-Buchungsstapel oder eine Buchungsdatei für die Lexware-
+Desktop-Buchhaltung (ASCII/ANSI). Das gewünschte Format wird für jeden
+Download im Auswahlfeld festgelegt. Es wird nicht in den
+Praxiseinstellungen gespeichert und gilt nur für die erzeugte Datei.
+Beide Dateien enthalten ausschließlich tatsächliche Zahlungseingänge
+(Bar, Karte und Überweisung). Unbezahlte Behandlungserlöse und
+Kassenbewegungen sind nicht enthalten. Das vollständige Journal steht
+unter <em>Steuern &amp; Buchhaltung → Buchhaltungsjournal (ADDISON)</em>
+bereit. Tab <em>Buchungszeitraum</em> erlaubt es, einen Zeitraum pauschal
+als gebucht bzw. nicht gebucht zu markieren.</p>
+<p>Die Buchhaltungsprogramme müssen die verwendeten Konten und
+Steuerschlüssel kennen. Lexware Office kann Buchungen aus anderen
+Programmen derzeit nicht importieren.</p>
 <p><img alt="Zahlungseingänge: Tagesliste mit Detailansicht" src="img/handbuch/10b_zahlungseingaenge.png" /></p>
 <p><em>Zahlungseingänge: Tagesliste mit Detailansicht</em></p>
 <h3 id="kassenbewegung-kassenabrechnung">10.9 Kassenbewegung &amp; Kassenabrechnung</h3>
@@ -1500,20 +1511,27 @@ Verfahrensdokumentation steht in <code>docs/tse-nachreichen.md</code>.</p>
 <p><img alt="DSFinV-K-Export mit Exportliste" src="img/handbuch/10e_dsfinvk.png" /></p>
 <p><em>DSFinV-K-Export mit Exportliste</em></p>
 <h3 id="datenaustausch">10.11 Datenaustausch</h3>
-<p>Der Datenaustausch mit Steuerberater/Buchhaltung geschieht über zwei
-grundsätzliche Wege: <strong>Zahlungseingänge</strong> (siehe oben) und
-den <strong>Steuerberater-Export</strong>. Außerdem gibt es die kaufmännische
-Bestandsbilanz für Medikamente und Impfstoffe.</p>
-<p><em>Umsätze &ndash; Steuerberater-Export</em> (früher
-<em>Umsätze &ndash; Bilanzierung</em>) steht unter <em>Steuern</em> und listet für
-einen wählbaren Zeitraum alle Behandlungen — bezahlte <strong>und</strong>
-unbezahlte — tageweise auf, aufgeschlüsselt nach Leistung, Apotheke
-7&nbsp;%/16&nbsp;%, Bar, Karte und noch offenem Betrag; auch hier lässt
-sich die Exportliste per Kopieren/Einfügen weiterverwenden. Sie dient,
-anders als die reinen Zahlungseingänge, als Grundlage für die Buchhaltung
-und die Erstellung eines Jahresabschlusses durch die Steuerberatung. Ob der
-Gewinn per Einnahmen-Überschuss-Rechnung oder Bilanz ermittelt wird, ist davon
-unabhängig und keine Einstellung in Vetsoft.</p>
+<p>Der Datenaustausch mit Steuerberater/Buchhaltung ist in zwei getrennte
+Exportwege aufgeteilt. <strong>Zahlungseingänge</strong> (siehe oben) liefern
+nur tatsächliche Zahlungen im Format DATEV EXTF oder Lexware ASCII/ANSI.
+Daneben steht unter <em>Steuern &amp; Buchhaltung → Buchhaltungsjournal
+(ADDISON)</em> das vollständige Journal für das von der Steuerberatung
+selbst konfigurierte Importprofil bereit.</p>
+<p>Das <strong>Buchhaltungsjournal</strong> (früher
+<em>Umsätze &ndash; Bilanzierung</em> beziehungsweise <em>Soll/Haben-Export</em>)
+enthält die erzeugten Erlöszeilen aller Behandlungen mit Positionen —
+bezahlt <strong>und</strong> unbezahlt —, tatsächliche Bar- und Kartenzahlungen
+sowie ausgewählte Kassenbewegungen (Privatentnahme, Privateinlage,
+Auszahlung und Geldtransit). Überweisungen sind nicht als separate
+Zahlungszeile enthalten; die zugehörigen Behandlungserlöse sind enthalten.
+Das CSV ist ein Vetsoft-eigenes Format und kein Addison-Standardformat.
+Die Spalten und der Dateiname <code>BilanzJJJJ-MM-TT.csv</code> bleiben für
+das bestehende Importprofil unverändert.</p>
+<p>Die Spalte <strong>Soll/Haben</strong> bezeichnet die beiden Buchungsseiten.
+Sie hat nichts mit der Soll-Versteuerung zu tun. Ist- und Soll-Versteuerung
+ändern das Journal nicht. Umgekehrt ergänzen DATEV- und Lexware-Export
+keine Forderungen oder Kassenbewegungen; sie bleiben bewusst reine
+Zahlungseingangs-Dateien.</p>
 <p>Eine ganz andere <em>Bilanzierung</em> findet sich unter
 <em>Extras &rarr; Bilanzierung</em>: <strong>Medikament-</strong> und
 <strong>Impfstoff-Bilanz</strong> stellen für ein gewähltes Präparat und einen
@@ -1522,7 +1540,7 @@ Behandlungen gegenüber und errechnen den rechnerischen Restbestand —
 das ist die unter <a href="#stammdaten">Stammdaten</a> erwähnte
 "Bilanzierung des Apothekenbestands", keine Finanzbuchhaltungs-Funktion.</p>
 <h3 id="ustva-vorbereitung">10.11.1 Umsatzsteuervoranmeldung</h3>
-<p>Unter <em>Steuern &rarr; Umsatzsteuervoranmeldung</em> lässt sich ein Monat
+<p>Unter <em>Steuern &amp; Buchhaltung &rarr; Umsatzsteuervoranmeldung</em> lässt sich ein Monat
 oder ein anderer Zeitraum auswerten. Die Seite trennt die steuerpflichtigen
 Beträge nach den Praxiseinstellungen A und B und zeigt jeweils Brutto, Netto
 und Umsatzsteuer. Ein CSV-Download enthält die Versteuerungsart und dient zur
@@ -1531,11 +1549,47 @@ Weitergabe an die Steuerberatung oder zur Plausibilisierung.</p>
 Einstellungen</em> in der Gruppe <em>System:Kasse</em> festgelegt. Bei
 <strong>Ist-Versteuerung</strong> verwendet die Übersicht die vereinnahmten
 Zahlungen. Bei <strong>Soll-Versteuerung</strong> verwendet sie dieselben
-positiven Behandlungsumsätze wie der Steuerberater-Export. Einen zusätzlichen
-Umschalter auf der Seite gibt es bewusst nicht.</p>
-<p>Die Ansicht bereitet die Werte nur vor. Sie erstellt keine amtliche
-Umsatzsteuervoranmeldung und übermittelt nichts an ELSTER. Sie erfordert die
-Berechtigung <em>Umsatz einsehen</em>.</p>
+positiven Behandlungsumsätze wie das Buchhaltungsjournal und lässt offene
+Forderungen damit steuerlich wirksam werden. Zahlungen und Kassenbewegungen
+werden im Soll-Modus nicht zusätzlich angesetzt. Reine Kassenbewegungen wie
+Privatentnahme, Privateinlage, Auszahlung oder Geldtransit sind in dieser
+Umsatzübersicht keine steuerpflichtigen Praxisumsätze und werden weder bei
+Ist- noch bei Soll-Versteuerung als Umsatz berücksichtigt. Bei Ist-Versteuerung
+werden tatsächliche Zahlungseingänge einschließlich negativer Gegenbuchungen
+ausgewertet. Einen zusätzlichen Umschalter auf der Seite gibt es bewusst
+nicht.</p>
+<p><strong>Ohne Steuerberatung:</strong> Wer die Buchhaltung selbst führt,
+muss bei Verwendung des DATEV-/Lexware-Zahlungsexports die übrigen Buchungen
+selbst erfassen. Dazu gehören unbezahlte Behandlungserlöse und Forderungen
+(insbesondere bei Soll-Versteuerung), Kassenbewegungen wie Privatentnahme,
+Privateinlage, Auszahlung und Geldtransit sowie Aufwendungen,
+Lieferantenrechnungen, Vorsteuer, Abschreibungen und Lohnbuchungen. Bei
+Verwendung des ADDISON-Journals müssen Überweisungen außerdem anhand des
+Bankauszugs abgeglichen werden, weil das Journal keine eigene Zahlungszeile
+für Überweisungen enthält. Der DATEV-/Lexware-Zahlungsexport ist daher kein
+vollständiger Buchhaltungsexport.</p>
+<p>Die UStVA-Ansicht bereitet die Werte nur vor. Sie erstellt keine amtliche
+Umsatzsteuervoranmeldung, übermittelt nichts an ELSTER und berücksichtigt keine
+Vorsteuer aus Aufwendungen, Abschreibungen oder Lohnbuchungen. Sie erfordert
+die Berechtigung <em>Umsatz einsehen</em>.</p>
+<h3 id="exportprofile">10.11.2 Frei konfigurierbare CSV-Exportprofile</h3>
+<p>Unter <em>Steuern &amp; Buchhaltung → CSV-Exportprofile</em> lassen sich
+eigene, benannte CSV-Profile anlegen und für einen Zeitraum herunterladen.
+„Neu“ öffnet ein leeres Profil mit sinnvoller Grundeinstellung. Als
+Datenbausteine stehen <strong>Behandlungserlöse</strong> (bezahlt und
+unbezahlt), <strong>Zahlungseingänge</strong> und
+<strong>Kassenbewegungen</strong> zur Verfügung. Innerhalb des Profils werden
+Spalten gewählt, umbenannt und in die gewünschte Reihenfolge gebracht.
+Trennzeichen, Zeichenkodierung, Kopfzeile, Datumsformat, Dezimal- und
+Tausendertrennzeichen, Betragsdarstellung und Zeilenende sind einstellbar.</p>
+<p>Die Schaltfläche <em>Vorschau</em> zeigt die ersten Zeilen mit den aktuellen
+Einstellungen; gespeicherte Profile können über <em>CSV herunterladen</em>
+ausgegeben werden. Eigene Profile sind reine Datentransfer-Dateien. Sie
+ersetzen weder die festen Exporte noch einen ausgeglichenen DATEV- oder
+Lexware-Buchungsstapel. Die Oberfläche weist darauf hin, wenn Erlös- und
+Zahlungszeilen gemeinsam gewählt sind oder bei absoluten Beträgen die Spalte
+Soll/Haben fehlt. Anlegen, Ändern und Löschen richten sich nach den normalen
+Benutzerrechten; Vorschau und Download erfordern <em>Umsatz einsehen</em>.</p>
 <h3 id="tse">10.12 TSE</h3>
 <p>Seit April 2021 besteht für Barzahlsysteme die Pflicht, eine TSE
 (Technische Sicherheitseinrichtung) zu besitzen — entweder über

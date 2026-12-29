@@ -47,6 +47,9 @@ $db->close();
                 <span v-if="modusLabel">{{ modusLabel }}: {{ grundlageLabel }}.</span>
                 Die Versteuerungsart wird aus den Praxiseinstellungen gelesen.
             </div>
+            <div v-if="hinweis" class="alert alert-light border small" role="status">
+                {{ hinweis }}
+            </div>
 
             <div class="row g-2 align-items-end mb-3">
                 <div class="col-auto">
@@ -158,6 +161,7 @@ $db->close();
                     summe: {brutto: 0, netto: 0, steuer: 0},
                     modusLabel: '',
                     grundlageLabel: '',
+                    hinweis: '',
                     loading: false,
                     message: null,
                     monatsOffset: 0,
@@ -188,6 +192,7 @@ $db->close();
                         this.summe = data.summe;
                         this.modusLabel = data.modus_label;
                         this.grundlageLabel = data.grundlage_label;
+                        this.hinweis = data.hinweis || '';
                     } catch (error) {
                         this.showMessage(error.message, 'danger');
                     } finally {

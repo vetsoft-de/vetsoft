@@ -2,13 +2,20 @@
 /*
  *      zahlung-abgabe.php
  *      Zahlungseingänge (Tagesliste + Export + Buchungszeitraum).
- *      2026-08-14: tools/zahlung_abgabe.php (Klassik) geloescht, nachdem
- *      alle vier Exportformate (exp_format 1/2/3/4) nachgezogen waren -
- *      siehe Kopfkommentar in zahlung-abgabe-api.php.
+ *      Das Format des Buchhaltungsexports wird auf der Seite fuer jeden
+ *      Download gewaehlt und an die API uebergeben. Siehe Kopfkommentar in
+ *      zahlung-abgabe-api.php.
  */
 
 include_once "../vs_office_inc/config.inc.php";
 include_once "../home/login_function.php";
+include_once "../vs_lib/Buchhaltung/Exportformate.php";
+
+$buchhaltung_exportformate = \Vetsoft\Buchhaltung\Exportformate::alle();
+$datev_berater_nr = defined('datev_berater_nr') ? trim((string)constant('datev_berater_nr')) : '';
+$datev_mandant_nr = defined('datev_mandant_nr') ? trim((string)constant('datev_mandant_nr')) : '';
+$datev_platzhalter = $datev_berater_nr === '' || $datev_berater_nr === '1001'
+    || $datev_mandant_nr === '' || $datev_mandant_nr === '1';
 
 $db = new vs_db();
 $db->connect();
@@ -149,13 +156,27 @@ $db->close();
             <div v-else-if="tab === 'export'" class="row">
                 <div class="col-lg-6">
                     <div class="form-card">
-                        <h5>DATEV-Buchhaltungsexport</h5>
+                        <h5>Buchhaltungsexport (Zahlungseingänge)</h5>
                         <p class="text-muted small">
                             Bar-, Karten- und Überweisungszahlungen im gewählten Zeitraum als
-                            Buchhaltungsexport. Welches Format erzeugt wird (DATEV-Standard,
-                            DATEV mit Teilzahlungs-Aufsplittung, Lexware, DATEV-EXTF), entscheidet
-                            die Praxis-Einstellung "exp_format".
+                            DATEV-EXTF-Buchungsstapel oder für die Lexware-Desktop-Buchhaltung.
+                            Das Format wird jeweils beim Download gewählt und gilt nur für diese Datei.
                         </p>
+                        <div class="alert alert-info small" role="alert">
+                            Diese Teilausgabe enthält ausschließlich tatsächliche Zahlungseingänge.
+                            Unbezahlte Behandlungserlöse und Kassenbewegungen sind nicht enthalten.
+                            Für das vollständige, von der Steuerberatung eingerichtete ADDISON-Profil
+                            steht das <a href="buchhaltungsjournal.php">Buchhaltungsjournal</a> bereit.
+                            Eigene Übergaben lassen sich unter <a href="exportprofile.php">CSV-Exportprofile</a>
+                            konfigurieren.
+                        </div>
+                        <?php if ($datev_platzhalter): ?>
+                        <div v-if="exportFormat === 'datev-extf'" class="alert alert-warning small" role="alert">
+                            Die DATEV-Berater- und Mandantennummer sind noch Platzhalter. Vor einem
+                            Export an die Steuerkanzlei bitte unter <em>Stammdaten → Verwaltung →
+                            Einstellungen, Firma:Fibu</em> eintragen.
+                        </div>
+                        <?php endif; ?>
                         <div class="mb-3">
                             <label class="form-label">Von</label>
                             <input type="date" class="form-control" v-model="exportVon">
@@ -164,8 +185,27 @@ $db->close();
                             <label class="form-label">Bis</label>
                             <input type="date" class="form-control" v-model="exportBis">
                         </div>
-                        <a class="btn btn-primary" :href="exportUrl" target="_blank">
-                            <i class="bi bi-download"></i> Als CSV herunterladen
+                        <div class="mb-3">
+                            <label class="form-label" for="buchhaltung-exportformat">Exportformat</label>
+                            <select id="buchhaltung-exportformat" class="form-select" v-model="exportFormat">
+                                <option value="" disabled>Bitte Format wählen …</option>
+                                <?php foreach ($buchhaltung_exportformate as $kennung => $bezeichnung): ?>
+                                <option value="<?php echo htmlspecialchars((string)$kennung, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <?php echo htmlspecialchars($bezeichnung, ENT_QUOTES, 'UTF-8'); ?>
+                                </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="form-text">
+                                DATEV EXTF und Lexware ASCII/ANSI erhalten hier ausschließlich
+                                Zahlungseingänge. Unbezahlte Leistungen und Kassenbewegungen werden
+                                nicht ergänzt. Ob der gesamte Buchungs- und Archivierungsablauf die
+                                GoBD einhält, hängt von den beteiligten Programmen und Arbeitsabläufen ab.
+                            </div>
+                        </div>
+                        <a class="btn btn-primary" :class="{disabled: !exportFormat}"
+                           :href="exportFormat ? exportUrl : '#'" :aria-disabled="!exportFormat"
+                           @click="blockUnselectedExport" target="_blank">
+                            <i class="bi bi-download"></i> Datei herunterladen
                         </a>
                     </div>
                 </div>
@@ -204,6 +244,9 @@ $db->close();
     <script src="../vs_office_inc/app.js?v=<?php echo $vs_app26_js_version; ?>"></script>
     <script>
         const { createApp } = Vue;
+        const erlaubteTabs = ['liste', 'export', 'buchung'];
+        const tabAusUrl = new URLSearchParams(window.location.search).get('tab');
+        const startTab = erlaubteTabs.includes(tabAusUrl) ? tabAusUrl : 'liste';
 
         function heute() {
             return new Date().toISOString().slice(0, 10);
@@ -217,7 +260,7 @@ $db->close();
             mixins: [app26Mixin],
             data() {
                 return {
-                    tab: 'liste',
+                    tab: startTab,
                     von: monatsanfang(),
                     bis: heute(),
                     items: [],
@@ -232,15 +275,25 @@ $db->close();
                     savingBuchung: false,
                     exportVon: monatsanfang(),
                     exportBis: heute(),
+                    exportFormat: '',
                     message: null,
                 };
             },
             computed: {
                 exportUrl() {
-                    return `./zahlung-abgabe-api.php?action=zahlung_abgabe/export&von=${this.exportVon}&bis=${this.exportBis}`;
+                    const parameter = new URLSearchParams({
+                        action: 'zahlung_abgabe/export',
+                        von: this.exportVon,
+                        bis: this.exportBis,
+                        format: this.exportFormat,
+                    });
+                    return `./zahlung-abgabe-api.php?${parameter.toString()}`;
                 },
             },
             methods: {
+                blockUnselectedExport(event) {
+                    if (!this.exportFormat) event.preventDefault();
+                },
                 async loadListe() {
                     this.loadingListe = true;
                     this.selected = null;

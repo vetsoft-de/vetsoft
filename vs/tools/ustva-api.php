@@ -74,6 +74,7 @@ try {
             'modus_label' => $ergebnis['modus_label'],
             'grundlage' => $ergebnis['grundlage'],
             'grundlage_label' => $ergebnis['grundlage_label'],
+            'hinweis' => $ergebnis['hinweis'],
             'zeilen' => $ergebnis['zeilen'],
             'summe' => $ergebnis['summe'],
         ], JSON_UNESCAPED_UNICODE);

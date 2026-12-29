@@ -44,11 +44,11 @@ Bestehende Installationen stellen einmal um:
 | `kartei/` | Kernprozess Karteikarte: Behandlung, Besitzer/Patient, Labor, Dokumente; dazu Teile der Module (Röntgen, scil vIP, Tablet-Eingang, Antibiotika-Meldung) |
 | `rechnung/` | Rechnungsverwaltung und -druck (siehe unten), ZUGFeRD/XRechnung |
 | `stamm/` | Stammdaten-CRUD-Module (Rassen, Gruppen, Med-Typen, Fibu-Konten, Textbausteine, Laborwerte, Benutzerverwaltung) |
-| `tools/` | Kasse, Bestellung, Lager, Serienbrief, Umsatzlisten, Wartezimmer, Termine; Modul-Seiten (DSFinV-K, LDT, scil vIP, Röntgen-Import) |
+| `tools/` | Kasse, Bestellung, Lager, Serienbrief, Umsatzlisten, Buchhaltungs- und Exportprofil-Seiten, Wartezimmer, Termine; Modul-Seiten (DSFinV-K, LDT, scil vIP, Röntgen-Import) |
 | `admin/` | Sysadmin-Werkzeuge: Config-Editor, Migrationstool, Testtool, Demo-Zugang |
 | `home/` | Login/Logout, Startseite, Setup-Wizard, Chat, DB-Umschaltung (`switch_db.php`) |
 | `aufnahme/` | Modul Notdienst-Tablet (eigener nginx-Server auf Port 82) |
-| `vs_lib/` | Zentrale PHP-Bibliothek: DB-Objekte, API-Helfer (`api_common.php`), Modul-Schalter (`module.php`), Config-Loader (`config_loader.php`, `config_wert.php`), Sessions, Formular-/Visual-Objekte; Klassen `Kasse/` (Basis) sowie `Tse/`, `Dsfinvk/` (Modul TSE) |
+| `vs_lib/` | Zentrale PHP-Bibliothek: DB-Objekte, API-Helfer (`api_common.php`), Modul-Schalter (`module.php`), Config-Loader (`config_loader.php`, `config_wert.php`), Sessions, Formular-/Visual-Objekte; Klassen `Buchhaltung/` (Zahlungsexporte und konfigurierbare CSV-Exportprofile), `Steuer/` (UStVA), `Kasse/` (Basis) sowie `Tse/`, `Dsfinvk/` (Modul TSE) |
 | `vs_office_inc/` | Gemeinsame Includes: Layout/Navigation (`bs_navbar.php`), Grundlagen der Oberfläche (`app.js/css`), `config.inc.php` (siehe Konventionen) |
 | `fisk_cli_v2/` | Modul TSE: Kommandozeilen-Skripte (Setup, Nachreichen, Exporte, Steuerberater-Übersicht, Verfahrensdokumentation), per nginx gesperrt |
 | `info/` | Systeminfo, Datenbank-Übersicht, `phpinfo.php` (nur Sysadmin, zeigt Umgebungsvariablen) |

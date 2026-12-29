@@ -64,7 +64,7 @@ final class Umsatzsteuer
      * Erzeugt die sichtbare Uebersicht aus den bereits ausgewaehlten Bruttowerten.
      *
      * @return array{modus:string, modus_label:string, grundlage:string,
-     *               grundlage_label:string, zeilen:array, summe:array}
+     *               grundlage_label:string, hinweis:string, zeilen:array, summe:array}
      */
     public static function aufbereiten(
         string $modus,
@@ -105,6 +105,7 @@ final class Umsatzsteuer
                 'modus_label' => 'Soll-Versteuerung',
                 'grundlage' => 'vereinbarte_entgelte',
                 'grundlage_label' => 'Vereinbarte steuerpflichtige Entgelte brutto',
+                'hinweis' => 'Grundlage sind die positiven Behandlungsumsätze mit Positionen, unabhängig vom Zahlungseingang. Zahlungen und Kassenbewegungen werden nicht zusätzlich angesetzt.',
                 'zeilen' => $zeilen,
                 'summe' => $summe,
             ];
@@ -115,6 +116,7 @@ final class Umsatzsteuer
             'modus_label' => 'Ist-Versteuerung',
             'grundlage' => 'vereinnahmte_entgelte',
             'grundlage_label' => 'Vereinnahmte steuerpflichtige Beträge brutto',
+            'hinweis' => 'Grundlage sind tatsächliche Zahlungseingänge einschließlich negativer Gegenbuchungen. Noch offene Behandlungsumsätze und reine Kassenbewegungen werden nicht angesetzt.',
             'zeilen' => $zeilen,
             'summe' => $summe,
         ];

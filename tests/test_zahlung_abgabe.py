@@ -2,10 +2,8 @@
 Regressionstests fuer die Zahlungseingänge
 (vs/tools/zahlung-abgabe-api.php).
 
-Reine Reports (Tagesliste/Detail) plus einer einzigen Schreibaktion
-(set_buchung, das gebucht-Flag). Der Exportlisten-Tab (DATEV/Lexware) wurde
-bewusst nicht migriert - siehe Kopfkommentar in der API-Datei - und wird
-hier daher auch nicht getestet.
+Reine Reports (Tagesliste/Detail), die Schreibaktion set_buchung (das
+gebucht-Flag) und die Formatauswahl des Buchhaltungsexports.
 
 vs_bezahlt hat keinen App-eigenen Schreib-Endpunkt fuer beliebige Testdaten
 (Zahlungen entstehen nur ueber Rechnung/Kasse) - wie bei Impferinnerungen/
@@ -15,9 +13,13 @@ verbindet direkt per psycopg2 und raeumt die eigene Zeile wieder auf.
 Braucht can_view_umsatz='1' (Test-User 'demo' hat das nicht, siehe
 conftest.py http_session_umsatz/api_umsatz-Fixtures).
 """
+import csv
+import io
 import os
 import psycopg2
 import pytest
+
+from conftest import BASE_URL
 
 PG_HOST = os.environ.get("VETSOFT_TEST_PG_HOST", "localhost")
 PG_PORT = os.environ.get("VETSOFT_TEST_PG_PORT", "5432")
@@ -114,3 +116,111 @@ def test_set_buchung_setzt_gebucht_im_zeitraum(api_umsatz, scratch_bezahlt):
     code, detail = api_umsatz.get("tools", "zahlung-abgabe-api.php?action=zahlung_abgabe/detail&datum=2026-03-03&typ=U")
     eintrag = next(i for i in detail["items"] if i["bezahlt_id"] == bezahlt_id)
     assert eintrag["gebucht"] is True
+
+
+def test_buchhaltungsexport_erwartet_eine_gueltige_formatwahl(api_umsatz):
+    code, data = api_umsatz.get(
+        "tools", "zahlung-abgabe-api.php?action=zahlung_abgabe/export&von=2026-03-01&bis=2026-03-31"
+    )
+    assert code == 422, data
+    assert "gültiges Buchhaltungsformat" in data["error"]
+
+    code, data = api_umsatz.get(
+        "tools",
+        "zahlung-abgabe-api.php?action=zahlung_abgabe/export&von=2026-03-01&bis=2026-03-31&format=unbekannt",
+    )
+    assert code == 422, data
+    assert "gültiges Buchhaltungsformat" in data["error"]
+
+
+@pytest.mark.parametrize("format", ["1", "2", "3", "4", "5"])
+def test_alte_vetsoft_exportformate_werden_nicht_mehr_angeboten(api_umsatz, format):
+    code, data = api_umsatz.get(
+        "tools",
+        f"zahlung-abgabe-api.php?action=zahlung_abgabe/export&von=2026-03-01&bis=2026-03-31&format={format}",
+    )
+    assert code == 422, data
+
+
+def test_datev_extf_hat_aktuellen_kopf_und_125_spalten(api_umsatz, scratch_bezahlt):
+    bezahlt_id = scratch_bezahlt("2026-03-10", typ="B", betrag=50.0)
+    r = api_umsatz.session.get(
+        f"{BASE_URL}/tools/zahlung-abgabe-api.php",
+        params={
+            "action": "zahlung_abgabe/export",
+            "von": "2026-03-10",
+            "bis": "2026-03-10",
+            "format": "datev-extf",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "text/csv; charset=windows-1252"
+    assert "EXTF_Buchungsstapel.csv" in r.headers["content-disposition"]
+
+    zeilen = list(csv.reader(io.StringIO(r.content.decode("cp1252")), delimiter=";"))
+    assert len(zeilen[0]) == 31
+    assert zeilen[0][:5] == ["EXTF", "700", "21", "Buchungsstapel", "13"]
+    assert zeilen[0][20] == "0"
+    assert len(zeilen[1]) == 125
+    assert all(len(zeile) == 125 for zeile in zeilen[2:])
+
+    buchung = next(zeile for zeile in zeilen[2:] if zeile[10] == f"VS{bezahlt_id}-L")
+    assert buchung[0] == "50,00"
+    assert buchung[1] == "S"
+    assert buchung[6].isdigit() and buchung[7].isdigit()
+    assert buchung[9] == "1003"
+    assert "Kasseneingang Bar Praxis" in buchung[13]
+    assert buchung[113] == "0"
+
+
+def test_lexware_ascii_hat_die_dokumentierten_buchungsfelder(api_umsatz, scratch_bezahlt):
+    bezahlt_id = scratch_bezahlt("2026-03-10", typ="B", betrag=50.0)
+    r = api_umsatz.session.get(
+        f"{BASE_URL}/tools/zahlung-abgabe-api.php",
+        params={
+            "action": "zahlung_abgabe/export",
+            "von": "2026-03-10",
+            "bis": "2026-03-10",
+            "format": "lexware-ascii",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "text/plain; charset=windows-1252"
+    assert "Lexware_Buchungsdaten.txt" in r.headers["content-disposition"]
+
+    zeilen = list(csv.reader(io.StringIO(r.content.decode("cp1252")), delimiter=";"))
+    assert len(zeilen[0]) == 17
+    assert zeilen[0][:4] == ["Belegdatum", "Buchungsdatum", "Buchungsperiode", "Belegnummernkreis"]
+    assert all(len(zeile) == 17 for zeile in zeilen)
+
+    buchung = next(zeile for zeile in zeilen[1:] if zeile[4] == f"VS{bezahlt_id}-L")
+    assert buchung[0] == "10.03.2026"
+    assert buchung[1] == "10.03.2026"
+    assert buchung[2] == "3"
+    assert buchung[6] == "50,00"
+    assert buchung[7].isdigit() and buchung[8].isdigit()
+    assert "Kasseneingang Bar Praxis" in buchung[5]
+
+
+@pytest.mark.parametrize("format", ["datev-extf", "lexware-ascii"])
+def test_buchhaltungsexport_bleibt_innerhalb_eines_jahres(api_umsatz, format):
+    code, data = api_umsatz.get(
+        "tools",
+        f"zahlung-abgabe-api.php?action=zahlung_abgabe/export&von=2025-12-01&bis=2026-01-31&format={format}",
+    )
+    assert code == 422, data
+    assert "jahr" in data["error"].lower()
+
+
+def test_exportseite_bietet_format_als_dropdown(http_session_umsatz):
+    html = http_session_umsatz.get(f"{BASE_URL}/tools/zahlung-abgabe.php?tab=export").text
+    assert 'id="buchhaltung-exportformat"' in html
+    assert "DATEV EXTF – Zahlungseingänge (Buchungsstapel)" in html
+    assert "Lexware ASCII/ANSI – Zahlungseingänge (Desktop)" in html
+    assert "Bitte Format wählen" in html
+    assert "ausschließlich tatsächliche Zahlungseingänge" in html
+    assert "Unbezahlte Behandlungserlöse und Kassenbewegungen sind nicht enthalten" in html
+    assert 'href="buchhaltungsjournal.php"' in html
+    assert "Lexware – Split" not in html
+    assert "Lexware – Einzel" not in html
+    assert "DATEV – Standard" not in html

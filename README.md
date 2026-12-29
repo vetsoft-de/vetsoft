@@ -4,12 +4,13 @@
 
 Wer Tierarzt Software kostenlos sucht, findet in Vetsoft Office eine kostenlose
 Open-Source-Praxissoftware für die deutschsprachige Tierarztpraxis. Sie verbindet
-digitale Patientenakten, Terminplanung, Medikamentenlager und Abrechnung inklusive
-E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung. Die Basissoftware ist
-lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo. Für den Praxisbetrieb
-wird Linux mit Docker empfohlen; Lern- und Testinstallationen sind auch nativ unter
-Linux und Windows möglich. Optionale externe Dienste können Kosten verursachen.
-Vetsoft wird seit über 20 Jahren in Tierarztpraxen eingesetzt und wurde 2026 modernisiert.
+digitale Patientenakten, Terminplanung, Rückrufe, Medikamentenlager und Abrechnung
+inklusive E-Rechnung (ZUGFeRD/XRechnung) in einer Browser-Anwendung. Die
+Basissoftware ist lizenzkostenfrei und lässt sich selbst hosten, ohne Pflichtabo.
+Für den Praxisbetrieb wird Linux mit Docker empfohlen; Lern- und Testinstallationen
+sind auch nativ unter Linux und Windows möglich. Optionale externe Dienste können
+Kosten verursachen. Vetsoft wird seit über 20 Jahren in Tierarztpraxen eingesetzt
+und wurde 2026 modernisiert.
 
 **[Mit Beispieldaten ausprobieren](#schnellstart)** ·
 [Tierarzt Software kostenlos: Funktionen und Installation](https://www.vetsoft.de/Hp/) ·
@@ -32,35 +33,49 @@ Licensed under the GNU GPL, version 2 or later.
 ## Neu für den Praxisalltag
 
 Diese Funktionen und Erweiterungen gehören zur neuen Version. Die verlinkten
-Anleitungen und Screenshots zeigen die neue Version.
-[Zur neuen Version](https://github.com/vetsoft-de/vetsoft/tree/2bfecbc04ea839f335d9fa341b0a329a4972844c)
+Anleitungen und Screenshots zeigen den aktuellen Stand auf GitHub.
+[Neue Version ansehen](https://github.com/vetsoft-de/vetsoft/tree/69856d3)
 
+- **Rückrufe und Nachkontrollen zuverlässig im Blick.** Aus einer Behandlung einen
+  Rückruf mit Fälligkeitsdatum und Grund anlegen. Die Karteikarte zeigt die offenen
+  Einträge des Tieres, die Startseite bündelt sie unter *Heute dran*. Das
+  Rückrufbrett ordnet nach überfällig, heute, sieben Tage und später; Erledigen,
+  Nicht erreicht, Vertagen und Wiederöffnen bleiben mit Ergebnis, Bearbeiter und
+  Verlauf nachvollziehbar. [Rückrufe und Nachkontrollen](https://github.com/vetsoft-de/vetsoft/blob/69856d3/docs/rueckruf.md)
 - **Kliniküberweisungen und Berichte aus der Patientenakte.** Zeitraum und Inhalte
-  auswählen, den Entwurf bearbeiten und als PDF ausgeben oder bei der Behandlung
-  ablegen. Es gibt Vorlagen für Kliniküberweisungen, Versicherungsberichte und
-  Labor-/Diagnoseberichte. [Berichte aus der Patientenhistorie](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#bericht-aus-historie)
+  auswählen, den Entwurf bearbeiten und als PDF, bearbeitbares Word-Dokument
+  (DOCX) oder Text ausgeben oder bei der Behandlung ablegen. Es gibt Vorlagen für
+  Kliniküberweisungen, Versicherungsberichte und Labor-/Diagnoseberichte.
+  [Berichte aus der Patientenhistorie](https://github.com/vetsoft-de/vetsoft/blob/69856d3/vs/hilfe/handbuch.html#bericht-aus-historie)
 - **Heimtier-Rezepte direkt aus der Behandlung.** Arzneimittel aus der Behandlung
   übernehmen oder frei erfassen, Besitzer- und Praxisexemplar drucken und das
   Rezept später im Archiv wieder aufrufen. Auch ein Storno mit Begründung bleibt
-  dort nachvollziehbar. [Heimtier-Rezepte](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/docs/humanarzneimittel-rezept.md)
+  dort nachvollziehbar. [Heimtier-Rezepte](https://github.com/vetsoft-de/vetsoft/blob/69856d3/docs/humanarzneimittel-rezept.md)
 - **Umwidmungen am konkreten Fall dokumentieren.** Die Dokumentation bleibt an
   der Medikamentenposition auffindbar. Rechnung und Beleg haben jeweils eigene
-  Hinweistexte. [Umwidmung erfassen und ausgeben](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#humanarzneimittel-fallbeschreibung)
+  Hinweistexte. [Umwidmung erfassen und ausgeben](https://github.com/vetsoft-de/vetsoft/blob/69856d3/vs/hilfe/handbuch.html#humanarzneimittel-fallbeschreibung)
 - **Medikamentenlager mit Chargen, Verfall und Teilmengen.** Die Erfassung warnt
   bei zu geringem Bestand und kann die Eingabe auf Wunsch sperren. Abgelaufene
   oder beschädigte Ware lässt sich ausbuchen und bei Bedarf nachvollziehbar
-  gegenbuchen. [Lagerbestand](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/docs/lagerbestand.md)
+  gegenbuchen. [Lagerbestand](https://github.com/vetsoft-de/vetsoft/blob/69856d3/docs/lagerbestand.md)
 - **Doppelte Präparate gezielt zusammenführen.** Das Migrationstool schlägt
   passende Einträge vor. Die Praxis prüft jede Zusammenführung einzeln.
   Vorhandene Abgabeeinheiten und die zugehörigen Vorgänge bleiben erhalten.
-  [Präparate bereinigen](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#migrationstool)
+  [Präparate bereinigen](https://github.com/vetsoft-de/vetsoft/blob/69856d3/vs/hilfe/handbuch.html#migrationstool)
 - **Rechnungsübersicht mit Filtern und Druckvorschau.** Rechnungen nach Suchbegriff,
   Status und Zeitraum finden und beide Drucklayouts vor der Buchung prüfen.
+- **Steuern und Buchhaltung klar getrennt.** Die Umsatzsteuer-Übersicht zeigt
+  steuerbare Umsätze nach Ist- oder Soll-Versteuerung und den Steuersätzen A/B
+  samt CSV-Export. Für die Übergabe an die Buchhaltung stehen das
+  ADDISON-Buchhaltungsjournal, getrennte Zahlungseingangs-Exporte für DATEV EXTF
+  und Lexware sowie frei konfigurierbare CSV-Exportprofile bereit. Eine amtliche
+  ELSTER-Übermittlung ist nicht enthalten; die Exporte sind kein vollständig
+  ausgeglichener Buchungsstapel. [Steuern und Buchhaltung](https://github.com/vetsoft-de/vetsoft/blob/69856d3/docs/konzept-steuern-buchhaltung.md)
 - **Gewichtsverlauf auf einen Klick.** Die Patientenkarte zeigt Freigänger-Kennzeichen,
   Chipnummer und das letzte Messdatum. Ein Klick aufs Gewicht öffnet die Kurve
-  mit der Veränderung zur vorherigen Messung. [Gewichtshistorie](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/handbuch.html#gewichtshistorie)
+  mit der Veränderung zur vorherigen Messung. [Gewichtshistorie](https://github.com/vetsoft-de/vetsoft/blob/69856d3/vs/hilfe/handbuch.html#gewichtshistorie)
 
-[Screenshot einer bearbeitbaren Kliniküberweisung](https://github.com/vetsoft-de/vetsoft/blob/2bfecbc04ea839f335d9fa341b0a329a4972844c/vs/hilfe/img/handbuch/04c_bericht_entwurf.png)
+![Bearbeitbarer Entwurf einer Kliniküberweisung mit Druckvorschau und PDF-Ausgabe](https://raw.githubusercontent.com/vetsoft-de/vetsoft/69856d3/vs/hilfe/img/handbuch/04c_bericht_entwurf.png)
 
 ## Von der Anmeldung bis zum Tagesabschluss
 
@@ -68,9 +83,10 @@ Die Basisversion deckt den Praxisalltag ohne Zusatzgeräte und Zusatzverträge a
 
 | Bereich | Was Vetsoft Office bietet |
 |---|---|
-| Patienten und Behandlungen | Besitzer- und Patientensuche, Krankengeschichte, Diagnosen, Leistungen und Gebühren, Medikamente und Impfungen, Befunde, Röntgen und Dokumente in der Karteikarte |
-| Empfang und Terminplanung | Wartezimmer, Terminkalender mit Abwesenheiten, Aufgaben, Impferinnerungen, Serienbriefe |
-| Rechnungen und Zahlungen | PDF und E-Rechnung (ZUGFeRD/XRechnung), Mailversand, Sammelrechnungen, Zahlungen und Storno |
+| Patienten und Behandlungen | Besitzer- und Patientensuche, Krankengeschichte, Diagnosen, Leistungen und Gebühren, Medikamente und Impfungen, Befunde, Röntgen und Dokumente in der Karteikarte; Gewichtsverlauf, Heimtier-Rezepte, Umwidmungen sowie bearbeitbare Berichte und Kliniküberweisungen als PDF, DOCX oder Text |
+| Empfang und Terminplanung | Wartezimmer, Terminkalender mit Abwesenheiten, Rückrufbrett mit Nachkontrollen, Aufgaben, Impferinnerungen, Serienbriefe |
+| Rechnungen und Zahlungen | Rechnungen nach Suchbegriff, Status und Zeitraum finden, zwei Drucklayouts vor der Buchung prüfen, PDF und E-Rechnung (ZUGFeRD/XRechnung), Mailversand, Sammelrechnungen, Zahlungen und Storno |
+| Steuern und Buchhaltung | Umsatzsteuer-Übersicht für Ist- und Soll-Versteuerung mit CSV-Export sowie getrennte Exportwege für ADDISON-Journal, DATEV EXTF, Lexware und eigene CSV-Profile |
 | Kasse und Verwaltung | Kasse, Kassenbuch und Umsatzlisten, Bestellungen, Leistungs- und Medikamentenkatalog, Textbausteine, Wissensdatenbank, Benutzer und Rechte |
 
 ## Vetsoft in Aktion

@@ -87,7 +87,8 @@ def api(http_session):
 def http_session_umsatz():
     """Eigene Session als 'vetsoft'-User (can_view_umsatz='1') - der normale
     Test-User 'demo' hat can_view_umsatz='0' und kann daher keine
-    Kassenabrechnung abschliessen/stornieren (siehe kasse-api.php)."""
+    Umsatzauswertungen oder Buchhaltungsexporte abrufen. Kassenabschluss und
+    Storno verlangen nur can_edit (siehe kasse-api.php)."""
     s = requests.Session()
     s.get(f"{BASE_URL}/home/switch_db.php", params={"db": DB_NAME})
     r = s.post(f"{BASE_URL}/home/login_form.php", data={

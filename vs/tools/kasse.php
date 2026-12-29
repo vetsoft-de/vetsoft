@@ -128,10 +128,10 @@ $db->close();
                                 <button type="button" class="btn btn-secondary" :disabled="saving" @click="saveItem(false)">
                                     Bemerkung/Ist speichern
                                 </button>
-                                <button v-if="perms.can_view_umsatz" type="button" class="btn btn-primary" :disabled="saving" @click="saveItem(true)">
+                                <button v-if="perms.can_edit" type="button" class="btn btn-primary" :disabled="saving" @click="saveItem(true)">
                                     <i class="bi bi-check-lg"></i> Abschließen (an TSE senden)
                                 </button>
-                                <small v-else class="text-muted align-self-center">Für den TSE-Abschluss fehlt die Berechtigung (can_view_umsatz).</small>
+                                <small v-else class="text-muted align-self-center">Für den TSE-Abschluss fehlt die Berechtigung zum Ändern.</small>
                             </template>
                             <template v-else>
                                 <button type="button" class="btn btn-secondary" :disabled="saving" @click="saveItem(false)">
@@ -153,7 +153,6 @@ $db->close();
         const PERMS = {
             can_insert: <?php echo json_encode($can_insert === '1'); ?>,
             can_edit: <?php echo json_encode($can_edit === '1'); ?>,
-            can_view_umsatz: <?php echo json_encode($can_view_umsatz === '1'); ?>,
         };
         const DENOMINATIONEN = [
             { wert: 0.01, label: '1 Ct' }, { wert: 0.02, label: '2 Ct' }, { wert: 0.05, label: '5 Ct' },

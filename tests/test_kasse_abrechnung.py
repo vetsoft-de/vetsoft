@@ -12,9 +12,10 @@ ABGESCHLOSSENEN Tagesabschluss ab - diese Tests duerfen deshalb NICHT
 parallel mit anderen Kasse-Tests laufen (keine pytest-xdist-Nutzung fuer
 dieses Modul).
 
-Tagesabschluss abschliessen/stornieren erfordert can_view_umsatz - die
-Session-Fixture api_umsatz (conftest.py) loggt sich dafuer explizit als
-'vetsoft'-User ein (der normale Test-User 'demo' hat can_view_umsatz='0').
+Tagesabschluss abschliessen und stornieren erfordern nur can_edit. Die
+Session-Fixture api (Test-User 'demo') hat can_view_umsatz='0', kann die
+Kassenabrechnung aber abschliessen und stornieren. api_umsatz (Systemadmin)
+wird fuer die uebrigen Tests mit Umsatzberechtigung verwendet.
 
 Mit konfigurierter Test-TSE wird die Fiskaly-Sandbox angesprochen.
 Ohne TSE werden die Buchungen ohne Transaktions-ID geprüft.
@@ -79,7 +80,7 @@ def test_plain_update_ohne_can_view_umsatz_moeglich(api, kasse_cleanup):
     assert item2["abgeschlossen"] is False
 
 
-def test_tse_abschluss_ohne_can_view_umsatz_wird_abgelehnt(api, kasse_cleanup):
+def test_tse_abschluss_und_storno_ohne_can_view_umsatz_moeglich(api, kasse_cleanup):
     code, data = api.post_json("tools", "kasse-api.php?action=kasse/create", {
         "datum": "2026-01-03", "ist": 10, "bemerkung": "AUTOTEST_Kasse3",
     })
@@ -90,7 +91,20 @@ def test_tse_abschluss_ohne_can_view_umsatz_wird_abgelehnt(api, kasse_cleanup):
     code, data = api.post_json("tools", f"kasse-api.php?action=kasse/update/{kasse_id}", {
         "ist": 10, "bemerkung": "AUTOTEST_Kasse3", "_version": item["_version"], "tse": True,
     })
-    assert code == 403, data
+    assert code == 200, data
+    assert data["kasseb_id_anfangsbestand"]
+
+    code, abgeschlossen = api.get("tools", f"kasse-api.php?action=kasse/get/{kasse_id}")
+    assert code == 200
+    assert abgeschlossen["abgeschlossen"] is True
+    assert abgeschlossen["kann_stornieren"] is True
+
+    code, data = api.post_json("tools", f"kasse-api.php?action=kasse/storno/{kasse_id}", {})
+    assert code == 200, data
+
+    code, storniert = api.get("tools", f"kasse-api.php?action=kasse/get/{kasse_id}")
+    assert code == 200
+    assert storniert["storno"] is True
 
 
 def test_tse_abschluss_bucht_anfangsbestand_und_erzeugt_tse_transaktion(api, pruefe_tse_id, api_umsatz, kasse_cleanup):

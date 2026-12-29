@@ -23,8 +23,8 @@
  *        Praxis defekt. Stattdessen die schema-konsistente, time_id-basierte
  *        Logik aus neues_kasse()/zeige_kasse() (Zeile 413ff/565ff) uebernommen.
  *        `update`: reines Bemerkungs-/Ist-Update braucht nur can_edit.
- *        Tagesabschluss abschliessen (tse=true) braucht zusaetzlich
- *        can_view_umsatz und macht (1:1 aus a_post_edit, Klassik-kasse.php:780-1036,
+ *        Tagesabschluss abschliessen (tse=true) braucht ebenfalls nur can_edit
+ *        und macht (1:1 aus a_post_edit, Klassik-kasse.php:780-1036,
  *        aber ohne den DSFinV-K-Aufruf): ab dem ZWEITEN Abschluss ueberhaupt
  *        Insert+TSE-Buchung 'DifferenzSollIst' (Differenz serverseitig neu
  *        berechnet statt - wie im Original - einen Client-Hidden-Field-Wert
@@ -32,7 +32,7 @@
  *        Beim allerersten Abschluss ueberhaupt entfaellt die
  *        DifferenzSollIst-Buchung (kein Soll-Bezugspunkt vorhanden) - exakt
  *        wie im Original (der "isset($time_anf[0])"-Gate dort).
- *        `storno`: kehrt beide vs_kasseb-Zeilen (falls vorhanden) um, je
+ *        `storno`: braucht nur can_edit und kehrt beide vs_kasseb-Zeilen (falls vorhanden) um, je
  *        eine invertierte TSE-Buchung. Anders als im Original zusaetzlich
  *        serverseitig geprueft: nur der JEWEILS LETZTE (nicht poststornierte)
  *        Tagesabschluss darf storniert werden (KassenbuchungService::stornoStatus()) - sonst
@@ -197,7 +197,6 @@ try {
             $db->free_result();
             echo json_encode(['success' => true]);
         } else {
-            if (!$perm['can_view_umsatz']) api_fail(403, 'Keine Berechtigung für die Kassenabrechnung');
             if (!empty($current[5])) {
                 api_fail(422, 'Diese Kassenabrechnung wurde bereits abgeschlossen.');
             }
@@ -260,7 +259,6 @@ try {
         }
     } elseif ($method === 'POST' && $action === 'storno' && $id) {
         if (!$perm['can_edit']) api_fail(403, 'Keine Berechtigung zum Ändern');
-        if (!$perm['can_view_umsatz']) api_fail(403, 'Keine Berechtigung für die Kassenabrechnung');
 
         // Invertierte TSE-Buchungen, siehe KassenbuchungService::abschlussStornieren().
         kasse_service($db)->abschlussStornieren($id);

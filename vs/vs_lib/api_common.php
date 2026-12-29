@@ -83,9 +83,9 @@ function api_require_login($db)
         'can_delete' => $row[3] === '1',
         'user_id' => (int)$row[4],
         'user_name' => $row[5],
-        // Gate fuer die Kassenabrechnung (kasse-api.php) - Tagesabschluss
-        // abschliessen/stornieren erfordert dieses Recht, reines Ansehen des
-        // Soll-Kassenstands nicht (wie im Original tools/Klassik-kasse.php).
+        // Gate fuer Umsatzauswertungen, Buchhaltungsexporte, Exportprofile
+        // und DSFinV-K. Kassenabschluss und Storno brauchen dieses Recht
+        // nicht, dafuer genuegt can_edit (siehe kasse-api.php).
         'can_view_umsatz' => $row[6] === '1',
         // Gate fuer sicherheitskritische Admin-Werkzeuge (z.B.
         // migrationstool-api.php) - gleiche Spalte wie in der Klassik

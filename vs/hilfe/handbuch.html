@@ -1476,10 +1476,11 @@ Transaktions-ID vorhanden, wird das per "✓ TSE" angezeigt.</p>
 <p>Die <strong>Kassenabrechnung</strong> (Kassensturz) legt für ein Datum den
 Soll-Bestand (Vortag + Einnahmen + Bewegungen) neben den tatsächlich
 gezählten Ist-Bestand — ein kleiner Zähltisch (Stückzahl je
-Münze/Schein) rechnet die Summe automatisch aus. Nach dem Abschließen
-(erfordert die Berechtigung "Umsatz einsehen") wird der Tagesabschluss
-an die TSE gesendet und ist danach nur noch stornierbar, nicht mehr
-änderbar. Stornieren lässt sich nur die jeweils letzte
+Münze/Schein) rechnet die Summe automatisch aus. Abschließen und
+Stornieren erfordern die Berechtigung „Stammdaten ändern“ (<code>can_edit</code>);
+die Berechtigung „Umsatz einsehen“ ist dafür nicht erforderlich. Nach dem
+Abschließen wird der Tagesabschluss an die TSE gesendet und ist danach nur noch
+stornierbar, nicht mehr änderbar. Stornieren lässt sich nur die jeweils letzte
 Kassenabrechnung. Direkt nach dem Abschließen reicht das Programm den
 Tag zusätzlich als DSFinV-K-Abschluss bei Fiskaly ein und erzeugt den
 Export dafür (siehe <a href="#dsfinvk-export">DSFinV-K-Export</a>). Klappt

@@ -489,7 +489,7 @@ try {
             header('Content-Disposition: attachment; filename="lager-verfuegbarkeit-bereinigung-' . date('Y-m-d') . '.csv"');
             echo "\xEF\xBB\xBF";
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['ID', 'Präparat', 'Abgabeeinheit', 'Verfügbar', 'Bestand', 'Kennzeichnungen'], ';');
+            fputcsv($out, ['ID', 'Präparat', 'Abgabeeinheit', 'Verfügbar', 'Bestand', 'Kennzeichnungen'], ';', '"', '');
             foreach ($vorschau['items'] as $row) {
                 fputcsv($out, [
                     $row['id'],
@@ -498,7 +498,7 @@ try {
                     $row['verfuegbar'],
                     $row['bestand'] === null ? '' : number_format($row['bestand'], 2, ',', '.'),
                     implode(', ', $row['kennzeichnungen']),
-                ], ';');
+                ], ';', '"', '');
             }
             fclose($out);
         } elseif ($method === 'POST' && in_array($action, $batchActions, true)) {

@@ -270,7 +270,7 @@ try {
         header('Content-Disposition: attachment; filename="medikament-verfuegbarkeit-' . date('Y-m-d') . '.csv"');
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'w');
-        fputcsv($out, ['ID', 'Präparat', 'Abgabeeinheit', 'Bestand', 'Ausbuchungslink'], ';');
+        fputcsv($out, ['ID', 'Präparat', 'Abgabeeinheit', 'Bestand', 'Ausbuchungslink'], ';', '"', '');
         foreach ($betroffen as $row) {
             fputcsv($out, [
                 $row['id'],
@@ -278,7 +278,7 @@ try {
                 $row['bezeichnung'],
                 number_format($row['bestand'], 2, ',', '.'),
                 './lagerbestand.php?typ=medikament&item_id=' . $row['id'],
-            ], ';');
+            ], ';', '"', '');
         }
         fclose($out);
     } else {

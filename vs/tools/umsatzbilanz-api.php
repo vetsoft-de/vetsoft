@@ -252,9 +252,9 @@ try {
         header('Content-Type: text/csv; charset=utf-8');
         header("Content-Disposition: attachment; filename=\"Bilanz" . date('Y-m-d') . ".csv\"");
         $fp = fopen('php://output', 'w');
-        fputcsv($fp, ['Umsatz', 'Soll/Haben', 'Konto', 'Gegenkonto', 'Behandlung_Id', 'Datum', 'Transaction', 'Bezahlt_Id', 'ReNr', 'Besitzer'], ';');
+        fputcsv($fp, ['Umsatz', 'Soll/Haben', 'Konto', 'Gegenkonto', 'Behandlung_Id', 'Datum', 'Transaction', 'Bezahlt_Id', 'ReNr', 'Besitzer'], ';', '"', '');
         foreach ($rows as $row) {
-            fputcsv($fp, $row, ';');
+            fputcsv($fp, $row, ';', '"', '');
         }
         fclose($fp);
         exit();

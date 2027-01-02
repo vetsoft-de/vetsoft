@@ -87,7 +87,7 @@ try {
         fputcsv($fp, [
             'Zeitraum von', 'Zeitraum bis', 'Versteuerungsart', 'Grundlage',
             'Steuersatz', 'Bezeichnung', 'Brutto', 'Netto', 'Umsatzsteuer',
-        ], ';');
+        ], ';', '"', '');
         foreach ($ergebnis['zeilen'] as $zeile) {
             fputcsv($fp, [
                 $von,
@@ -99,7 +99,7 @@ try {
                 str_replace('.', ',', number_format($zeile['brutto'], 2, '.', '')),
                 str_replace('.', ',', number_format($zeile['netto'], 2, '.', '')),
                 str_replace('.', ',', number_format($zeile['steuer'], 2, '.', '')),
-            ], ';');
+            ], ';', '"', '');
         }
         fclose($fp);
         exit();

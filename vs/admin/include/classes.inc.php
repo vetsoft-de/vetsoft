@@ -1,4 +1,4 @@
-<?
+<?php
 /*
  *      classes.inc.php
  *			Klassendefinitionen für Vetsoft-Admin Oberfläche

@@ -57,6 +57,17 @@ function office_login($db,&$can_insert=null,&$can_edit=null,&$can_delete=null)
 	$row=$db->fetch_row();
 	$num=$db->num_rows();
 	$db->free_result();
+	if (($num<1) or !is_string($_SESSION['pwh']) or ($_SESSION['pwh']==='') or !hash_equals((string)($row[0] ?? ''), $_SESSION['pwh']))
+		{
+		// MA: Zeichensatz angepasst.
+		$_SESSION['user']="oiuhzvaknlg";
+		$_SESSION['pwh']=null;
+
+		if (($_REQUEST['download'] ?? '') != "1")
+			{header("Location: ../home/login_form.php");}
+
+		exit();
+		}
 	$can_edit=$row[2];
 	$can_insert=$row[1];
 	$can_delete=$row[3];
@@ -69,17 +80,6 @@ function office_login($db,&$can_insert=null,&$can_edit=null,&$can_delete=null)
 	$user_chat_color=$row[10];
 	$is_sysadmin=$row[11];
 	$user_vorname=$row[12];
-	if (($num<1) or !is_string($_SESSION['pwh']) or ($_SESSION['pwh']==='') or !hash_equals((string)$row[0], $_SESSION['pwh']))
-		{
-		// MA: Zeichensatz angepasst.
-		$_SESSION['user']="oiuhzvaknlg";
-		$_SESSION['pwh']=null;
-		
-		if ($_REQUEST['download'] != "1")
-		{header("Location: ../home/login_form.php");}
-				
-		exit();
-		}
 	}
 
 

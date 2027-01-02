@@ -1,4 +1,4 @@
-<?
+<?php
 /*
  *      SelectWorkBench.php
  *			Dynamischer Aufbau der Formulare zum Verändern von Config-Inc Variablen in DB
@@ -54,17 +54,17 @@ function HtmlVarValueVarDefault($config) {
 			$pattern_attr = ' pattern="'.$validation.'"';
 		?>
 			<div class="row mb-3">
-			<label class="col-sm-2 col-form-label" for="var_value<?echo $config->id;?>">Variablenwert<br/><? echo $distext; ?></label>
+			<label class="col-sm-2 col-form-label" for="var_value<?php echo $config->id;?>">Variablenwert<br/><?php echo $distext; ?></label>
 			<div class="col-sm-4">
-				<input id="var_value<?echo $config->id;?>" type="text" class="form-control" required<? echo $pattern_attr; ?>
-						name="var_value" placeholder="Variablenwert" value="<? echo $config->var_value; ?>" />
+				<input id="var_value<?php echo $config->id;?>" type="text" class="form-control" required<?php echo $pattern_attr; ?>
+						name="var_value" placeholder="Variablenwert" value="<?php echo $config->var_value; ?>" />
 			</div>
 			<label class="col-sm-2 col-form-label">Standardwert bei Reset</label>
 			<div class="col-sm-4">
-				<div id="var_default_value<?echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?echo $config->var_default_value; ?></div>
+				<div id="var_default_value<?php echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?php echo $config->var_default_value; ?></div>
 			</div>
 		</div>
-		<?
+		<?php
 			break;
 		case 5: if (empty ($validation)) $validation="[^\s@]+@[^\s@]+\.[^\s@]+";
 		case 2:
@@ -74,38 +74,38 @@ function HtmlVarValueVarDefault($config) {
 			$pattern_attr = empty($validation) ? '' : ' pattern="'.$validation.'"';
 		?>
 			<div class="row mb-3">
-				<label class="col-sm-2 col-form-label" for="var_value<?echo $config->id;?>">Variablenwert<br/><? echo $distext; ?></label>
+				<label class="col-sm-2 col-form-label" for="var_value<?php echo $config->id;?>">Variablenwert<br/><?php echo $distext; ?></label>
 				<div class="col-sm-10">
-					<input id="var_value<?echo $config->id;?>" type="text" class="form-control" required<? echo $pattern_attr; ?> <? echo $disabled; ?>
-						name="var_value" placeholder="Variablenwert" value="<?echo $config->var_value; ?>"/>
+					<input id="var_value<?php echo $config->id;?>" type="text" class="form-control" required<?php echo $pattern_attr; ?> <?php echo $disabled; ?>
+						name="var_value" placeholder="Variablenwert" value="<?php echo $config->var_value; ?>"/>
 				</div>
 			</div>
 			<div class="row mb-3">
 				<label class="col-sm-2 col-form-label">Standardwert bei Reset</label>
 				<div class="col-sm-10">
-					<div id="var_default_value<?echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?echo $config->var_default_value; ?></div>
+					<div id="var_default_value<?php echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?php echo $config->var_default_value; ?></div>
 				</div>
 			</div>
-			<?
+			<?php
 			break;
 		case 3: 
 		case 4: 
 			// Text, HTML
 		?>
 			<div class="row mb-3">
-				<label class="col-sm-2 col-form-label" for="var_value<?echo $config->id;?>">Variablenwert<br/><? echo $distext; ?></label>
+				<label class="col-sm-2 col-form-label" for="var_value<?php echo $config->id;?>">Variablenwert<br/><?php echo $distext; ?></label>
 				<div class="col-sm-10">
-					<textarea class="form-control" id="var_value<?echo $config->id;?>" name="var_value" <? echo $disabled; ?> rows="2" 
-							cols="135" placeholder="Variablenwert"><?echo htmlspecialchars($config->var_value); ?></textarea>
+					<textarea class="form-control" id="var_value<?php echo $config->id;?>" name="var_value" <?php echo $disabled; ?> rows="2"
+							cols="135" placeholder="Variablenwert"><?php echo htmlspecialchars($config->var_value); ?></textarea>
 				</div>
 			</div>
 			<div class="row mb-3">
 				<label class="col-sm-2 col-form-label">Standardwert bei Reset</label>
 				<div class="col-sm-10">
-					<div id="var_default_value<?echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?echo htmlspecialchars($config->var_default_value); ?></div>
+					<div id="var_default_value<?php echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?php echo htmlspecialchars($config->var_default_value); ?></div>
 				</div>
 			</div>
-			<?
+			<?php
 			break;
 		case 8: 
 			// Boolean
@@ -114,8 +114,8 @@ function HtmlVarValueVarDefault($config) {
 			<div class="row mb-3">
 				<label class="col-sm-2 col-form-label" for="var_type0">Variablenwert:</label>
 				<div class="col-sm-8">
-					<select id="var_value<?echo $config->id;?>" class="form-control" name="var_value">
-						<?
+					<select id="var_value<?php echo $config->id;?>" class="form-control" name="var_value">
+						<?php
 						foreach ($bool_val as $idx => $typename) {
 							if ($config->var_value == $idx ) {
 								$selected="selected";
@@ -131,19 +131,19 @@ function HtmlVarValueVarDefault($config) {
 			<div class="row mb-3">
 				<label class="col-sm-2 col-form-label">Standardwert bei Reset</label>
 				<div class="col-sm-10">
-					<div id="var_default_value<?echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?echo $bool_val[$config->var_default_value] ?></div>
-					<div class="d-none" id="var_default_id<?echo $config->id;?>"><?echo $config->var_default_value; ?></div>
+					<div id="var_default_value<?php echo $config->id;?>" class="p-2 border rounded bg-body-secondary"><?php echo $bool_val[$config->var_default_value] ?></div>
+					<div class="d-none" id="var_default_id<?php echo $config->id;?>"><?php echo $config->var_default_value; ?></div>
 				</div>
 			</div>
 
-		<?
+		<?php
 	}
 }
 ?>
 
 <script src="./SelectWorkBench.js"></script>
 
-<?
+<?php
 //=======================================================================
 // = HtmlVarValueVarDefault()
 //=======================================================================
@@ -162,7 +162,7 @@ if (!$is_sysadmin) {
 	<div class="row">
 		Einstellungen d&uuml;rfen nur von Administratoren ge&auml;ndert werden
 	</div>
-<?
+<?php
 } else {
 	// Laden aller DB-Einträge des ausgewählten Menüs und
 	// Aufbau des Bearbeitungsformulars
@@ -172,42 +172,42 @@ if (!$is_sysadmin) {
 	$clist=GetAllConfigs($MenuClass);
 	foreach ($clist as $config) {
 	?>
-	<form id="configform<?echo $config->id;?>" action="config_process.php" role="form" method="POST">
+	<form id="configform<?php echo $config->id;?>" action="config_process.php" role="form" method="POST">
 		<div class="row">
 			<div class="col-sm-10">
-				<h3><? echo "$config->var_title"; ?></h3>
+				<h3><?php echo "$config->var_title"; ?></h3>
 			</div>
 			<div class="row mb-3">
 				<div class="col-sm-1">
-					<button id="reset<?echo $config->id;?>" name="action<?echo $config->id;?>" value="reset" type="submit" class="btn btn-warning btn-sm float-end">Reset</button>
+					<button id="reset<?php echo $config->id;?>" name="action<?php echo $config->id;?>" value="reset" type="submit" class="btn btn-warning btn-sm float-end">Reset</button>
 				</div> 
 				<div class="col-sm-1">
-					<button id="upd<?echo $config->id;?>" name="action<?echo $config->id;?>" value="upd" type="submit" class="btn btn-success btn-sm float-end">Speichern</button>
+					<button id="upd<?php echo $config->id;?>" name="action<?php echo $config->id;?>" value="upd" type="submit" class="btn btn-success btn-sm float-end">Speichern</button>
 				</div> 
 			</div>
 		</div>
 		<div class="row">
-			<span id="message<?echo $config->id;?>"></span>
+			<span id="message<?php echo $config->id;?>"></span>
 		</div>
 		<div class="row mb-3">
 			<label class="col-sm-1 col-form-label">Var.-Name:</label>
 			<div class="col-sm-3">
-				<div class="p-2 border rounded bg-body-secondary"><?echo $config->var_name; ?></div>
+				<div class="p-2 border rounded bg-body-secondary"><?php echo $config->var_name; ?></div>
 			</div>
 
 			<label class="col-sm-1 col-form-label">Men&uuml;punkt:</label>
 			<div class="col-sm-3">
-				<div class="p-2 border rounded bg-body-secondary"><?echo $config->menu_class; ?></div>
+				<div class="p-2 border rounded bg-body-secondary"><?php echo $config->menu_class; ?></div>
 			</div>
 			
 			<label class="col-sm-1 col-form-label">Var.-type:</label>
 			<div class="col-sm-3">
-				<div class="p-2 border rounded bg-body-secondary"><?echo VARTYPE[$config->var_type]; ?></div>
+				<div class="p-2 border rounded bg-body-secondary"><?php echo VARTYPE[$config->var_type]; ?></div>
 			</div>
 
 		</div>
 
-		<?
+		<?php
 		HtmlVarValueVarDefault($config);
 		
 		?>
@@ -215,34 +215,34 @@ if (!$is_sysadmin) {
 		<div class="row mb-3">
 			<label class="col-sm-2 col-form-label">Beschreibung</label>
 			<div class="col-sm-10">
-				<div class="p-2 border rounded bg-body-secondary"><?echo $config->description; ?></div>
+				<div class="p-2 border rounded bg-body-secondary"><?php echo $config->description; ?></div>
 			</div>
 		</div>
 		
-		<?	
+		<?php
 		if ( ! empty ($config->allowed_values)) {
 		?>
 			<div class="row mb-3">
 				<label class="col-sm-2 col-form-label">erlaubte Werte</label>
 				<div class="col-sm-10">
-					<div class="p-2 border rounded bg-body-secondary"><?echo $config->allowed_values; ?></div>
+					<div class="p-2 border rounded bg-body-secondary"><?php echo $config->allowed_values; ?></div>
 				</div>
 			</div>
-			<?
+			<?php
 			if ( ! empty ($config->delimiter)) {
 			?>
 				<div class="row mb-3">
 					<label class="col-sm-2 col-form-label">Delimiter:</label>
 					<div class="col-sm-10">
-						<div class="p-2 border rounded bg-body-secondary"><?echo $config->delimiter;?></div>
+						<div class="p-2 border rounded bg-body-secondary"><?php echo $config->delimiter;?></div>
 					</div>
 				</div>
-			<?
+			<?php
 			}
 		} ?>
 	</form>
 	<hr>
-	<? 
+	<?php
 	} 
 }
 ?>

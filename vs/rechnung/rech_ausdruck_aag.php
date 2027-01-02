@@ -72,12 +72,22 @@ office_login($db);
 		}
 	$rechnung_id = $vso_rechnung_id;
 	$db->query_params("select rechnungnummer from vs_rechnung where rechnung_id = $1", array($vso_rechnung_id));
-	$rechnungnummer_ori =  $db->fetch_row()[0]; // Rechnungsnummer der Originalrechnung
-	if (substr($rechnungnummer_ori, -1) === 'S') // wenn Storno, dann
+	$rechnung_kopf = $db->fetch_row();
+	$db->free_result();
+	if (!$rechnung_kopf)
+		{
+		die("Rechnung nicht gefunden.");
+		}
+	$rechnungnummer_ori = $rechnung_kopf[0]; // Rechnungsnummer der Originalrechnung
+	$storno_rechnung = 0;
+	if (substr((string)$rechnungnummer_ori, -1) === 'S') // wenn Storno, dann
 	{
-	    $rechnungnummer=substr($rechnungnummer_ori,0,strlen($rechnungnummer_ori)-1); //Rechnungsnummer der Originalrechnung als Basis fuer die Rechnungsdaten
+	    $rechnungnummer=substr((string)$rechnungnummer_ori,0,strlen((string)$rechnungnummer_ori)-1); //Rechnungsnummer der Originalrechnung als Basis fuer die Rechnungsdaten
 	    $db->query_params("select rechnung_id from vs_rechnung where rechnungnummer = $1", [(string)$rechnungnummer]);
-	    $rechnung_id = $db->fetch_row()[0];
+	    $original = $db->fetch_row();
+	    $db->free_result();
+	    if (!$original) die("Originalrechnung nicht gefunden.");
+	    $rechnung_id = $original[0];
 	    $storno_rechnung = 1; // Merker dass, diese die Stornorechnung ist, das $storno_aktiv fuer beide gilt
 	}
 	
@@ -112,16 +122,16 @@ $ort         = $rechnung[7];
 
 //Rechnungsdaten
 $r_rechnungnummer   = $rechnung[8];
-$r_brutto           = number_format($rechnung[9], 2, ',', ' ');
-$r_brutto_a         = number_format($rechnung[10], 2, ',', ' '); //L,M,I,R,V + A,W
-$r_brutto_b         = number_format($rechnung[11], 2, ',', ' '); //F
-$r_netto_b          = number_format($rechnung[11] / (1 + ($s_mwst_b / 100)), 2, ',', ' ');
-$r_netto            = number_format($rechnung[12], 2, ',', ' ');
-$r_betragmwst       = number_format($rechnung[13], 2, ',', ' ');
-$r_bezahlt          = number_format($rechnung[14], 2, ',', ' ');
-$r_offen            = number_format($rechnung[15], 2, ',', ' ');
-$r_brutto_abgabemed = number_format($rechnung[16], 2, ',', ' '); // A,W
-$r_netto_abgabemed  = number_format($rechnung[16] / (1 + ($s_mwst_a / 100)), 2, ',', ' ');
+$r_brutto           = number_format((float)($rechnung[9] ?? 0), 2, ',', ' ');
+$r_brutto_a         = number_format((float)($rechnung[10] ?? 0), 2, ',', ' '); //L,M,I,R,V + A,W
+$r_brutto_b         = number_format((float)($rechnung[11] ?? 0), 2, ',', ' '); //F
+$r_netto_b          = number_format((float)($rechnung[11] ?? 0) / (1 + ($s_mwst_b / 100)), 2, ',', ' ');
+$r_netto            = number_format((float)($rechnung[12] ?? 0), 2, ',', ' ');
+$r_betragmwst       = number_format((float)($rechnung[13] ?? 0), 2, ',', ' ');
+$r_bezahlt          = number_format((float)($rechnung[14] ?? 0), 2, ',', ' ');
+$r_offen            = number_format((float)($rechnung[15] ?? 0), 2, ',', ' ');
+$r_brutto_abgabemed = number_format((float)($rechnung[16] ?? 0), 2, ',', ' '); // A,W
+$r_netto_abgabemed  = number_format((float)($rechnung[16] ?? 0) / (1 + ($s_mwst_a / 100)), 2, ',', ' ');
 
 //PRAXIS
 $r_brutto_praxis = number_format($rechnung[10] - $rechnung[16], 2, ',', ' '); //nur L,M,I,R,V (brutto_a - brutto_abgabemed)
@@ -355,7 +365,7 @@ $rech_druck->SetFooterMargin(PDF_MARGIN_FOOTER);
 $rech_druck->setImageScale(PDF_IMAGE_SCALE_RATIO);
 
 //set some language-dependent strings
-$rech_druck->setLanguageArray($l);
+$rech_druck->setLanguageArray([]);
 
 // set font
 $rech_druck->SetFont('freesans', '', 10);
@@ -988,10 +998,11 @@ if (count($aag_behandlungen) > 0) //(count(aag_behandlungen) >0 )
 				$rech_druck->line($rech_druck->getx(), $rech_druck->gety() + 1, $rech_druck->getx() + 175, $rech_druck->gety() + 1);
 				$rech_druck->setx(rand_links);
 				$rech_druck->Cell(175, 1, "", "", 1);
-		$json = file_get_contents(datadir . $rechnungnummer_ori.'1.json');
+		$tse_datei = datadir . $rechnungnummer_ori.'1.json';
+		$json = is_file($tse_datei) ? file_get_contents($tse_datei) : null;
 		//print_r ('json data: ' . $json);
-		$data = json_decode($json);
-		$transaction_id = $data->{'_id'};
+		$data = is_string($json) && $json !== '' ? json_decode($json) : null;
+		$transaction_id = is_object($data) ? ($data->{'_id'} ?? '') : '';
 		if($transaction_id!=''){	//nur wenn eine transaction von der TSE vorhanden ist!
 				$rech_druck->setx(rand_links);
 				$rech_druck->SetFont('FreeSans', '', 8); //einmalig die Schriftart
@@ -1047,8 +1058,9 @@ if (count($aag_behandlungen) > 0) //(count(aag_behandlungen) >0 )
 				$rech_druck->setx(rand_links + 96);
 				$rech_druck->Cell(175, 1, " ", "l", 1, "R");
 				$rech_druck->setx(rand_links);	
-				$json_metadata=$data->{'metadata'};
-						foreach ($json_metadata as $key => $value){ 
+				$json_metadata=$data->{'metadata'} ?? [];
+						$metadata = '';
+						foreach ((is_array($json_metadata) || is_object($json_metadata)) ? $json_metadata : [] as $key => $value){
 							$metadata = $metadata . "$key: $value\n"; }
 						$rech_druck->Multicell(175, 8, "Zusatzinfos: \n" .  $metadata) ;
 								//Dummy wegen Abstand

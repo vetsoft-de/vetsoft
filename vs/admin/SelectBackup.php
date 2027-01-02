@@ -1,4 +1,4 @@
-<?
+<?php
 /*
  *      SelectBackup.php
  *			Laden einer alten config-inc Datei in DB
@@ -48,7 +48,7 @@ if (!$is_sysadmin) {
 	<div class="row">
 		Einstellungen d&uuml;rfen nur von Administratoren ge&auml;ndert werden
 	</div>
-<?
+<?php
 } else {
 ?>
 	<script src="./SelectBackup.js"></script>
@@ -64,7 +64,7 @@ if (!$is_sysadmin) {
       	</tr>
     	</thead>
     	<tbody>
-    		<?
+		<?php
     		// Alle Dateien vom Format config.inc.php-20{YY.MM.DD-hh:mm:ss} in array $DirList
 	    	$DirList=glob("../vs_office_inc/config.inc.php-20[0-9][0-9]\.[0-1][0-9]\.[0-3][0-9]-[0-2][0-9]\:[0-5][0-9]\:[0-5][0-9]");
 	    	// jüngste Datei zuerst
@@ -79,15 +79,15 @@ if (!$is_sysadmin) {
 				echo "<td>".date ("d.m.Y H:i:s", filemtime($entry))."</td>";
 				?>
 					<td><div class="col-sm-1">
-						<button id="load<?echo $ct++;?>" value="<?echo basename($entry);?>" type="submit" class="btn btn-success btn-sm pull-right">Laden</button>
+						<button id="load<?php echo $ct++;?>" value="<?php echo basename($entry);?>" type="submit" class="btn btn-success btn-sm pull-right">Laden</button>
 					</div></td>
-				<?
+				<?php
 				echo "</tr>";
 			}
 			?>
     	</tbody>
   		</table>
 	</div>
-<?}?>
+<?php }?>
 
 

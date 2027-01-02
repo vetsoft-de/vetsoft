@@ -141,10 +141,12 @@ if (!isset ($vso_action))
 			case "a_control_pw" : //Passwortkontrolle und Weiterleitung
 			$db = new vs_db();
 			$db->connect();
+			$vs_login_user = isset($vso_user) && is_scalar($vso_user) ? (string)$vso_user : '';
+			$vs_login_pw = isset($vso_pwort) && is_scalar($vso_pwort) ? (string)$vso_pwort : '';
 			// Schutz gegen Passwort-Raten (siehe vs_lib/login_throttle.php): waehrend einer
 			// Sperre wird das Passwort gar nicht erst geprueft.
 			$vs_ip = vs_client_ip();
-			$vs_sperre = vs_login_gesperrt((string)$vso_user, $vs_ip);
+			$vs_sperre = vs_login_gesperrt($vs_login_user, $vs_ip);
 			if ($vs_sperre > 0)
 				{
 				if (!headers_sent())
@@ -155,18 +157,18 @@ if (!isset ($vso_action))
 				seite($db,'<div class="vs_entry_message vs_entry_message-error">' . bs_lucide_icon("circle-alert.svg", "vs_entry_message_icon") . ' Zu viele Fehlversuche. Bitte in ' . max(1, (int)ceil($vs_sperre / 60)) . ' Minute(n) erneut versuchen.</div>');
 				break;
 				}
-			$db->query_params("Select pw from vs_user where db_user=$1", array($vso_user));
+			$db->query_params("Select pw from vs_user where db_user=$1", array($vs_login_user));
 			$row=$db->fetch_row();
 			$num=$db->num_rows();
 			vs_session_start();
 			// 01.02.2017 EW: Anpassung wg. verschluesselter PWs in DB
 			//if (($num<1) or ($vso_pwort!=$row[0]))  // Eingabe ungueltig
-			if (($num<1) or (password_verify ($vso_pwort, $row[0]) != 1))  // Eingabe ungueltig
+			if (($num<1) or (password_verify ($vs_login_pw, $row[0]) != 1))  // Eingabe ungueltig
 				{
 				// MA: Zeichensatz angepasst
 				$_SESSION['user']="oiuhzvaknlg";
 				$_SESSION['pwh']=null;
-				vs_login_fehlschlag((string)$vso_user, $vs_ip);
+				vs_login_fehlschlag($vs_login_user, $vs_ip);
 				
 				seite($db,'<div class="vs_entry_message vs_entry_message-error">' . bs_lucide_icon("circle-alert.svg", "vs_entry_message_icon") . ' Falsche Eingabe. Noch einmal versuchen.</div>');
 				//-----------------------------------------------------------
@@ -174,8 +176,8 @@ if (!isset ($vso_action))
 			else //hat klappt
 				{
 				vs_session_regenerate();   // neue Session-ID nach dem Login (Session Fixation)
-				vs_login_erfolg((string)$vso_user, $vs_ip);
-				$_SESSION['user']=$vso_user;
+				vs_login_erfolg($vs_login_user, $vs_ip);
+				$_SESSION['user']=$vs_login_user;
 				$_SESSION['pwh']=$row[0];   // nur der Hash der DB, nie das Klartext-Passwort
 				unset($_SESSION['pw']);
 				// KM: 2013-12-12 Bugfix

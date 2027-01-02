@@ -1,4 +1,4 @@
-<?
+<?php
 /*
  *      NewConfigObject.php
  *			Definition einer neuen Config-Inc Variablen und Abspeichern in DB
@@ -43,13 +43,13 @@ office_login($db);
 ?>
 <script src="./NewConfigObject.js"></script>
 
-<?
+<?php
 // Menü nur wenn User auch Sysadmin ist
 if ($is_sysadmin){
 ?>	
 	<form id="NewConfigObjectform" action="newconfigobject_process.php" role="form" method="POST">
 		<div class="row">
-			<h3><? echo "NEU"; ?></h3>
+			<h3><?php echo "NEU"; ?></h3>
 		</div>
 		<div class="row mb-3">
 			<label class="col-sm-2 col-form-label" for="menu_class">Menuclass:</label>
@@ -82,7 +82,7 @@ if ($is_sysadmin){
 			<label class="col-sm-2 col-form-label" for="var_type">Variablentype</label>
 			<div class="col-sm-8">
 				<select id="var_type" class="form-control" name="var_type">
-					<?
+					<?php
 					$ct=0;
 					foreach (VARTYPE as $idx => $typename) {
 						printf ('<option value=%d>%s</option>', $idx, $typename);
@@ -133,13 +133,13 @@ if ($is_sysadmin){
 		</div>
 	</form>
 
-<?
+<?php
 } else {
 	// Falls kein Sysadmin, dann nur Meldung
 	?>
 	<div class="row">
 		Einstellungen d&uuml;rfen nur von Administratoren ge&auml;ndert werden
 	</div>
-	<?
+	<?php
 }
 ?>

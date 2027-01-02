@@ -55,11 +55,17 @@ include_once "../home/login_function.php";
 $db = new vs_db();
 $db->connect();
 office_login($db);
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    require_once '../vs_lib/api_common.php';
+    api_check_origin();
+}
+$mailDb = $db;
 
 $vso_briefanrede ??= '';
 $vso_name ??= '';
 $vso_datum ??= '';
 $vso_rechnung_id ??= null;
+$vso_action = (string)($vso_action ?? '');
 $mail_signatur = mh_eol . mh_eol . '--' . mh_eol . zeile1 . mh_eol . zeile2 . mh_eol . zeile3 . mh_eol . zeile4 . mh_eol . zeile5 . mh_eol . zeile6;
 $anrede = $vso_briefanrede. " " . $vso_name . "," . mh_eol . mh_eol;
 $schlussformel = "mit freundlichen Grüßen" . mh_eol . mh_eol . "Dr. Carmen Angeli";
@@ -72,48 +78,81 @@ $dateidatum = $vso_datum;
 $file_name = 'Rechnung_'.$vso_name.'_'.($dateidatum !== '' ? d_dis2db($dateidatum) : '').'.pdf';
 
 
-$seitentitel = 'E-Mail versenden';
-require '../vs_office_inc/praxis-kopf.inc.php';
-if (($vso_action ?? '') === 'send_mail') {
+function rechnung_pdf_fuer_mail(int $rechnungId): string
+{
+    $originalGet = $_GET;
+    $originalRequest = $_REQUEST;
+    $_GET = ['rechnung_id' => (string)$rechnungId, 'nur_pdf' => '1'];
+    $_REQUEST = $_GET;
+    ob_start();
+    try {
+        require __DIR__ . '/rech_ausdruck.php';
+        $inhalt = (string)ob_get_clean();
+    } catch (Throwable $e) {
+        if (ob_get_level() > 0) ob_end_clean();
+        throw $e;
+    } finally {
+        $_GET = $originalGet;
+        $_REQUEST = $originalRequest;
+    }
+    header_remove('Content-Type');
+    header_remove('Content-Disposition');
+    header('Content-Type: text/html; charset=UTF-8');
+    if (!str_starts_with($inhalt, '%PDF-')) {
+        throw new RuntimeException('Die Rechnung konnte nicht als PDF erzeugt werden.');
+    }
+    return $inhalt;
+}
+
+if ($vso_action === 'send_mail') {
 // Mailversand über Symfony Mailer (ersetzt das seit 2021 EOL Swift-Mailer 5.1.0)
-// Aufruf der Rechnung als PDF über Pfadangabe zum Pipen in die Mail
-	$path = ('http://localhost/vs/rechnung/rech_ausdruck.php?rechnung_id='.$vso_rechnung_id);
-//	$path = shell_exec('php ../rechnung/rech_ausdruck.php?rechnung_id='.$vso_rechnung_id);
+// Die Rechnung wird im selben authentifizierten Vorgang erzeugt und als
+// PDF-Inhalt angehängt; eine HTTP-URL ist kein lokaler Dateipfad.
 
 // Sendmail (gleicher Aufruf wie bisher: '/usr/sbin/sendmail -bs')
 	$transport = Transport::fromDsn('sendmail://default');
 	$mailer = new Mailer($transport);
-
-        if(mail_utf8_decode=="1") $vso_text=utf8_decode($vso_text);
+	$vso_an = (string)($vso_an ?? '');
+	$vso_subject = (string)($vso_subject ?? '');
+	$vso_text = (string)($vso_text ?? '');
 
 // Nachricht erstellen; Email/Address validieren Absender/Empfänger und weisen
 // eingebettete Header-Injection (z.B. CRLF in $vso_an/$vso_subject) zurück,
 // statt sie ungeprüft an den Mailversand durchzureichen.
 	try
 		{
+		$pdf = rechnung_pdf_fuer_mail((int)$vso_rechnung_id);
+		$htmlText = nl2br(htmlspecialchars($vso_text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 		$message = (new Email())
 			->from(new Address(mail_from, zeile1.' '.zeile2))
 			->to($vso_an)
 			->subject($vso_subject)
-			->html(nl2br($vso_text))
-			  // Optionally add any attachments
-//			->attachFromPath('/var/www/vsdata/'.$vso_attachment_file)
-//			->attachFromPath($vso_attachment_file)
-			->attachFromPath($path, $file_name)
+			->text($vso_text)
+			->html($htmlText)
+			->attach($pdf, $file_name, 'application/pdf')
 		;
+		if (trim((string)mail_reply_to) !== '') $message->replyTo(trim((string)mail_reply_to));
+		$bccAdressen = array_values(array_filter(array_map('trim', explode(',', (string)mail_bcc))));
+		if ($bccAdressen) $message->bcc(...$bccAdressen);
 		$mailer->send($message);
 		$gesendet = true;
+		$mailDb->query_params("Update vs_rechnung set ausgabedatum= $1 where rechnung_id=$2", [today(), (int)$vso_rechnung_id]);
+		$mailDb->free_result();
+		$mailDb->query_params("Update vs_bezahlt set gebucht= '1' where rechnung_id=$1", [(int)$vso_rechnung_id]);
+		$mailDb->free_result();
 		}
-	catch (TransportExceptionInterface|\InvalidArgumentException $e)
+	catch (TransportExceptionInterface|\InvalidArgumentException|\RuntimeException $e)
 		{
 		$gesendet = false;
 		}
-        if(mail_utf8_decode=="1") $vso_text=utf8_encode($vso_text);
 } else {
     $vso_an = $vso_mail_adress ?? '';
     $vso_subject ??= '';
     $vso_text = $default_text;
 }
+
+$seitentitel = 'E-Mail versenden';
+require '../vs_office_inc/praxis-kopf.inc.php';
 ?>
 <main class="container py-3 praxis-dialog">
     <form class="form-card" method="post" action="mail_form.php" name="labormail">

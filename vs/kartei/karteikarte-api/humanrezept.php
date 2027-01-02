@@ -65,7 +65,8 @@ if ($method === 'GET' && $action === 'vorbelegung') {
     echo json_encode(['zusatzvorlage'=>(string)($row[0] ?? '')], JSON_UNESCAPED_UNICODE);
 } elseif ($method === 'POST' && $action === 'config') {
     if (!$perm['can_edit']) api_fail(403, 'Keine Berechtigung zum Ändern der Praxisvorlage');
-    $d = json_decode(file_get_contents('php://input'), true) ?? [];
+    $json = json_decode(file_get_contents('php://input'), true);
+    $d = is_array($json) ? $json : [];
     $text = trim((string)($d['zusatzvorlage'] ?? ''));
     $db->query_params("INSERT INTO vs_humanrezept_config (config_id,zusatzvorlage,user_id,geaendert_am) VALUES (1,$1,$2,now()) ON CONFLICT (config_id) DO UPDATE SET zusatzvorlage=EXCLUDED.zusatzvorlage,user_id=EXCLUDED.user_id,geaendert_am=now()", [$text,$user_id]);
     echo json_encode(['success'=>true], JSON_UNESCAPED_UNICODE);
@@ -86,7 +87,8 @@ if ($method === 'GET' && $action === 'vorbelegung') {
     echo json_encode($items, JSON_UNESCAPED_UNICODE);
 } elseif ($method === 'POST' && $action === 'storno' && $id) {
     if (!$perm['can_edit']) api_fail(403, 'Keine Berechtigung zum Stornieren.');
-    $data = json_decode(file_get_contents('php://input'), true) ?? [];
+    $json = json_decode(file_get_contents('php://input'), true);
+    $data = is_array($json) ? $json : [];
     $grund = is_string($data['grund'] ?? null) ? trim($data['grund']) : '';
     if ($grund === '' || mb_strlen($grund) > 1000) api_fail(422, 'Bitte einen Stornogrund mit höchstens 1000 Zeichen eingeben.');
     $db->query_params("UPDATE vs_humanrezept
@@ -114,7 +116,8 @@ if ($method === 'GET' && $action === 'vorbelegung') {
     }
 } elseif ($method === 'POST' && $action === 'create') {
     if (!$perm['can_insert']) api_fail(403, 'Keine Berechtigung zum Anlegen');
-    $d = json_decode(file_get_contents('php://input'), true) ?? [];
+    $json = json_decode(file_get_contents('php://input'), true);
+    $d = is_array($json) ? $json : [];
     $behandlungId = (int)($d['behandlung_id'] ?? 0);
     $patientId = (int)($d['patient_id'] ?? 0);
     $positionId = (int)($d['behposition_id'] ?? 0);
@@ -147,13 +150,31 @@ if ($method === 'GET' && $action === 'vorbelegung') {
         if ($v[$key] === '') api_fail(422, "Pflichtangabe fehlt: $key");
     }
     if ($positionsArznei) $v['arzneimittel'] = (string)$positionsArznei[0];
-    if (mb_strlen($v['arzneimittel']) > 300) api_fail(422, 'Arzneimittelname darf höchstens 300 Zeichen enthalten.');
+    $grenzen = [
+        'tierhalter_name' => [300, 'Tierhalter'],
+        'tier_name' => [200, 'Tiername'],
+        'tierart' => [100, 'Tierart'],
+        'arzneimittel' => [300, 'Arzneimittelname'],
+        'staerke' => [100, 'Stärke'],
+        'darreichungsform' => [100, 'Darreichungsform'],
+        'menge' => [100, 'Menge'],
+        'anwendungsdauer' => [200, 'Anwendungsdauer'],
+        'apotheke' => [300, 'Apotheke'],
+    ];
+    foreach ($grenzen as $feld => [$max, $label]) {
+        if (mb_strlen((string)($v[$feld] ?? '')) > $max) {
+            api_fail(422, $label . ' darf höchstens ' . $max . ' Zeichen enthalten.');
+        }
+    }
     $validDate = static function ($value) {
         $date = DateTime::createFromFormat('!Y-m-d', $value);
         return $date && $date->format('Y-m-d') === $value;
     };
     if (!$validDate($v['ausgestellt_am']) || !$validDate($v['gueltig_bis'])) {
         api_fail(422, 'Ausstellungsdatum und Gültigkeit müssen gültige Datumsangaben sein.');
+    }
+    if ($v['ausgestellt_am'] > $v['gueltig_bis']) {
+        api_fail(422, 'Das Gültigkeitsdatum darf nicht vor dem Ausstellungsdatum liegen.');
     }
     $rezeptur = !empty($d['rezeptur']);
     $zusammensetzung = trim((string)($d['rezeptur_zusammensetzung'] ?? ''));

@@ -1,4 +1,4 @@
-<? 
+<?php
 /*
  *      config_process.php
  *			Abspeichern von Config-Inc geänderten Variablen in DB

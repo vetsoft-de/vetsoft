@@ -210,9 +210,9 @@ try {
         header('Content-Type: text/csv; charset=utf-8');
         header("Content-Disposition: attachment; filename=\"$mod-export.csv\"");
         $fp = fopen('php://output', 'w');
-        fputcsv($fp, $cols, ';');
+        fputcsv($fp, $cols, ';', '"', '');
         foreach ($data as $row) {
-            fputcsv($fp, $row, ';');
+            fputcsv($fp, $row, ';', '"', '');
         }
         fclose($fp);
         $db->close();

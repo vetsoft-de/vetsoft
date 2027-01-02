@@ -1,4 +1,4 @@
-<? 
+<?php
 /*
  *      newconfigobject_process.php
  *			Abspeichern einer neuen Variablen in DB
